@@ -48,7 +48,7 @@
 </head>
 <body>
 <canvas id="c"></canvas>
-<div id="tl"><div id="tlhead"><b id="lvl"></b><span id="ver">v0.18 · 16.12.2026</span></div><p id="hint"></p></div>
+<div id="tl"><div id="tlhead"><b id="lvl"></b><span id="ver">v0.19 · 16.12.2026</span></div><p id="hint"></p></div>
 <div id="tr">
   <div id="head"><span id="score">0</span><span id="stat"></span></div>
   <div id="more">
@@ -273,12 +273,10 @@ function makeBoxes(list){
   boxes.length=0;
   const n={}; for(const t of list){ const c=typeCat(t); n[c]=(n[c]||0)+1; }
   // niemand packt einen Karton für drei Teile: kleine Gruppen kommen zusammen in den Krams
-  for(;;){
-    const cats=Object.keys(n).sort((a,b)=>n[a]-n[b]);
-    if(cats.length<2||n[cats[0]]>=MIN_BOX) break;
-    const a=cats[0], b=a!=='kram'&&n.kram!==undefined?'kram':cats[1];
-    const sum=n[a]+n[b]; delete n[a]; delete n[b]; n.kram=(n.kram||0)+sum;
-  }
+  let rest=n.kram||0; delete n.kram;
+  for(const c of Object.keys(n)) if(n[c]<MIN_BOX){ rest+=n[c]; delete n[c]; }
+  const big=Object.keys(n).sort((a,b)=>n[b]-n[a]);
+  if(rest>=MIN_BOX||(rest&&!big.length)) n.kram=rest; else if(rest) n[big[0]]+=rest;
   Object.keys(CATS).filter(c=>n[c]).forEach(cat=>{ const spot=boxSpot(); addBox(spot.x,spot.z,cat); });
 }
 function boxSpot(){
@@ -2277,7 +2275,8 @@ function frame(now){
 
 requestAnimationFrame(frame);
 </script>
-<script src="mittelalter.js?v=18"></script>
+<script src="mittelalter.js?v=19"></script>
+<script src="raeume.js?v=19"></script>
 <script>resize(); loadLevel(LEVELS[S.level]?S.level:0);</script>
 </body>
 </html>
