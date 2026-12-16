@@ -48,7 +48,7 @@
 </head>
 <body>
 <canvas id="c"></canvas>
-<div id="tl"><div id="tlhead"><b id="lvl"></b><span id="ver">v0.14 · 16.12.2026</span></div><p id="hint"></p></div>
+<div id="tl"><div id="tlhead"><b id="lvl"></b><span id="ver">v0.15 · 16.12.2026</span></div><p id="hint"></p></div>
 <div id="tr">
   <div id="head"><span id="score">0</span><span id="stat"></span></div>
   <div id="more">
@@ -1312,10 +1312,11 @@ function evalPlacement(item,b){
   if(c.kind==='item'){
     const o=c.item; const dx=b.px-o.x, dz=b.pz-o.z, dd=Math.hypot(dx,dz), lim=o.r*0.5; let x=b.px,z=b.pz;
     if(dd>lim){ x=o.x+dx/dd*lim; z=o.z+dz/dd*lim; }
-    const y=o.y+o.h, base=o.baseSurf;
+    const same=sameStack(item,o), y=o.y+(same&&STACK[o.type].step||o.h), base=o.baseSurf;
+    if(same){ x=o.x; z=o.z; }
     if(base.slots){ x=o.x; z=o.z; }
     if(y+(base.slots?dimsOf(item).h:item.h)>base.y+base.clear+0.02) return {valid:false,reason:'Zu hoch',x,y,z,sup:null,surf:base,t:b.t};
-    return {valid:true,x,y,z,sup:{kind:'item',item:o},surf:base,slot:base.slots,t:b.t};
+    return {valid:true,x,y,z,sup:{kind:'item',item:o},surf:base,slot:base.slots,align:same?o.yaw:null,t:b.t};
   }
   const s=c.surf, fl=(s.kind==='floor'||s.kind==='rug');
   if(fl) for(const r of blocked) if(b.px>r.x0&&b.px<r.x1&&b.pz>r.z0&&b.pz<r.z1) return {valid:false,reason:'Hier steht schon etwas',x:b.px,y:s.y,z:b.pz,sup:null,surf:s,t:b.t};
@@ -1347,7 +1348,9 @@ function surfaceHit(filter,item){
   if(item){
     test(RUG_Y,inRug,{kind:'surf',surf:rugSurf});
     for(const it of items){
-      if(it===item||it.state!=='placed'||!it.flat||it.above||depthOf(it)>=2||isShut(it)) continue;
+      if(it===item||it.state!=='placed'||it.above||isShut(it)) continue;
+      if(sameStack(item,it)){ if(depthOf(it)+1>=STACK[it.type].max) continue; }
+      else if(!it.flat||depthOf(it)>=2) continue;
       test(it.y+it.h,(x,z)=>Math.hypot(x-it.x,z-it.z)<=it.r+0.15,{kind:'item',item:it});
     }
   }
@@ -1383,6 +1386,10 @@ function wallPlacement(item){
 }
 const wallMark=new T.Mesh(new T.PlaneGeometry(1,1),new T.MeshBasicMaterial({color:0x7dffa8,transparent:true,opacity:0.45,depthWrite:false}));
 wallMark.visible=false; scene.add(wallMark);
+/* Gleiche Dinge lassen sich stapeln. step = Höhe pro Lage (klein = ineinander), 0 = volle Höhe */
+const STACK={kappe:{step:0.12,max:6},schuessel:{step:0.1,max:6},pfanne:{step:0.09,max:5},teller:{step:0,max:4},tasse:{step:0,max:3},topf:{step:0,max:3},
+  eier:{step:0,max:4},klorolle:{step:0,max:4},kaese:{step:0,max:3},seife:{step:0,max:3},socken:{step:0.16,max:4},schuhe:{step:0,max:2},muesli:{step:0,max:2},spiel:{step:0,max:5},kloetze:{step:0,max:2}};
+const sameStack=(a,b)=>a.type===b.type&&!!STACK[a.type];
 function findPlacement(item){
   if(item.def.wall) return wallPlacement(item);
   const b=surfaceHit(null,item);
@@ -1453,6 +1460,7 @@ function endDrag(){
   if(h&&h.valid){
     if(h.wall){ it.yaw=h.yaw; it.group.rotation.set(0,it.yaw,0); }
     if(h.slot){ const F=h.surf.furn.facing; it.yaw=Math.atan2(F.x,F.y)+it.turn; it.group.rotation.set(0,it.yaw,0); }
+    if(h.align!=null){ it.yaw=h.align; }
     attach(it,h.sup,h.x,h.z,h.y); startDrop(it); rescore(it,true); if(h.slot) sfx.chime(); return;
   }
   sfx.nope();
