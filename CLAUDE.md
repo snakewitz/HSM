@@ -1,0 +1,50 @@
+# Home Sweet Mess – Projektnotizen für Claude
+
+Gemütliches isometrisches Einräum-Spiel im Pixel-Look (Three.js r128, reines HTML/JS, kein Build).
+Live: https://snakewitz.github.io/HSM/ (GitHub Pages, gebaut aus `main`).
+
+**Antworten immer auf Deutsch.**
+
+## Zusammenarbeit
+- Vor größeren Gestaltungsschritten viele konkrete Auswahlfragen mit Vorschlägen stellen, auch zu kleinen Details.
+- Getestete Spieländerungen dürfen ohne Rückfrage committet und gepusht werden (Vorgabe des Besitzers).
+- Erst testen, dann pushen. Live ist eine Änderung erst, wenn sie in `main` liegt. Kann eine Sitzung nur einen eigenen Zweig pushen, einen Pull Request öffnen und Bescheid sagen.
+- Commit-Autor: `snakewitz <snakewitz@users.noreply.github.com>`.
+- Bei jedem Push die Versionsanzeige in `index.html` (`id="ver"`) um 0.1 erhöhen, Datum aktualisieren und die neue Nummer nennen. Bei geänderten Skripten auch `?v=` hochsetzen.
+
+## Vorgaben zum Spieldesign
+- Kapitel in verschiedenen Zeitaltern: Kapitel 1 sind fünf Räume der 2000er, Kapitel 2 eine Ritterburg.
+- Jeder Raum ist individuell: eigene Grundriss-Form, eigener Möbelstil, eigene Stauraum-Arten, ein Prachtstück, eigenes Tier. Zwischen Räumen wiederholt sich nichts (Gegenstände, Möbel, Deko).
+- Gilt für alle Räume, auch künftige: ein paar Möbel stehen schon, den Rest stellt man selbst auf (R dreht, F wechselt die Variante).
+- Wenn alles verräumt ist, bleibt kaum Platz übrig.
+- Keine Tipps und keine Wertung, wohin etwas gehört. Logisch angeordnete Räume, feste Einrastpunkte, nichts glitcht durcheinander, nichts flackert.
+- Tiere wollen vor allem Aufmerksamkeit und lassen sich hochheben; Unfug nur bei Vernachlässigung.
+- Stimmung: Blick nach draußen, Bewegung, eigene Raumklänge, Dinge zum Anklicken.
+- Große Räume beim Start ganz sichtbar; Mausrad zoomt, leeren Boden ziehen verschiebt. Die Kamerahöhe bleibt fest.
+- Schlichte Oberfläche. Bisher nur für den PC.
+
+## Aufbau
+Die Skripte überschreiben nacheinander globale Funktionen; die Reihenfolge in `index.html` ist wichtig.
+
+| Datei | Inhalt |
+|---|---|
+| `index.html` | Grundspiel: Darstellung, Eingabe, Tiere, Speichern, Klänge |
+| `mittelalter.js` | Kapitel 2: Burg-Aktionen, Geheimfach, fliegende Bücher |
+| `raeume.js` | Gegenstände, Sets, Nahansicht |
+| `kit.js` | Baukasten für Räume: Vieleck-Wände, aufstellbare Möbel, Stimmung, Anklickdinge |
+| `musterraeume.js` | Wohnzimmer und Thronsaal |
+| `raeume2000.js` | Dachzimmer, Retro-Diner, Spa-Bad, Baumhaus |
+| `raeumeburg.js` | Turmzimmer, Gewölbeküche, Schmiede, Zauberturm |
+| `fotos.js` | verschlüsselte Fotos |
+
+Level-Reihenfolge: 0–4 Schlafzimmer, Küche, Wohnzimmer, Bad, Kinderzimmer; 5–9 Königsgemach, Burgküche, Thronsaal, Schmiede, Bibliothek.
+
+## Testen
+Mit einem lokalen Webserver ausliefern und im Browser alle zehn Level laden (Konsole auf Fehler prüfen). Spielstand liegt in `localStorage` unter `hsm-save-1`.
+`loadLevel` speichert zuerst den aktuellen Raum: Für einen frischen Raum vorher in einen anderen wechseln.
+
+## Niemals ins Repository (es ist öffentlich)
+Unverschlüsselte Fotos, das Foto-Passwort, der geheime Link sowie lokale Dateien aus der Fehlersuche.
+
+## Offen
+Der vorübergehende Test-Knopf zur Burg in den Einstellungen wird entfernt, sobald der Besitzer mit dem Testen fertig ist.
