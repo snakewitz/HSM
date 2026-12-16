@@ -25,6 +25,15 @@
   .mood i{display:block;width:44px;height:7px;background:#1b1432;border-radius:4px;overflow:hidden;border:1px solid #8f7ccf}
   .mood b{display:block;height:100%}
   #boxlab{position:fixed;transform:translate(-50%,-100%);background:#fff3d6;color:#5c3a17;font-weight:800;font-size:13px;padding:3px 9px;border-radius:9px;border:2px solid #b07a3a;pointer-events:none;white-space:nowrap}
+  #album{left:50%;top:50%;transform:translate(-50%,-50%);font-size:14px;line-height:1.9;z-index:5;max-height:80vh;overflow:auto;background:#1e1634}
+  #album b{font-size:18px}
+  #album div{opacity:.55} #album div.got{opacity:1;color:#ffd86b;font-weight:800}
+  .toast{left:50%;top:18px;transform:translateX(-50%);font-weight:800;color:#ffd86b;white-space:nowrap;z-index:6}
+  body.noui .panel,body.noui .mood,body.noui #boxlab{display:none}
+  body.noui #tr{display:block;background:none;border:0;box-shadow:none}
+  body.noui #tr>*{display:none}
+  body.noui #tr>.btns:last-child{display:flex}
+  body.noui #tr>.btns:last-child button:not(#bUI){display:none}
   .pop{position:fixed;transform:translate(-50%,-50%);font-weight:800;font-size:22px;text-shadow:0 2px 0 #1b1432,0 0 6px #1b1432;pointer-events:none;animation:rise 1.3s ease-out forwards;white-space:nowrap}
   .pop.plus{color:#8dffb0}.pop.minus{color:#ff8d9b}.pop.info{color:#fff;font-size:17px}
   @keyframes rise{0%{opacity:0;margin-top:0}12%{opacity:1}100%{opacity:0;margin-top:-70px}}
@@ -34,7 +43,7 @@
 </head>
 <body>
 <canvas id="c"></canvas>
-<div id="tl" class="panel"><b id="lvl"></b><p id="hint"></p><div style="margin-top:6px;font-size:11px;font-weight:700;color:#d5c9f5;opacity:.75">Version 0.7 · 16.12.2026</div></div>
+<div id="tl" class="panel"><b id="lvl"></b><p id="hint"></p><div style="margin-top:6px;font-size:11px;font-weight:700;color:#d5c9f5;opacity:.75">Version 0.8 · 16.12.2026</div></div>
 <div id="tr" class="panel">
   <small>PUNKTE</small><div id="score">0</div><div id="stat"></div>
   <div class="btns" id="lvbtns"></div>
@@ -45,9 +54,18 @@
     <button id="bMute" title="Ton an/aus (M)">🔊</button>
     <button id="bRestart">Neustart</button>
   </div>
+  <div class="btns">
+    <button id="bNight" title="Tag / Nacht (N)">☀️</button>
+    <button id="bStyle" title="Wandfarbe (C)">🎨</button>
+    <button id="bMusic" title="Musik an/aus">🎵</button>
+    <button id="bPhoto" title="Foto speichern (O)">📷</button>
+    <button id="bAlbum" title="Sticker-Album">⭐</button>
+    <button id="bUI" title="Anzeige ausblenden (H)">👁</button>
+  </div>
 </div>
-<div id="help" class="panel">Ziehen oder Klick-Klick · Schrank/Schublade anklicken · R: drehen · F: Buch stellen/legen · Tier: klicken = streicheln, ziehen = tragen · Rechtsklick: Leckerli · Q/E · Mausrad</div>
+<div id="help" class="panel">Ziehen oder Klick-Klick · Schrank/Schublade anklicken · R: drehen · F: Buch · N: Nacht · C: Wandfarbe · O: Foto · Tier: klicken = streicheln, ziehen = tragen · Rechtsklick: Leckerli · Q/E · Mausrad</div>
 <div id="boxlab">Kiste</div>
+<div id="album" class="panel" hidden></div>
 
 <script>
 'use strict';
@@ -92,7 +110,7 @@ function resize(){
 }
 addEventListener('resize',resize);
 
-scene.add(new T.HemisphereLight(0xfff4e6,0x9a86c8,0.8));
+const hemi=new T.HemisphereLight(0xfff4e6,0x9a86c8,0.8); scene.add(hemi);
 const sun=new T.DirectionalLight(0xfff0dd,0.85);
 sun.position.set(9,16,7); sun.castShadow=true;
 sun.shadow.mapSize.set(Math.min(4096,renderer.capabilities.maxTextureSize),Math.min(4096,renderer.capabilities.maxTextureSize));
@@ -142,7 +160,7 @@ function ctex(w,h,draw,rx,ry){
    ========================================================= */
 let ROOM={x0:-8,x1:8,z0:-6.5,z1:6.5,h:6.5}, RUG={x0:0,x1:0,z0:0,z1:0}, BOXC={x:0,z:0};
 const RUG_Y=0.06;
-const surfs=[], furns=[], blocked=[], walls=[], conts=[];
+const surfs=[], furns=[], blocked=[], walls=[], conts=[], glasses=[];
 let world=null, boxG=null, floorSurf=null, rugSurf=null;
 
 /* ---------- Bilder ---------- */
@@ -176,7 +194,7 @@ function windowOn(parent,x,y,z,ry,curtain,frame){
   const g=new T.Group(); g.position.set(x,y,z); g.rotation.y=ry; parent.add(g);
   bx(g,2.8,2.6,0.1,frame,0,0,0,{out:0.03,cast:false});
   const glass=new T.Mesh(new T.PlaneGeometry(2.4,2.2),new T.MeshBasicMaterial({color:0xcfeaff}));
-  glass.position.z=0.06; g.add(glass);
+  glass.position.z=0.06; g.add(glass); glasses.push(glass.material);
   bx(g,0.08,2.2,0.05,frame,0,0,0.08,{out:0,cast:false});
   bx(g,2.4,0.08,0.05,frame,0,0,0.08,{out:0,cast:false});
   if(curtain) [-1.65,1.65].forEach(cx=>bx(g,0.6,3.1,0.14,curtain,cx,-0.1,0.12,{out:0.03,cast:false}));
@@ -198,7 +216,7 @@ function makeWall(nx,nz,paint,base,trim){
   m.position.set(pos[0],pos[1],pos[2]); m.receiveShadow=true; g.add(m);
   if(nx!==0) bx(g,0.12,0.35,len-0.8,0xfff7ea,-nx*W+nx*0.06,0.17,0,{cast:false,out:0.02});
   else bx(g,len-0.8,0.35,0.12,0xfff7ea,0,0.17,-nz*D+nz*0.06,{cast:false,out:0.02});
-  walls.push({g,n:new T.Vector2(nx,nz)});
+  walls.push({g,n:new T.Vector2(nx,nz),m:mats[idx]});
   return g;
 }
 function buildShell(o){
@@ -371,6 +389,8 @@ function buildBedroom(){
   // linke Wand: Kommode und kleines Regal
   drawers(unit('kommode','Kommode',-7.35,0.2,'E',4.0,1.2),{h:1.9,color:0xeadfc7,front:0xf6eedb,topColor:0xd9c7a4,rows:2,cols:2,top:'ablage'});
   bookcase(unit('regal2','Regal',-7.48,4.0,'E',2.6,0.95),[0.5,1.9,3.3],0xd9ac72,0xb98650,'regal');
+  wallShelf('brett1',-7.65,-3.3,'E',2.6,[2.4,3.8],0xd9ac72,0xb98650);
+  wallShelf('brett2',7.65,2.4,'W',3.2,[2.2,3.6],0xd9ac72,0xb98650);
   plantBig(7.2,5.6);
   buildBox(2.4,4.6);
 }
@@ -416,6 +436,8 @@ function buildKitchen(){
   chair(unit('stuhl1','Stuhl',1.1,-1.5,'S',1.2,1.2),0xe06a5a,0x8c6238);
   chair(unit('stuhl2','Stuhl',3.3,2.7,'N',1.2,1.2),0xe06a5a,0x8c6238);
   drawers(unit('anrichte','Anrichte',-7.3,0.0,'E',3.6,1.3),{h:1.8,color:0xc99a63,front:0xe8c795,topColor:0xf4efe2,rows:2,cols:2,top:'arbeit'});
+  wallShelf('kbrett3',-7.65,5.25,'E',2.2,[2.4,3.8],0xc99a63,0x8c6238);
+  wallShelf('kbrett',7.65,0.0,'W',3.8,[2.4,3.8],0xc99a63,0x8c6238);
   plantBig(7.2,5.6);
   buildBox(-2.0,3.8);
 }
@@ -460,13 +482,102 @@ function buildLiving(){
   table(unit('couchtisch','Couchtisch',2.4,0.0,'S',3.0,1.6),1.0,0xcfa573,0x6a4330,'tisch');
   drawers(unit('truhe','Sideboard',7.8,0.4,'W',3.6,1.3),{h:1.8,color:0xeadfc7,front:0xf6eedb,topColor:0x6a4330,rows:2,cols:2,top:'ablage'});
   plantBig(7.6,-5.6); plantBig(-7.4,-3.6);
+  wallShelf('wbrett2',-8.15,5.75,'E',1.35,[2.6,4.0],0x8c6238,0x6a4330);
+  wallShelf('wbrett',8.15,0.4,'W',3.4,[3.0,4.4],0x8c6238,0x6a4330);
   buildBox(-3.6,2.8);
 }
-const BUILDERS=[buildBedroom,buildKitchen,buildLiving];
+/* ---------- offenes Wandbrett ---------- */
+function wallShelf(id,cx,cz,face,w,ys,wood,dark){
+  const U=unit(id,'Wandbrett',cx,cz,face,w,0.75,true), l=U.l;
+  ys.forEach((y,i)=>{
+    bx(l,w,0.1,0.75,wood,0,y-0.05,0,{out:0.03});
+    [-w/2+0.25,w/2-0.25].forEach(x=>bx(l,0.08,0.3,0.5,dark,x,y-0.25,-0.1,{out:0.02}));
+    surf(U,y,-w/2+0.08,w/2-0.08,-0.32,0.35,i<ys.length-1?ys[i+1]-y-0.12:1.4,'brett').slots=true;
+  });
+}
+
+/* ---------- Level 4: Badezimmer ---------- */
+function buildBath(){
+  ROOM={x0:-8,x1:8,z0:-6.5,z1:6.5,h:6.5};
+  const W=buildShell({
+    floor(g){ for(let i=0;i<4;i++)for(let j=0;j<4;j++){ g.fillStyle=(i+j)%2?'#eef6fb':'#bcdcec'; g.fillRect(i*16,j*16,16,16); g.fillStyle='rgba(70,100,130,.25)'; g.fillRect(i*16,j*16,16,1); g.fillRect(i*16,j*16,1,16); } },
+    floorRep:[6,5], slab:0x3f6a8a, wallBase:0xffe3e8, trim:0x9fd0e8,
+    wall(c){ c.fillStyle='#ffe3e8'; c.fillRect(0,0,32,64); c.fillStyle='#bfe2f2'; c.fillRect(0,34,32,30); c.fillStyle='#ffffff'; for(let y=34;y<64;y+=8) c.fillRect(0,y,32,1); c.fillRect(0,34,1,30); c.fillRect(16,34,1,30); }
+  });
+  windowOn(W.L,-7.94,4.3,-3.6,Math.PI/2,0x9fd0e8,0xffffff);
+  pictureFrame(W.B,1.5,1.1,paintTeal,5.6,4.2,-6.44,0,0xffffff);
+  pictureFrame(W.L,1.2,1.2,paintSun,-7.94,4.4,0.6,Math.PI/2,0xffffff);
+  buildRug({x0:2.0,x1:6.4,z0:-3.6,z1:-1.4},(g,w,h)=>{ g.fillStyle='#ff9ec7'; g.fillRect(0,0,w,h); g.fillStyle='#ffd1e0'; for(let i=4;i<64;i+=8)for(let j=4;j<64;j+=8) g.fillRect(i,j,3,3); },0xff9ec7);
+  cabinet(unit('hochschrank','Hochschrank',-6.6,-5.8,'S',2.2,1.2),{y1:4.6,color:0xf2f2f7,inner:0xcfe0ea,door:0xffffff,shelves:[0.14,1.5,2.95],tag:'bad',single:true});
+  (function(){
+    const U=unit('waschtisch','Waschtisch',-3.0,-5.75,'S',4.0,1.4), l=U.l;
+    drawers(U,{h:1.8,color:0x6fb0c8,front:0x9fd0e8,topColor:0xffffff,rows:2,cols:2});
+    cy(l,0.62,0.5,0.22,0xe9f6fb,-1.05,1.9,0.05,{},22); cy(l,0.48,0.48,0.02,0x9fd0e8,-1.05,2.02,0.05,{out:0},22);
+    cy(l,0.05,0.05,0.5,0xd8dbe2,-1.05,2.1,-0.55); bx(l,0.08,0.08,0.4,0xd8dbe2,-1.05,2.35,-0.38,{out:0.02});
+    surf(U,1.8,-0.2,1.9,-0.62,0.62,99,'arbeit');
+  })();
+  cabinet(unit('spiegel','Spiegelschrank',-3.0,-6.05,'S',2.8,0.85,true),{y0:3.2,y1:5.4,color:0xf2f2f7,inner:0xcfe0ea,door:0xcfeaff,shelves:[3.34,4.35],tag:'bad'});
+  bookcase(unit('badregal','Badregal',1.0,-6.02,'S',2.8,0.95),[0.5,1.9,3.3],0xe8c795,0xb98650,'regal');
+  (function(){
+    const U=unit('wanne','Badewanne',5.6,-5.25,'S',4.4,2.2), l=U.l, c=0xffffff;
+    bx(l,4.4,0.3,2.2,c,0,0.15,0);
+    bx(l,4.4,1.0,0.22,c,0,0.7,0.99); bx(l,4.4,1.0,0.22,c,0,0.7,-0.99);
+    bx(l,0.22,1.0,1.8,c,-2.09,0.7,0); bx(l,0.22,1.0,1.8,c,2.09,0.7,0);
+    bx(l,0.1,0.5,0.1,0xd8dbe2,-1.7,1.45,-0.95); bx(l,0.1,0.1,0.5,0xd8dbe2,-1.7,1.7,-0.75);
+    surf(U,0.32,-1.9,1.9,-0.8,0.8,99,'wanne');
+  })();
+  (function(){
+    const U=unit('wc','Toilette',-7.15,-0.6,'E',1.4,1.6), l=U.l;
+    bx(l,1.2,1.8,0.55,0xffffff,0,0.9,-0.5); bx(l,1.3,0.12,0.65,0xe9eef2,0,1.86,-0.5);
+    cy(l,0.45,0.32,0.75,0xffffff,0,0.38,0.2,{},20); cy(l,0.5,0.5,0.1,0x9fd0e8,0,0.8,0.2,{},20);
+    surf(U,1.93,-0.55,0.55,-0.78,-0.22,99,'ablage');
+  })();
+  bookcase(unit('wandregal','Handtuchregal',-7.48,3.2,'E',2.8,0.95),[0.5,1.9,3.3],0xe8c795,0xb98650,'regal');
+  table(unit('bank','Bank',7.0,0.2,'W',3.2,1.2),1.1,0xe8c795,0xb98650,'tisch');
+  wallShelf('brett0',-7.65,5.55,'E',1.7,[2.6,4.0],0xe8c795,0xb98650);
+  wallShelf('brett',7.65,0.2,'W',3.4,[2.6,4.0],0xe8c795,0xb98650);
+  cy(world,0.65,0.55,1.4,0xd9ac72,7.0,0.7,3.6,{},18); blocked.push({x0:6.3,x1:7.7,z0:2.9,z1:4.3});
+  plantBig(7.2,5.6);
+  buildBox(-1.5,2.6);
+}
+
+/* ---------- Level 5: Kinderzimmer ---------- */
+function buildKids(){
+  ROOM={x0:-8,x1:8,z0:-6.5,z1:6.5,h:6.5};
+  const W=buildShell({
+    floor(g){ const c=['#f0cf9a','#e8c48c','#f3d6a6','#e4bd84']; for(let i=0;i<4;i++){ g.fillStyle=c[i]; g.fillRect(0,i*16,64,16); g.fillStyle='rgba(120,80,40,.3)'; g.fillRect(0,i*16,64,1); g.fillRect((i*29+5)%64,i*16,1,16); } },
+    floorRep:[8,6.5], slab:0xd9904a, wallBase:0xbfe4ff, trim:0xffd86b,
+    wall(c){ c.fillStyle='#bfe4ff'; c.fillRect(0,0,32,64); c.fillStyle='#ffffff'; c.fillRect(6,10,9,4); c.fillRect(8,7,5,4); c.fillRect(20,34,9,4); c.fillRect(22,31,5,4); }
+  });
+  windowOn(W.B,2.5,4.3,-6.44,0,0xff9a8a,0xffffff);
+  pictureFrame(W.L,1.6,1.2,paintNight,-7.94,4.4,-2.0,Math.PI/2,0xff8a5c);
+  pictureFrame(W.L,1.6,1.2,paintTeal,-7.94,4.4,1.8,Math.PI/2,0x4aa37f);
+  buildRug({x0:-4.0,x1:3.0,z0:-2.4,z1:2.8},(g,w,h)=>{ g.fillStyle='#6fcf7e'; g.fillRect(0,0,w,h); g.fillStyle='#8a8f9e'; g.fillRect(8,8,48,48); g.fillStyle='#6fcf7e'; g.fillRect(18,18,28,28); g.fillStyle='#ffffff'; for(let i=12;i<52;i+=8){ g.fillRect(i,12,4,1); g.fillRect(i,51,4,1); g.fillRect(12,i,1,4); g.fillRect(51,i,1,4); } },0x6fcf7e);
+  cabinet(unit('kschrank','Kinderschrank',-6.2,-5.9,'S',2.8,1.2),{y1:4.4,color:0x4da6ff,inner:0x2f6fc0,door:0xffd86b,shelves:[0.14,1.45,2.85],tag:'kleider'});
+  bookcase(unit('spielregal','Spielzeugregal',-2.2,-6.02,'S',4.2,0.95),[0.5,1.9,3.3],0xffffff,0xff8a5c,'regal');
+  table(unit('maltisch','Schreibtisch',2.4,-5.75,'S',3.0,1.4),1.9,0xffffff,0x4aa37f,'tisch');
+  chair(unit('kstuhl','Stuhl',2.4,-4.35,'N',1.2,1.2),0xffd86b,0xff8a5c);
+  (function(){
+    const U=unit('kbett','Bett',6.35,-4.1,'S',3.0,4.6), l=U.l;
+    bx(l,3.0,0.5,4.6,0xff8a5c,0,0.4,0); bx(l,2.85,0.4,4.45,0xffffff,0,0.82,0);
+    bx(l,2.95,0.14,2.9,0x4da6ff,0,1.07,0.75,{out:0.04}); bx(l,3.0,2.0,0.14,0xff8a5c,0,1.0,-2.33);
+    sp(l,0.6,0xfff3b0,0,1.2,-1.6,{s:[1.4,0.4,0.85]});
+    surf(U,1.14,-1.3,1.3,-0.9,2.15,99,'bett');
+  })();
+  drawers(unit('spielkiste','Spielkommode',-7.35,0.0,'E',4.4,1.2),{h:1.4,color:0xff8a5c,front:0xffd86b,topColor:0xffffff,rows:1,cols:3,top:'ablage'});
+  table(unit('basteltisch','Basteltisch',-0.6,0.4,'S',3.0,2.0),1.0,0xffd86b,0x4da6ff,'tisch');
+  wallShelf('kbrett',7.65,1.4,'W',3.6,[2.0,3.5],0xffffff,0x4da6ff);
+  wallShelf('kbrett2',-7.65,4.2,'E',2.8,[2.2,3.6],0xffffff,0xff8a5c);
+  cy(world,0,1.5,2.4,0xc08cff,-6.2,1.2,4.6,{},6); bx(world,0.5,1.1,0.05,0x5a3b7a,-6.2,0.55,5.95,{out:0.02}); blocked.push({x0:-7.7,x1:-4.7,z0:3.1,z1:6.1});
+  plantBig(7.2,5.6);
+  buildBox(2.8,3.6);
+}
+
+const BUILDERS=[buildBedroom,buildKitchen,buildLiving,buildBath,buildKids];
 function buildRoom(n){
   if(world) scene.remove(world);
   world=new T.Group(); scene.add(world);
-  surfs.length=0; furns.length=0; blocked.length=0; walls.length=0; conts.length=0;
+  surfs.length=0; furns.length=0; blocked.length=0; walls.length=0; conts.length=0; glasses.length=0;
   BUILDERS[n]();
 }
 function updateConts(dt){
@@ -721,6 +832,52 @@ const VARIANTS={
   platten:[{},...pairs([0x8c6238],[[0x3a3550],[0xc99a63]])],
   kamera:[{},...pairs([0x3a3550],[[0x9c5a2e],[0x4fb3a9]])]
 };
+const ROT=Math.PI/2;
+Object.assign(ITEMDEF,{
+  handtuch:{name:'Handtuch',r:0.45,h:0.3,flat:true,build(g){ bx(g,0.8,0.14,0.6,0x7cc4b6,0,0.07,0,{out:0.03}); bx(g,0.76,0.14,0.56,0x7cc4b6,0,0.21,0,{out:0.03}); bx(g,0.09,0.145,0.57,0xffffff,0.22,0.21,0,{out:0}); }},
+  klorolle:{name:'Klopapier',r:0.24,h:0.36,build(g){ cy(g,0.22,0.22,0.34,0xffffff,0,0.17,0); cy(g,0.08,0.08,0.02,0xc99a63,0,0.345,0,{out:0}); }},
+  shampoo:{name:'Shampoo',r:0.2,h:0.7,build(g){ bx(g,0.28,0.52,0.18,0xc08cff,0,0.26,0); cy(g,0.05,0.05,0.1,0xffffff,0,0.57,0); bx(g,0.16,0.05,0.08,0xffffff,0.03,0.64,0); bx(g,0.2,0.2,0.02,0xfff3d6,0,0.26,0.095,{out:0}); }},
+  zahnbecher:{name:'Zahnbürsten',r:0.22,h:0.66,fragile:true,shard:0x9ad0ff,build(g){ cy(g,0.16,0.13,0.3,0x9ad0ff,0,0.15,0); [[-0.07,0xe0425a,0.18],[0.07,0x6fcf7e,-0.18]].forEach(([x,c,r])=>{ bx(g,0.04,0.42,0.04,c,x,0.42,0,{r:[0,0,r],out:0.02}); bx(g,0.06,0.1,0.07,0xffffff,x*2.1,0.6,0.02,{r:[0,0,r],out:0.02}); }); }},
+  seife:{name:'Seife',r:0.24,h:0.18,flat:true,build(g){ cy(g,0.24,0.2,0.05,0xffffff,0,0.025,0); sp(g,0.17,0xffb3d0,0,0.09,0,{s:[1.1,0.5,0.8]}); }},
+  ente:{name:'Badeente',r:0.26,h:0.5,build(g){ sp(g,0.2,0xffd23f,0,0.17,0,{s:[1,0.85,1.25]}); sp(g,0.13,0xffd23f,0,0.37,0.14); sp(g,0.06,0xff8a3c,0,0.35,0.28,{s:[1.2,0.5,1],out:0.02}); [-0.06,0.06].forEach(x=>sp(g,0.02,0x2a1f3d,x,0.41,0.25,{out:0})); }},
+  foehn:{name:'Föhn',r:0.34,h:0.34,build(g){ cy(g,0.15,0.13,0.45,0xe0708a,0,0.16,0,{r:[0,0,ROT]}); cy(g,0.09,0.09,0.12,0x2a2a35,0.27,0.16,0,{r:[0,0,ROT]}); bx(g,0.12,0.1,0.36,0x2a2a35,-0.08,0.06,0.22,{out:0.02}); }},
+  parfuem:{name:'Parfüm',r:0.18,h:0.46,fragile:true,shard:0xffb3d0,build(g){ bx(g,0.28,0.26,0.18,0xffb3d0,0,0.13,0); cy(g,0.05,0.05,0.08,0xf2c14e,0,0.3,0); sp(g,0.08,0xf2c14e,0,0.38,0); }},
+  buerste:{name:'Haarbürste',r:0.3,h:0.2,build(g){ bx(g,0.3,0.1,0.34,0x8c6238,0,0.05,-0.12); bx(g,0.1,0.08,0.3,0x8c6238,0,0.04,0.2); bx(g,0.22,0.07,0.26,0x3a3550,0,0.13,-0.12,{out:0.02}); }},
+  kloetze:{name:'Bauklötze',r:0.4,h:0.6,build(g){ bx(g,0.28,0.28,0.28,0xe0425a,-0.16,0.14,0); bx(g,0.28,0.28,0.28,0x4da6ff,0.16,0.14,0.03); bx(g,0.28,0.28,0.28,0xffd23f,0,0.42,0,{r:[0,0.5,0]}); }},
+  auto:{name:'Spielauto',r:0.34,h:0.34,build(g){ bx(g,0.3,0.14,0.6,0xe0425a,0,0.14,0); bx(g,0.26,0.13,0.28,0x9ad0ff,0,0.27,-0.04); [-0.17,0.17].forEach(x=>[-0.19,0.19].forEach(z=>cy(g,0.08,0.08,0.07,0x2a2a35,x,0.08,z,{r:[0,0,ROT],out:0.02}))); }},
+  rakete:{name:'Rakete',r:0.25,h:0.9,build(g){ cy(g,0.14,0.14,0.46,0xf2f2f7,0,0.35,0); cy(g,0.001,0.14,0.26,0xe0425a,0,0.71,0); sp(g,0.06,0x4da6ff,0,0.42,0.13,{out:0.02}); [0,2.1,4.2].forEach(a=>bx(g,0.05,0.26,0.16,0xe0425a,Math.sin(a)*0.18,0.13,Math.cos(a)*0.18,{r:[0,a,0],out:0.02})); }},
+  dino:{name:'Dino',r:0.42,h:0.66,build(g){ const c=0x6fcf7e; sp(g,0.2,c,0,0.28,0,{s:[1,1,1.4]}); sp(g,0.13,c,0,0.52,0.26); bx(g,0.14,0.08,0.16,c,0,0.49,0.37); stick(g,[0,0.25,-0.22],[0,0.12,-0.48],0.06,c); [-0.11,0.11].forEach(x=>[-0.12,0.14].forEach(z=>cy(g,0.05,0.06,0.16,c,x,0.08,z))); [-0.1,0.04,0.16].forEach(z=>sp(g,0.05,0xffb43c,0,0.48,z,{out:0.02})); [-0.06,0.06].forEach(x=>sp(g,0.022,0x2a1f3d,x,0.57,0.35,{out:0})); }},
+  trommel:{name:'Trommel',r:0.36,h:0.46,build(g){ cy(g,0.3,0.3,0.34,0xe0425a,0,0.17,0,{},20); cy(g,0.32,0.32,0.04,0xfff3d6,0,0.36,0,{},20); stick(g,[-0.2,0.4,0.05],[0.22,0.42,-0.12],0.022,0x8c6238); stick(g,[-0.18,0.4,-0.14],[0.2,0.42,0.1],0.022,0x8c6238); }},
+  stifte:{name:'Buntstifte',r:0.22,h:0.66,build(g){ cy(g,0.15,0.15,0.26,0x8a63c9,0,0.13,0); [[-0.06,0,0xe0425a],[0.06,0.02,0x4da6ff],[0,-0.06,0x6fcf7e],[0,0.07,0xffd23f]].forEach(([x,z,c])=>stick(g,[x*0.5,0.2,z*0.5],[x*2,0.62,z*2],0.028,c)); }},
+  roboter:{name:'Roboter',r:0.3,h:0.76,build(g){ bx(g,0.34,0.3,0.24,0x9aa6b4,0,0.27,0); bx(g,0.28,0.22,0.22,0xd8dbe2,0,0.54,0); [-0.07,0.07].forEach(x=>{ sp(g,0.035,0x4fd6ff,x,0.56,0.12,{out:0.02}); bx(g,0.1,0.14,0.12,0x3a3550,x,0.07,0); }); cy(g,0.012,0.012,0.12,0x3a3550,0,0.7,0,{out:0}); sp(g,0.035,0xe0425a,0,0.76,0,{out:0.02}); }},
+  zug:{name:'Holzzug',r:0.46,h:0.46,build(g){ bx(g,0.26,0.2,0.34,0x4da6ff,0,0.18,0.24); cy(g,0.05,0.07,0.14,0x2a2a35,0,0.35,0.32); bx(g,0.26,0.28,0.2,0xe0425a,0,0.22,0.0); bx(g,0.24,0.14,0.3,0xffd23f,0,0.15,-0.3); [-0.15,0.15].forEach(x=>[-0.36,-0.2,0.06,0.3].forEach(z=>cy(g,0.07,0.07,0.05,0x8c6238,x,0.07,z,{r:[0,0,ROT],out:0.02}))); }},
+  uhr:{name:'Tischuhr',r:0.3,h:0.6,build(g){ bx(g,0.46,0.42,0.18,0x8c6238,0,0.21,0); cy(g,0.23,0.23,0.18,0x8c6238,0,0.4,0,{r:[ROT,0,0]}); cy(g,0.15,0.15,0.02,0xfff3d6,0,0.34,0.1,{r:[ROT,0,0],out:0}); bx(g,0.02,0.1,0.02,0x2a1f3d,0,0.38,0.12,{out:0}); bx(g,0.08,0.02,0.02,0x2a1f3d,0.035,0.34,0.12,{out:0}); }},
+  aquarium:{name:'Goldfisch',r:0.36,h:0.62,fragile:true,shard:0x9ad0ff,build(g){ const gl=new T.Mesh(new T.SphereGeometry(0.31,18,14),new T.MeshStandardMaterial({color:0x9ad0ff,transparent:true,opacity:0.38,depthWrite:false})); gl.position.y=0.3; g.add(gl); add(g,new T.TorusGeometry(0.17,0.03,6,18),0xffffff,0,0.57,0,{r:[ROT,0,0],out:0.02}); cy(g,0.2,0.16,0.07,0xe8c795,0,0.07,0); sp(g,0.08,0xff8a3c,0.03,0.3,0.02,{s:[1.4,0.9,0.7],out:0.02}); sp(g,0.045,0xff8a3c,-0.1,0.3,0.02,{s:[0.8,1.4,0.3],out:0}); sp(g,0.015,0x2a1f3d,0.11,0.32,0.07,{out:0}); }},
+  ukulele:{name:'Ukulele',r:0.34,h:1.15,build(g){ cy(g,0.22,0.22,0.14,0xd99a3c,0,0.22,0,{r:[ROT,0,0]},18); cy(g,0.17,0.17,0.14,0xd99a3c,0,0.49,0,{r:[ROT,0,0]},18); cy(g,0.07,0.07,0.02,0x4a2f1c,0,0.34,0.085,{r:[ROT,0,0],out:0}); bx(g,0.09,0.46,0.07,0x6a4330,0,0.82,0); bx(g,0.15,0.14,0.07,0x6a4330,0,1.08,0); }}
+});
+Object.assign(VARIANTS,{
+  handtuch:[{},...pairs([0x7cc4b6],[[0xff9aa2],[0xffd86b],[0x8a9ae0]])],
+  klorolle:[{}],
+  shampoo:[{},...pairs([0xc08cff],[[0x6fcf7e],[0xffb43c],[0x4da6ff]])],
+  zahnbecher:[{},...pairs([0x9ad0ff],[[0xff9ec7],[0xffd86b]])],
+  seife:[{},...pairs([0xffb3d0],[[0xa8e6a0],[0xc9b0ff]])],
+  ente:[{},...pairs([0xffd23f],[[0xff9ec7],[0x8fd0ff]])],
+  foehn:[{},...pairs([0xe0708a],[[0x4fb3a9],[0x8a63c9]])],
+  parfuem:[{},...pairs([0xffb3d0],[[0xc9b0ff],[0x9ad0ff]])],
+  buerste:[{},...pairs([0x8c6238],[[0xe0708a],[0x4fb3a9]])],
+  kloetze:[{},...pairs([0xe0425a,0x4da6ff,0xffd23f],[[0x6fcf7e,0xff8a5c,0x8a63c9],[0xff9ec7,0x4fb3a9,0xffffff]])],
+  auto:[{},...pairs([0xe0425a],[[0x4da6ff],[0x6fcf7e],[0xffd23f]])],
+  rakete:[{},...pairs([0xe0425a],[[0x4da6ff],[0x8a63c9]])],
+  dino:[{},...pairs([0x6fcf7e],[[0xc08cff],[0xff8a5c],[0x4da6ff]])],
+  trommel:[{},...pairs([0xe0425a],[[0x4da6ff],[0x8a63c9]])],
+  stifte:[{},...pairs([0x8a63c9],[[0xff8a5c],[0x4fb3a9]])],
+  roboter:[{},...pairs([0x9aa6b4],[[0xff9aa2],[0x7cc4b6]])],
+  zug:[{},...pairs([0x4da6ff,0xe0425a],[[0x6fcf7e,0x8a63c9]])],
+  uhr:[{},...pairs([0x8c6238],[[0x4a5a9a],[0xc0554a]])],
+  aquarium:[{},...pairs([0xff8a3c],[[0x8a63c9],[0xffd23f]])],
+  ukulele:[{},...pairs([0xd99a3c],[[0x4da6ff],[0xe0708a]])]
+});
+
 const variantOf=(type,v)=>(VARIANTS[type]||[{}])[v]||{};
 function buildItem(g,type,v,stand){
   const x=variantOf(type,v);
@@ -746,13 +903,19 @@ const ray=new T.Raycaster(), ndc=new T.Vector2(0,0), ptr={x:0,y:0};
 const LEVELS=[
   {title:'1 · Schlafzimmer',actor:'dog',bg:'#4a3a78,#2a2145,#1c1630',
    hint:'Räum die Kiste aus, so wie es dir gefällt. Der Dackel will ab und zu gestreichelt werden.',
-   items:'buch,buch,buch,buch,shirt,shirt,shirt,shirt,socken,socken,socken,schuhe,schuhe,schuhe,teddy,teddy,kissen,kissen,decke,lampe,bild,bild,pflanze,vase,ball,spiel,kerze,wecker,rucksack,kappe,kappe,globus,sparschwein,kopfhoerer'.split(',')},
+   items:'buch,buch,buch,buch,shirt,shirt,shirt,shirt,socken,socken,socken,schuhe,schuhe,schuhe,teddy,teddy,kissen,kissen,decke,lampe,bild,bild,pflanze,vase,ball,spiel,kerze,wecker,rucksack,kappe,kappe,globus,sparschwein,kopfhoerer,ukulele,aquarium,uhr,parfuem'.split(',')},
   {title:'2 · Küche',actor:'cat',bg:'#3f7a72,#25484a,#162c30',
    hint:'Richte die Küche ein, wie du magst. Die Katze will Aufmerksamkeit, sonst schubst sie Dinge runter.',
-   items:'milch,milch,kaese,marmelade,marmelade,apfel,brot,muesli,muesli,teller,teller,tasse,tasse,tasse,topf,topf,pfanne,pfanne,radio,kaktus,vase,buch,schuessel,schuessel,flasche,flasche,flasche,kanne,toaster,kraeuter,kraeuter,kuchen,eier'.split(',')},
+   items:'milch,milch,kaese,marmelade,marmelade,apfel,brot,muesli,muesli,teller,teller,tasse,tasse,tasse,topf,topf,pfanne,pfanne,radio,kaktus,vase,buch,schuessel,schuessel,flasche,flasche,flasche,kanne,toaster,kraeuter,kraeuter,kuchen,eier,aquarium,uhr,seife'.split(',')},
   {title:'3 · Wohnzimmer',actor:'vac',bg:'#7a4a4a,#432b36,#251820',
    hint:'Mach es gemütlich. Der Saugroboter schiebt Sachen am Boden herum: anklicken = an/aus, ziehen = umsetzen.',
-   items:'buch,buch,buch,buch,kissen,kissen,kissen,decke,decke,fernbedienung,spiel,spiel,vase,vase,kerze,kerze,pflanze,pflanze,lampe,bild,bild,wolle,radio,tasse,tasse,zeitschrift,zeitschrift,kopfhoerer,platten,platten,kamera,globus,kaktus,wecker'.split(',')}
+   items:'buch,buch,buch,buch,kissen,kissen,kissen,decke,decke,fernbedienung,spiel,spiel,vase,vase,kerze,kerze,pflanze,pflanze,lampe,bild,bild,wolle,radio,tasse,tasse,zeitschrift,zeitschrift,kopfhoerer,platten,platten,kamera,globus,kaktus,wecker,aquarium,ukulele,uhr'.split(',')},
+  {title:'4 · Badezimmer',actor:'cat',bg:'#5a7fb0,#33486e,#1d2844',
+   hint:'Handtücher, Entchen und Fläschchen: alles darf dahin, wo du willst.',
+   items:'handtuch,handtuch,handtuch,handtuch,klorolle,klorolle,klorolle,klorolle,shampoo,shampoo,shampoo,zahnbecher,zahnbecher,seife,seife,ente,ente,ente,foehn,parfuem,parfuem,buerste,buerste,kerze,kerze,pflanze,flasche,socken,shirt,radio,aquarium'.split(',')},
+  {title:'5 · Kinderzimmer',actor:'dog',bg:'#d98a4a,#6e3f3a,#33202a',
+   hint:'Chaos im Kinderzimmer. Der Dackel möchte mitspielen.',
+   items:'kloetze,kloetze,kloetze,auto,auto,auto,rakete,rakete,dino,dino,dino,trommel,stifte,stifte,roboter,roboter,zug,teddy,teddy,ball,ball,spiel,spiel,buch,buch,buch,rucksack,schuhe,socken,kappe,ukulele,globus,sparschwein,lampe'.split(',')}
 ];
 
 /* ---------- Hilfsfunktionen: Geometrie & Kollision ---------- */
@@ -1351,7 +1514,7 @@ const cheer=(a,txt)=>popupAt(new T.Vector3(a.x,a.y+1.7,a.z),txt,'info');
 function petActor(a){
   if(a.kind==='vac'){ a.off=!a.off; a.t=0; vacHum(!a.off); cheer(a,a.off?'Aus 💤':'An!'); sfx.pop(); return; }
   if(a.petCd>0) return;
-  a.petCd=1.2; a.mood=Math.min(100,a.mood+22); cheer(a,pick(['❤️','💕','🥰'])); voice(a);
+  a.petCd=1.2; S.pets++; a.mood=Math.min(100,a.mood+22); cheer(a,pick(['❤️','💕','🥰'])); voice(a);
   if(a.state!=='jump'){ a.state='petted'; a.t=2.2; }
 }
 function liftActor(a){
@@ -1536,6 +1699,158 @@ function addTreat(x,z){
 function removeTreat(t){ const i=treats.indexOf(t); if(i>=0) treats.splice(i,1); scene.remove(t.g); }
 
 /* =========================================================
+   Speichern, Sticker, Nachtlicht, Musik, Foto
+   ========================================================= */
+const SAVE_KEY='hsm-save-1';
+let S={level:0,night:false,music:true,pets:0,treats:0,stickers:{},levels:{}};
+try{ const d=JSON.parse(localStorage.getItem(SAVE_KEY)); if(d&&d.levels) S=Object.assign(S,d); }catch(e){}
+let loaded=false, style=0;
+const persist=()=>{ try{ localStorage.setItem(SAVE_KEY,JSON.stringify(S)); }catch(e){} };
+
+const surfKey=s=>s===floorSurf?'floor':s===rugSurf?'rug':s.furn.id+'#'+surfs.filter(q=>q.furn===s.furn).indexOf(s);
+function surfByKey(k){
+  if(k==='floor') return floorSurf; if(k==='rug') return rugSurf;
+  const [id,n]=k.split('#'); return surfs.filter(q=>q.furn.id===id)[+n];
+}
+function saveGame(){
+  if(!loaded) return;
+  const q=queue.slice(), list=[];
+  const on=items.filter(i=>isOn(i)&&i.sup).sort((a,b)=>depthOf(a)-depthOf(b));
+  for(const it of items) if(!on.includes(it)) q.push(it.type+':'+it.v);
+  for(const it of on){
+    const e={t:it.type,v:it.v,s:it.stand?1:0,x:it.x,y:it.y,z:it.z,a:it.yaw,u:it.turn};
+    if(it.sup.kind==='item') e.on=on.indexOf(it.sup.item); else e.f=surfKey(it.sup.surf);
+    list.push(e);
+  }
+  S.level=levelIdx; S.levels[levelIdx]={queue:q,items:list,broken,total,style};
+  persist();
+}
+function restoreItems(d){
+  const made=[];
+  queue=d.queue.slice(); broken=d.broken||0; total=d.total; style=d.style||0;
+  for(const e of d.items){
+    const key=e.t+':'+e.v;
+    const s=e.f!==undefined?surfByKey(e.f):null, under=e.on!==undefined?made[e.on]:null;
+    if(!ITEMDEF[e.t]){ total--; made.push(null); continue; }
+    if(!s&&!under){ queue.push(key); made.push(null); continue; }
+    const it=createItem(key); if(e.s) setStand(it,true);
+    attach(it,under?{kind:'item',item:under}:{kind:'surf',surf:s},e.x,e.z,e.y);
+    it.state='placed'; it.yaw=e.a; it.turn=e.u; it.group.position.set(e.x,e.y,e.z); it.group.rotation.set(0,e.a,0); it.val=itemValue(it);
+    made.push(it);
+  }
+}
+
+/* ----- Sticker (ohne Bewertung, wo etwas liegt) ----- */
+const STICKERS=[
+  ['first','🌱','Erstes Teil','Stell zum ersten Mal etwas ab'],
+  ['tower','🗼','Turmbauer','Staple drei Dinge übereinander'],
+  ['pet','💕','Kraulprofi','Streichle die Tiere 10-mal'],
+  ['treat','🦴','Snackmeister','Verteile 5 Leckerlis'],
+  ['night','🌙','Gute Nacht','Stell im Nachtmodus eine Lampe auf'],
+  ['photo','📷','Fotograf','Mach ein Foto von deinem Raum'],
+  ['done0','🛏️','Schlafzimmer fertig','Level 1 komplett einräumen'],
+  ['done1','🍳','Küche fertig','Level 2 komplett einräumen'],
+  ['done2','🛋️','Wohnzimmer fertig','Level 3 komplett einräumen'],
+  ['done3','🛁','Bad fertig','Level 4 komplett einräumen'],
+  ['done4','🧸','Kinderzimmer fertig','Level 5 komplett einräumen'],
+  ['gentle','✨','Nichts kaputt','Ein Level ohne Scherben beenden'],
+  ['home','🏡','Home Sweet Home','Alle fünf Räume einrichten']
+];
+function award(id){
+  if(S.stickers[id]) return; S.stickers[id]=1; persist();
+  const k=STICKERS.find(x=>x[0]===id), el=document.createElement('div');
+  el.className='panel toast'; el.textContent=k[1]+' Neuer Sticker: '+k[2]; document.body.appendChild(el);
+  setTimeout(()=>el.remove(),3200); sfx.chime(); drawAlbum();
+}
+function drawAlbum(){
+  const a=$('album'); a.innerHTML='<b>Sticker-Album</b>';
+  for(const k of STICKERS){ const d=document.createElement('div'), got=S.stickers[k[0]]; d.className=got?'got':''; d.textContent=(got?k[1]:'❔')+' '+k[2]+' – '+k[3]; a.appendChild(d); }
+}
+let checkT=0;
+function checkProgress(dt){
+  checkT+=dt; if(checkT<1.5) return; checkT=0;
+  const done=items.filter(i=>i.state==='placed'&&i.baseSurf);
+  if(done.length) award('first');
+  if(done.some(i=>depthOf(i)>=2)) award('tower');
+  if(S.pets>=10) award('pet');
+  if(S.treats>=5) award('treat');
+  if(S.night&&done.some(i=>i.type==='lampe')) award('night');
+  if(total&&!queue.length&&done.length>0&&done.length===items.length){
+    award('done'+levelIdx); if(!broken) award('gentle');
+    if([0,1,2,3,4].every(n=>S.stickers['done'+n])) award('home');
+  }
+  saveGame();
+}
+
+/* ----- Tag und Nacht ----- */
+const glows=[]; for(let i=0;i<10;i++){ const p=new T.PointLight(0xffc877,0,6.5,1.6); scene.add(p); glows.push(p); }
+function applyNight(){
+  const n=S.night;
+  hemi.intensity=n?0.34:0.8; hemi.color.set(n?0x8d9cff:0xfff4e6);
+  sun.intensity=n?0.22:0.85; sun.color.set(n?0x9db4ff:0xfff0dd);
+  for(const m of glasses) m.color.set(n?0x27305e:0xcfeaff);
+  $('bNight').textContent=n?'🌙':'☀️';
+}
+function updateGlows(){
+  const src=[];
+  if(S.night){
+    for(const f of furns) if(f.id==='kamin') src.push([(f.rect.x0+f.rect.x1)/2,1.0,f.rect.z1+0.3,0xff8a3c,1.2]);
+    for(const it of items){
+      if(!isOn(it)||isShut(it)||!it.group.visible) continue;
+      const p=it.group.position;
+      if(it.type==='lampe') src.push([p.x,p.y+1.0,p.z,0xffc877,1.1]);
+      else if(it.type==='kerze') src.push([p.x,p.y+0.65,p.z,0xff9a4a,0.7]);
+      else if(it.type==='aquarium') src.push([p.x,p.y+0.7,p.z,0x6fd0ff,0.6]);
+    }
+  }
+  glows.forEach((l,i)=>{
+    const q=src[i]; if(!q){ l.intensity=0; return; }
+    l.position.set(q[0],q[1],q[2]); l.color.setHex(q[3]); l.intensity=q[4]*(1+0.04*Math.sin(time*5+i*2));
+  });
+}
+
+/* ----- Wandfarbe ----- */
+const TINTS=[0xffffff,0xffd4dc,0xd3f5d8,0xd2e3ff,0xfff0bd,0xe6d2ff,0x9aa0c8];
+function applyStyle(){ for(const w of walls) w.m.color.setHex(TINTS[style%TINTS.length]); }
+
+/* ----- Musik: ruhige, selbst erzeugte Akkorde ----- */
+const CHORDS=[[261.6,329.6,392,493.9],[220,261.6,329.6,392],[174.6,220,261.6,329.6],[196,246.9,293.7,349.2]];
+let barAt=0, barN=0;
+function updateMusic(){
+  if(!AC||muted||!S.music||AC.state!=='running') return;
+  const now=AC.currentTime; if(now<barAt-0.2) return;
+  const d=Math.max(0,barAt-now), c=CHORDS[(barN++)%CHORDS.length];
+  c.forEach((f,i)=>tone('sine',f,null,3.6,0.045,d+i*0.04));
+  tone('triangle',c[0]/2,null,1.8,0.08,d); tone('triangle',c[0]/2,null,1.2,0.05,d+2);
+  for(let i=0;i<8;i++) if(Math.random()<0.34) tone('triangle',pick(c)*2,null,0.5,0.05,d+i*0.5);
+  barAt=now+d+4;
+}
+
+/* ----- Foto ----- */
+function takePhoto(){
+  showSlots([]); marker.visible=false;
+  renderer.render(scene,camera);
+  const c=document.createElement('canvas'); c.width=innerWidth; c.height=innerHeight;
+  const g=c.getContext('2d'), col=LEVELS[levelIdx].bg.split(',');
+  const gr=g.createRadialGradient(c.width/2,c.height*0.4,0,c.width/2,c.height*0.4,c.width*0.75);
+  gr.addColorStop(0,col[0]); gr.addColorStop(0.7,col[1]); gr.addColorStop(1,col[2]);
+  g.fillStyle=gr; g.fillRect(0,0,c.width,c.height);
+  g.imageSmoothingEnabled=!pixel; g.drawImage(canvas,0,0,c.width,c.height);
+  g.fillStyle='#fff3d6'; g.font='bold 22px system-ui'; g.textAlign='right'; g.fillText('Home Sweet Mess · '+LEVELS[levelIdx].title,c.width-18,c.height-18);
+  const a=document.createElement('a'); a.href=c.toDataURL('image/png'); a.download='home-sweet-mess-level'+(levelIdx+1)+'.png'; a.click();
+  award('photo');
+}
+
+$('bNight').onclick=()=>{ S.night=!S.night; applyNight(); persist(); };
+$('bStyle').onclick=()=>{ style=(style+1)%TINTS.length; applyStyle(); saveGame(); };
+$('bMusic').onclick=()=>{ audioInit(); S.music=!S.music; $('bMusic').classList.toggle('on',S.music); persist(); };
+$('bPhoto').onclick=takePhoto;
+$('bUI').onclick=()=>document.body.classList.toggle('noui');
+$('bAlbum').onclick=()=>{ drawAlbum(); $('album').hidden=!$('album').hidden; };
+$('bMusic').classList.toggle('on',S.music);
+addEventListener('pagehide',saveGame);
+
+/* =========================================================
    Level laden
    ========================================================= */
 function clearDynamic(){
@@ -1546,7 +1861,7 @@ function clearDynamic(){
   timers.length=0; dragging=null; hover=null; press=null; petDrag=null; marker.visible=false; overBox=false;
 }
 function loadLevel(n){
-  levelIdx=n; clearDynamic(); buildRoom(n);
+  saveGame(); loaded=false; levelIdx=n; clearDynamic(); buildRoom(n);
   const lv=LEVELS[n], c=lv.bg.split(',');
   document.body.style.background='radial-gradient(ellipse at 50% 40%,'+c[0]+' 0%,'+c[1]+' 70%,'+c[2]+' 100%)';
   const bags={};
@@ -1555,13 +1870,16 @@ function loadLevel(n){
     return t+':'+bags[t].pop();
   }); total=queue.length;
   for(let i=queue.length-1;i>0;i--){ const j=Math.floor(Math.random()*(i+1)); [queue[i],queue[j]]=[queue[j],queue[i]]; }
-  treatsLeft=5; treatClock=0; broken=0; shownScore=0;
+  treatsLeft=5; treatClock=0; broken=0; shownScore=0; style=0;
+  if(S.levels[n]) restoreItems(S.levels[n]);
+  applyStyle(); applyNight();
   spawnActor(lv.actor); vacHum(lv.actor==='vac');
   $('lvl').textContent='Level '+lv.title; $('hint').textContent=lv.hint;
   document.querySelectorAll('#lvbtns button').forEach((b,i)=>b.classList.toggle('on',i===n));
+  loaded=true; saveGame();
 }
 LEVELS.forEach((lv,i)=>{ const b=document.createElement('button'); b.textContent=String(i+1); b.title=lv.title; b.onclick=()=>loadLevel(i); $('lvbtns').appendChild(b); });
-$('bRestart').onclick=()=>loadLevel(levelIdx);
+$('bRestart').onclick=()=>{ loaded=false; delete S.levels[levelIdx]; loadLevel(levelIdx); };
 $('bL').onclick=()=>{ azT-=Math.PI/2; };
 $('bR').onclick=()=>{ azT+=Math.PI/2; };
 $('bPix').onclick=()=>{ pixel=!pixel; resize(); };
@@ -1613,7 +1931,7 @@ canvas.addEventListener('contextmenu',e=>{
   const x=o.x+d.x*t, z=o.z+d.z*t;
   if(isBlocked(x,z,0.25)) return;
   if(treatsLeft<=0){ popupAt(new T.Vector3(x,0.5,z),'Keine Leckerlis mehr – gleich gibt’s neue','info'); return; }
-  treatsLeft--; addTreat(x,z);
+  treatsLeft--; S.treats++; addTreat(x,z);
   for(const a of actors) if(['idle','wander','toBeg','beg','toBump','windup','toJump'].includes(a.state)){ a.state='idle'; a.t=0; }
 });
 canvas.addEventListener('wheel',e=>{ e.preventDefault(); zoomT=clamp(zoomT*(e.deltaY<0?1.1:1/1.1),0.75,2.2); },{passive:false});
@@ -1626,7 +1944,8 @@ addEventListener('keydown',e=>{
   else if(k==='r'&&dragging){ const i=dragging.item; i.yaw+=Math.PI/4; i.turn+=Math.PI/4; }
   else if(k==='f'&&dragging&&dragging.item.type==='buch'){ setStand(dragging.item,!dragging.item.stand); dragging.item.manualPose=true; }
   else if(k==='p'){ pixel=!pixel; resize(); }
-  else if(k==='1'||k==='2'||k==='3') loadLevel(+k-1);
+  else if(k>='1'&&k<='5'&&k.length===1) loadLevel(+k-1);
+  else if(k==='n') $('bNight').click(); else if(k==='c') $('bStyle').click(); else if(k==='h') $('bUI').click(); else if(k==='o') takePhoto();
 });
 
 /* =========================================================
@@ -1645,7 +1964,7 @@ function frame(now){
   updateHover(dt);
   updateItems(dt);
   for(const a of actors){ if(a.kind==='vac') updateVac(a,dt); else { updatePet(a,dt); updateMoodTag(a); } }
-  updateFurn(dt); updateParts(dt);
+  updateFurn(dt); updateParts(dt); updateGlows(); updateMusic(); checkProgress(dt);
   for(let i=timers.length-1;i>=0;i--){ timers[i].t-=dt; if(timers[i].t<=0){ const f=timers[i].fn; timers.splice(i,1); f(); } }
   for(const t of treats) t.g.position.y=0.12+Math.sin(time*4+t.x)*0.02;
   if(treatsLeft<5){ treatClock+=dt; if(treatClock>20){ treatClock=0; treatsLeft++; } }
@@ -1659,7 +1978,7 @@ function frame(now){
   renderer.render(scene,camera);
   requestAnimationFrame(frame);
 }
-resize(); loadLevel(0);
+resize(); loadLevel(LEVELS[S.level]?S.level:0);
 requestAnimationFrame(frame);
 </script>
 </body>
