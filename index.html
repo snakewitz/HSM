@@ -43,7 +43,7 @@
 </head>
 <body>
 <canvas id="c"></canvas>
-<div id="tl" class="panel"><b id="lvl"></b><p id="hint"></p><div style="margin-top:6px;font-size:11px;font-weight:700;color:#d5c9f5;opacity:.75">Version 0.8 · 16.12.2026</div></div>
+<div id="tl" class="panel"><b id="lvl"></b><p id="hint"></p><div style="margin-top:6px;font-size:11px;font-weight:700;color:#d5c9f5;opacity:.75">Version 0.9 · 16.12.2026</div></div>
 <div id="tr" class="panel">
   <small>PUNKTE</small><div id="score">0</div><div id="stat"></div>
   <div class="btns" id="lvbtns"></div>
@@ -160,7 +160,7 @@ function ctex(w,h,draw,rx,ry){
    ========================================================= */
 let ROOM={x0:-8,x1:8,z0:-6.5,z1:6.5,h:6.5}, RUG={x0:0,x1:0,z0:0,z1:0}, BOXC={x:0,z:0};
 const RUG_Y=0.06;
-const surfs=[], furns=[], blocked=[], walls=[], conts=[], glasses=[];
+const surfs=[], furns=[], blocked=[], walls=[], conts=[], glasses=[], wallBlocks=[];
 let world=null, boxG=null, floorSurf=null, rugSurf=null;
 
 /* ---------- Bilder ---------- */
@@ -191,6 +191,8 @@ function pictureFrame(parent,w,h,paint,x,y,z,ry,color){
   p.position.z=0.045; g.add(p);
 }
 function windowOn(parent,x,y,z,ry,curtain,frame){
+  const half=curtain?1.95:1.4, u=ry?z:x;
+  wallBlocks.push({g:parent,u0:u-half,u1:u+half,y0:y-(curtain?1.65:1.3),y1:y+1.45});
   const g=new T.Group(); g.position.set(x,y,z); g.rotation.y=ry; parent.add(g);
   bx(g,2.8,2.6,0.1,frame,0,0,0,{out:0.03,cast:false});
   const glass=new T.Mesh(new T.PlaneGeometry(2.4,2.2),new T.MeshBasicMaterial({color:0xcfeaff}));
@@ -362,9 +364,6 @@ function buildBedroom(){
     wall(c){ c.fillStyle='#d9d2f3'; c.fillRect(0,0,32,64); c.fillStyle='#c9c0e9'; c.fillRect(16,0,16,64); c.fillStyle='#b9afde'; c.fillRect(15,0,1,64); }
   });
   windowOn(W.B,1.4,4.2,-6.44,0,0xfaf3ff,0xfff7ea);
-  pictureFrame(W.B,1.4,1.0,paintNight,6.2,4.4,-6.44,0);
-  pictureFrame(W.L,1.3,1.7,paintSun,-7.94,3.9,-1.0,Math.PI/2);
-  pictureFrame(W.L,1.6,1.1,paintTeal,-7.94,3.7,1.4,Math.PI/2);
   buildRug({x0:-3.6,x1:2.0,z0:-0.6,z1:3.6},(g,w,h)=>{
     g.fillStyle='#f4e9d2'; g.fillRect(0,0,w,h); g.fillStyle='#4fb3a9'; g.fillRect(5,5,w-10,h-10);
     g.fillStyle='#f4e9d2'; g.fillRect(10,10,w-20,h-20); g.fillStyle='#7a5aa8'; g.fillRect(14,14,w-28,h-28);
@@ -404,8 +403,6 @@ function buildKitchen(){
     wall(c){ c.fillStyle='#fbe9b8'; c.fillRect(0,0,32,64); c.fillStyle='#ffffff'; c.fillRect(0,32,32,32); c.fillStyle='#8fc9bd'; c.fillRect(0,31,32,3); c.fillStyle='rgba(80,110,110,.3)'; c.fillRect(0,48,32,1); c.fillRect(15,34,1,30); }
   });
   windowOn(W.L,-7.94,4.0,2.2,Math.PI/2,0xff9a8a,0xffffff);
-  pictureFrame(W.L,1.2,1.2,paintSun,-7.94,4.3,-1.0,Math.PI/2,0xc0554a);
-  pictureFrame(W.B,1.5,1.1,paintTeal,6.4,4.5,-6.44,0,0xc0554a);
   buildRug({x0:-4.4,x1:0.8,z0:-2.2,z1:-0.4},(g,w,h)=>{ g.fillStyle='#e06a5a'; g.fillRect(0,0,w,h); g.fillStyle='#f7d9a8'; for(let i=0;i<8;i++) g.fillRect(i*8+2,0,3,h); },0xc0554a);
   // Kühlschrank
   cabinet(unit('kuehlschrank','Kühlschrank',-6.6,-5.7,'S',2.0,1.5),{y1:4.4,color:0xe9eef2,inner:0xcfe6f5,door:0xf6f9fb,shelves:[0.14,1.15,2.2,3.25],tag:'kuehl',single:true,top:null});
@@ -451,8 +448,6 @@ function buildLiving(){
     wall(c){ c.fillStyle='#4a7f83'; c.fillRect(0,0,32,64); c.fillStyle='#538a8e'; for(let y=4;y<64;y+=12){ c.fillRect(6,y,4,4); c.fillRect(22,y+6,4,4); } }
   });
   windowOn(W.L,-7.94-0.5,4.0,3.0,Math.PI/2,0xe8a24a,0xf4e9d2);
-  pictureFrame(W.B,2.4,1.6,paintSun,4.0,4.4,-6.44,0,0xc99a45);
-  pictureFrame(W.L,1.3,1.7,paintNight,-8.44,4.0,-1.2,Math.PI/2,0xc99a45);
   buildRug({x0:-1.0,x1:6.0,z0:-3.4,z1:2.6},(g,w,h)=>{ g.fillStyle='#e8a24a'; g.fillRect(0,0,w,h); g.fillStyle='#f4e1bd'; g.fillRect(4,4,w-8,h-8); g.fillStyle='#c0554a'; g.fillRect(8,8,w-16,h-16); g.fillStyle='#f4e1bd'; for(let i=12;i<52;i+=10)for(let j=12;j<52;j+=10){ g.fillRect(i+2,j,2,6); g.fillRect(i,j+2,6,2); } },0xc0554a);
   // Kamin
   (function(){
@@ -505,8 +500,6 @@ function buildBath(){
     wall(c){ c.fillStyle='#ffe3e8'; c.fillRect(0,0,32,64); c.fillStyle='#bfe2f2'; c.fillRect(0,34,32,30); c.fillStyle='#ffffff'; for(let y=34;y<64;y+=8) c.fillRect(0,y,32,1); c.fillRect(0,34,1,30); c.fillRect(16,34,1,30); }
   });
   windowOn(W.L,-7.94,4.3,-3.6,Math.PI/2,0x9fd0e8,0xffffff);
-  pictureFrame(W.B,1.5,1.1,paintTeal,5.6,4.2,-6.44,0,0xffffff);
-  pictureFrame(W.L,1.2,1.2,paintSun,-7.94,4.4,0.6,Math.PI/2,0xffffff);
   buildRug({x0:2.0,x1:6.4,z0:-3.6,z1:-1.4},(g,w,h)=>{ g.fillStyle='#ff9ec7'; g.fillRect(0,0,w,h); g.fillStyle='#ffd1e0'; for(let i=4;i<64;i+=8)for(let j=4;j<64;j+=8) g.fillRect(i,j,3,3); },0xff9ec7);
   cabinet(unit('hochschrank','Hochschrank',-6.6,-5.8,'S',2.2,1.2),{y1:4.6,color:0xf2f2f7,inner:0xcfe0ea,door:0xffffff,shelves:[0.14,1.5,2.95],tag:'bad',single:true});
   (function(){
@@ -550,8 +543,6 @@ function buildKids(){
     wall(c){ c.fillStyle='#bfe4ff'; c.fillRect(0,0,32,64); c.fillStyle='#ffffff'; c.fillRect(6,10,9,4); c.fillRect(8,7,5,4); c.fillRect(20,34,9,4); c.fillRect(22,31,5,4); }
   });
   windowOn(W.B,2.5,4.3,-6.44,0,0xff9a8a,0xffffff);
-  pictureFrame(W.L,1.6,1.2,paintNight,-7.94,4.4,-2.0,Math.PI/2,0xff8a5c);
-  pictureFrame(W.L,1.6,1.2,paintTeal,-7.94,4.4,1.8,Math.PI/2,0x4aa37f);
   buildRug({x0:-4.0,x1:3.0,z0:-2.4,z1:2.8},(g,w,h)=>{ g.fillStyle='#6fcf7e'; g.fillRect(0,0,w,h); g.fillStyle='#8a8f9e'; g.fillRect(8,8,48,48); g.fillStyle='#6fcf7e'; g.fillRect(18,18,28,28); g.fillStyle='#ffffff'; for(let i=12;i<52;i+=8){ g.fillRect(i,12,4,1); g.fillRect(i,51,4,1); g.fillRect(12,i,1,4); g.fillRect(51,i,1,4); } },0x6fcf7e);
   cabinet(unit('kschrank','Kinderschrank',-6.2,-5.9,'S',2.8,1.2),{y1:4.4,color:0x4da6ff,inner:0x2f6fc0,door:0xffd86b,shelves:[0.14,1.45,2.85],tag:'kleider'});
   bookcase(unit('spielregal','Spielzeugregal',-2.2,-6.02,'S',4.2,0.95),[0.5,1.9,3.3],0xffffff,0xff8a5c,'regal');
@@ -577,8 +568,23 @@ const BUILDERS=[buildBedroom,buildKitchen,buildLiving,buildBath,buildKids];
 function buildRoom(n){
   if(world) scene.remove(world);
   world=new T.Group(); scene.add(world);
-  surfs.length=0; furns.length=0; blocked.length=0; walls.length=0; conts.length=0; glasses.length=0;
+  surfs.length=0; furns.length=0; blocked.length=0; walls.length=0; conts.length=0; glasses.length=0; wallBlocks.length=0;
   BUILDERS[n]();
+  blockWalls(n);
+}
+// Fenster, Möbel und Fernseher belegen Platz an der Wand
+function blockWalls(n){
+  world.updateMatrixWorld(true);
+  walls.forEach(w=>{
+    w.blocks=wallBlocks.filter(b=>b.g===w.g);
+    const alongZ=w.n.x!==0, face=alongZ?-w.n.x*ROOM.x1:-w.n.y*ROOM.z1;
+    for(const f of furns){
+      const b=new T.Box3().setFromObject(f.g);
+      const gap=alongZ?(w.n.x>0?b.min.x-face:face-b.max.x):(w.n.y>0?b.min.z-face:face-b.max.z);
+      if(gap<0.6) w.blocks.push({u0:alongZ?b.min.z:b.min.x,u1:alongZ?b.max.z:b.max.x,y0:b.min.y,y1:b.max.y});
+    }
+    if(n===2&&w.n.y===1) w.blocks.push({u0:1.9,u1:5.1,y0:0,y1:3.4});
+  });
 }
 function updateConts(dt){
   const k=1-Math.exp(-dt*11);
@@ -786,7 +792,22 @@ const jarCereal={h:0.72,build(g){ cy(g,0.27,0.27,0.56,0xe8d3a8,0,0.28,0); cy(g,0
   [[-0.1,0.48],[0.08,0.5],[0.15,0.45]].forEach(([x,y])=>sp(g,0.045,0x9c5a2e,x,y,0.25,{out:0})); }};
 
 const BOOKC=[0xe0566f,0x4aa3a0,0xf0b84a];
+function paintMount(g,w,h){ g.fillStyle='#bfe4ff'; g.fillRect(0,0,w,h); g.fillStyle='#6a7fb0'; g.beginPath(); g.moveTo(0,h); g.lineTo(w*.4,h*.25); g.lineTo(w*.8,h); g.fill(); g.fillStyle='#ffffff'; g.beginPath(); g.moveTo(w*.3,h*.44); g.lineTo(w*.4,h*.25); g.lineTo(w*.5,h*.44); g.fill(); g.fillStyle='#4aa37f'; g.fillRect(0,h*.8,w,h*.2); }
+function paintFlower(g,w,h){ g.fillStyle='#fff3d6'; g.fillRect(0,0,w,h); g.fillStyle='#4aa35a'; g.fillRect(w*.47,h*.45,w*.06,h*.45); g.fillStyle='#ff8fb1'; for(let i=0;i<6;i++){ g.beginPath(); g.arc(w*.5+Math.cos(i)*w*.16,h*.38+Math.sin(i)*w*.16,w*.11,0,TAU); g.fill(); } g.fillStyle='#ffd23f'; g.beginPath(); g.arc(w*.5,h*.38,w*.1,0,TAU); g.fill(); }
+function paintCat(g,w,h){ g.fillStyle='#8fd6d0'; g.fillRect(0,0,w,h); g.fillStyle='#e8913a'; g.beginPath(); g.arc(w*.5,h*.58,w*.28,0,TAU); g.fill(); [[.24,.5],[.76,.5]].forEach(([x,o])=>{ g.beginPath(); g.moveTo(w*x,h*.5); g.lineTo(w*x+(o>x?1:0),h*.2); g.lineTo(w*(x<.5?.46:.54),h*.38); g.fill(); }); g.fillStyle='#2a1f3d'; g.fillRect(w*.37,h*.52,w*.07,h*.08); g.fillRect(w*.56,h*.52,w*.07,h*.08); g.fillRect(w*.47,h*.66,w*.06,h*.04); }
+function paintHeart(g,w,h){ g.fillStyle='#35286b'; g.fillRect(0,0,w,h); g.fillStyle='#ff5d73'; g.beginPath(); g.arc(w*.37,h*.4,w*.15,0,TAU); g.arc(w*.63,h*.4,w*.15,0,TAU); g.fill(); g.beginPath(); g.moveTo(w*.23,h*.46); g.lineTo(w*.5,h*.8); g.lineTo(w*.77,h*.46); g.lineTo(w*.5,h*.4); g.fill(); }
+function paintShapes(g,w,h){ g.fillStyle='#f4e9d2'; g.fillRect(0,0,w,h); g.fillStyle='#e06a5a'; g.fillRect(w*.12,h*.15,w*.35,h*.5); g.fillStyle='#4a5a9a'; g.beginPath(); g.arc(w*.66,h*.4,w*.2,0,TAU); g.fill(); g.fillStyle='#f0b84a'; g.fillRect(w*.3,h*.7,w*.58,h*.14); }
+// Rahmen: Unterkante bei y=0, Rückseite bei z=0
+const framed=(w,h,paint,color)=>({h,r:w/2,build(g){
+  bx(g,w,h,0.08,color,0,h/2,0.04,{out:0.03});
+  const p=new T.Mesh(new T.PlaneGeometry(w-0.2,h-0.2),new T.MeshBasicMaterial({map:ctex(64,Math.round(64*(h-0.2)/(w-0.2)),paint,1,1)}));
+  p.position.set(0,h/2,0.085); g.add(p);
+}});
+const FRAMES=[framed(1.4,1.0,paintNight,0x7a5aa8),framed(1.2,1.6,paintSun,0x7a5aa8),framed(1.7,1.1,paintTeal,0xc99a45),framed(1.3,1.3,paintMount,0xf2f2f7),
+  framed(1.0,1.4,paintFlower,0x8c6238),framed(1.1,1.1,paintCat,0xe06a5a),framed(0.9,0.9,paintHeart,0xf2c14e),framed(2.2,1.3,paintShapes,0x3a3550)];
+ITEMDEF.wandbild=Object.assign({name:'Wandbild',wall:true},FRAMES[0]);
 const VARIANTS={
+  wandbild:FRAMES,
   buch:[{},...pairs(BOOKC,[[0x5a6fd6,0x8fce5a,0xe0425a],[0x8a63c9,0xff9ec7,0x4da6ff],[0x3f7a62,0xd9824f,0x3a4a7a],[0x2f2a45,0xc0554a,0xe8c795]])],
   shirt:[{},...pairs([0x4da6ff,0xffd86b],[[0xff6b7d,0xffffff],[0x6fcf7e,0xff8a5c],[0x8a63c9,0xffd86b],[0xf2f2f7,0x4da6ff],[0x3a3550,0xff8fb1]])],
   socken:[{},...pairs([0xff5d73,0xffffff],[[0x4da6ff,0xffffff],[0x6fcf7e,0xffd86b],[0x3a3550,0xff9ec7],[0xffb43c,0x8a63c9]])],
@@ -878,6 +899,7 @@ Object.assign(VARIANTS,{
   ukulele:[{},...pairs([0xd99a3c],[[0x4da6ff],[0xe0708a]])]
 });
 
+
 const variantOf=(type,v)=>(VARIANTS[type]||[{}])[v]||{};
 function buildItem(g,type,v,stand){
   const x=variantOf(type,v);
@@ -903,19 +925,19 @@ const ray=new T.Raycaster(), ndc=new T.Vector2(0,0), ptr={x:0,y:0};
 const LEVELS=[
   {title:'1 · Schlafzimmer',actor:'dog',bg:'#4a3a78,#2a2145,#1c1630',
    hint:'Räum die Kiste aus, so wie es dir gefällt. Der Dackel will ab und zu gestreichelt werden.',
-   items:'buch,buch,buch,buch,shirt,shirt,shirt,shirt,socken,socken,socken,schuhe,schuhe,schuhe,teddy,teddy,kissen,kissen,decke,lampe,bild,bild,pflanze,vase,ball,spiel,kerze,wecker,rucksack,kappe,kappe,globus,sparschwein,kopfhoerer,ukulele,aquarium,uhr,parfuem'.split(',')},
+   items:'buch,buch,buch,buch,shirt,shirt,shirt,shirt,socken,socken,socken,schuhe,schuhe,schuhe,teddy,teddy,kissen,kissen,decke,lampe,bild,bild,pflanze,vase,ball,spiel,kerze,wecker,rucksack,kappe,kappe,globus,sparschwein,kopfhoerer,ukulele,aquarium,uhr,parfuem,wandbild,wandbild,wandbild,wandbild,wandbild'.split(',')},
   {title:'2 · Küche',actor:'cat',bg:'#3f7a72,#25484a,#162c30',
    hint:'Richte die Küche ein, wie du magst. Die Katze will Aufmerksamkeit, sonst schubst sie Dinge runter.',
-   items:'milch,milch,kaese,marmelade,marmelade,apfel,brot,muesli,muesli,teller,teller,tasse,tasse,tasse,topf,topf,pfanne,pfanne,radio,kaktus,vase,buch,schuessel,schuessel,flasche,flasche,flasche,kanne,toaster,kraeuter,kraeuter,kuchen,eier,aquarium,uhr,seife'.split(',')},
+   items:'milch,milch,kaese,marmelade,marmelade,apfel,brot,muesli,muesli,teller,teller,tasse,tasse,tasse,topf,topf,pfanne,pfanne,radio,kaktus,vase,buch,schuessel,schuessel,flasche,flasche,flasche,kanne,toaster,kraeuter,kraeuter,kuchen,eier,aquarium,uhr,seife,wandbild,wandbild,wandbild,wandbild'.split(',')},
   {title:'3 · Wohnzimmer',actor:'vac',bg:'#7a4a4a,#432b36,#251820',
    hint:'Mach es gemütlich. Der Saugroboter schiebt Sachen am Boden herum: anklicken = an/aus, ziehen = umsetzen.',
-   items:'buch,buch,buch,buch,kissen,kissen,kissen,decke,decke,fernbedienung,spiel,spiel,vase,vase,kerze,kerze,pflanze,pflanze,lampe,bild,bild,wolle,radio,tasse,tasse,zeitschrift,zeitschrift,kopfhoerer,platten,platten,kamera,globus,kaktus,wecker,aquarium,ukulele,uhr'.split(',')},
+   items:'buch,buch,buch,buch,kissen,kissen,kissen,decke,decke,fernbedienung,spiel,spiel,vase,vase,kerze,kerze,pflanze,pflanze,lampe,bild,bild,wolle,radio,tasse,tasse,zeitschrift,zeitschrift,kopfhoerer,platten,platten,kamera,globus,kaktus,wecker,aquarium,ukulele,uhr,wandbild,wandbild,wandbild,wandbild,wandbild'.split(',')},
   {title:'4 · Badezimmer',actor:'cat',bg:'#5a7fb0,#33486e,#1d2844',
    hint:'Handtücher, Entchen und Fläschchen: alles darf dahin, wo du willst.',
-   items:'handtuch,handtuch,handtuch,handtuch,klorolle,klorolle,klorolle,klorolle,shampoo,shampoo,shampoo,zahnbecher,zahnbecher,seife,seife,ente,ente,ente,foehn,parfuem,parfuem,buerste,buerste,kerze,kerze,pflanze,flasche,socken,shirt,radio,aquarium'.split(',')},
+   items:'handtuch,handtuch,handtuch,handtuch,klorolle,klorolle,klorolle,klorolle,shampoo,shampoo,shampoo,zahnbecher,zahnbecher,seife,seife,ente,ente,ente,foehn,parfuem,parfuem,buerste,buerste,kerze,kerze,pflanze,flasche,socken,shirt,radio,aquarium,wandbild,wandbild,wandbild'.split(',')},
   {title:'5 · Kinderzimmer',actor:'dog',bg:'#d98a4a,#6e3f3a,#33202a',
    hint:'Chaos im Kinderzimmer. Der Dackel möchte mitspielen.',
-   items:'kloetze,kloetze,kloetze,auto,auto,auto,rakete,rakete,dino,dino,dino,trommel,stifte,stifte,roboter,roboter,zug,teddy,teddy,ball,ball,spiel,spiel,buch,buch,buch,rucksack,schuhe,socken,kappe,ukulele,globus,sparschwein,lampe'.split(',')}
+   items:'kloetze,kloetze,kloetze,auto,auto,auto,rakete,rakete,dino,dino,dino,trommel,stifte,stifte,roboter,roboter,zug,teddy,teddy,ball,ball,spiel,spiel,buch,buch,buch,rucksack,schuhe,socken,kappe,ukulele,globus,sparschwein,lampe,wandbild,wandbild,wandbild,wandbild'.split(',')}
 ];
 
 /* ---------- Hilfsfunktionen: Geometrie & Kollision ---------- */
@@ -1160,7 +1182,33 @@ function surfaceHit(filter,item){
   }
   return best;
 }
+function wallPlacement(item){
+  const o=ray.ray.origin, d=ray.ray.direction, e=dimsOf(item);
+  for(let i=0;i<walls.length;i++){
+    const w=walls[i], nx=w.n.x, nz=w.n.y;
+    if(!w.g.visible||d.x*nx+d.z*nz>=0) continue;
+    const alongZ=nx!==0, face=alongZ?-nx*ROOM.x1:-nz*ROOM.z1, len=alongZ?ROOM.z1:ROOM.x1;
+    const t=alongZ?(face-o.x)/d.x:(face-o.z)/d.z;
+    let u=alongZ?o.z+d.z*t:o.x+d.x*t; const hy=o.y+d.y*t;
+    if(t<=0||Math.abs(u)>len||hy<0||hy>ROOM.h) continue;
+    u=clamp(Math.round(u*10)/10,-len+e.hx+0.05,len-e.hx-0.05);
+    const y=clamp(Math.round((hy-e.h/2)*10)/10,0.4,ROOM.h-e.h-0.1);
+    const hit=(u0,u1,y0,y1)=>u+e.hx>u0+0.02&&u-e.hx<u1-0.02&&y+e.h>y0+0.02&&y<y1-0.02;
+    const surfW={id:'wand'+i,furn:null,tag:'wand',kind:'wall',i,wall:w,y,clear:99};
+    const used=w.blocks.some(b=>hit(b.u0,b.u1,b.y0,b.y1))||items.some(q=>{
+      if(q===item||!isOn(q)||!q.baseSurf||q.baseSurf.kind!=='wall'||q.baseSurf.i!==i) return false;
+      const qe=dimsOf(q), qu=alongZ?q.z:q.x; return hit(qu-qe.hx,qu+qe.hx,q.y,q.y+qe.h);
+    });
+    const x=alongZ?face+nx*0.01:u, z=alongZ?u:face+nz*0.01;
+    return {valid:!used,reason:used?'Da ist kein Platz an der Wand':'',x,y,z,yaw:Math.atan2(nx,nz),sup:{kind:'surf',surf:surfW},surf:surfW,wall:true,t};
+  }
+  const b=surfaceHit(null,null);
+  return b?{valid:false,reason:'Das gehört an die Wand',x:b.px,y:b.y,z:b.pz,sup:null,surf:b.cand.surf,t:b.t}:null;
+}
+const wallMark=new T.Mesh(new T.PlaneGeometry(1,1),new T.MeshBasicMaterial({color:0x7dffa8,transparent:true,opacity:0.45,depthWrite:false}));
+wallMark.visible=false; scene.add(wallMark);
 function findPlacement(item){
+  if(item.def.wall) return wallPlacement(item);
   const b=surfaceHit(null,item);
   return b?evalPlacement(item,b):null;
 }
@@ -1225,6 +1273,7 @@ function endDrag(){
   const it=dragging.item, h=hover; dragging=null; hover=null; marker.visible=false;
   if(overBox){ returnToBox(it); return; }
   if(h&&h.valid){
+    if(h.wall){ it.yaw=h.yaw; it.group.rotation.set(0,it.yaw,0); }
     if(h.slot){ const F=h.surf.furn.facing; it.yaw=Math.atan2(F.x,F.y)+it.turn; it.group.rotation.set(0,it.yaw,0); }
     attach(it,h.sup,h.x,h.z,h.y); startDrop(it); rescore(it,true); if(h.slot) sfx.chime(); return;
   }
@@ -1237,7 +1286,7 @@ const marker=new T.Mesh(new T.RingGeometry(0.78,1,32),new T.MeshBasicMaterial({c
 marker.rotation.x=-Math.PI/2; marker.renderOrder=10; marker.visible=false; scene.add(marker);
 
 function updateHover(dt){
-  ray.setFromCamera(ndc,camera);
+  ray.setFromCamera(ndc,camera); wallMark.visible=false;
   if(petDrag){ canvas.style.cursor='grabbing'; marker.visible=false; return; }
   if(!dragging){
     showSlots([]);
@@ -1250,7 +1299,7 @@ function updateHover(dt){
   const it=dragging.item;
   // Schrank oder Schublade unter dem Zeiger öffnet sich von selbst
   const fh=ray.intersectObjects(furns.filter(f=>f.g.visible).map(f=>f.g),true)[0];
-  if(fh){ const o=ownerOf(fh.object); if(o&&o.cont) setOpen(o.cont,true); }
+  if(fh&&!it.def.wall){ const o=ownerOf(fh.object); if(o&&o.cont) setOpen(o.cont,true); }
   hover=findPlacement(it);
   // Bücher stellen sich im Regal von selbst hin
   if(it.type==='buch'&&!it.manualPose&&hover&&hover.surf){
@@ -1264,6 +1313,12 @@ function updateHover(dt){
     marker.visible=true; marker.position.set(hover.x,hover.y+0.04,hover.z);
     marker.scale.setScalar(it.r+0.2); marker.material.color.set(hover.valid?0x7dffa8:0xff6b7d);
   } else marker.visible=false;
+  wallMark.visible=!!(hover&&hover.wall&&!overBox);
+  if(wallMark.visible){
+    const e=dimsOf(it); marker.visible=false;
+    wallMark.position.set(hover.x,hover.y+e.h/2,hover.z); wallMark.rotation.y=hover.yaw; wallMark.scale.set(e.hx*2+0.2,e.h+0.2,1);
+    wallMark.material.color.set(hover.valid?0x7dffa8:0xff6b7d);
+  }
 }
 function followHeld(it,dt){
   const g=it.group, tp=new T.Vector3();
@@ -1276,6 +1331,10 @@ function followHeld(it,dt){
     return;
   }
   g.visible=true;
+  if(hover&&hover.wall&&!overBox){
+    g.position.set(hover.x+Math.sin(hover.yaw)*0.08,hover.y,hover.z+Math.cos(hover.yaw)*0.08); g.rotation.set(0,hover.yaw,0); g.scale.setScalar(1);
+    return;
+  }
   if(overBox) tp.set(BOXC.x,1.8,BOXC.z);
   else if(hover) tp.set(hover.x,hover.y+(hover.surf&&hover.surf.cont?0.2:0.7),hover.z);
   else tp.copy(g.position);
@@ -1299,7 +1358,7 @@ function updateItems(dt){
     if(it.state==='dropping'){
       const a=it.anim; a.t+=dt; const u=Math.min(1,a.t/a.dur);
       g.position.lerpVectors(a.from,a.to,u*u); easeRot(it,dt);
-      if(u>=1){ it.state='placed'; it.sqT=it.baseSurf&&it.baseSurf.slots?9:0; puff(a.to.x,a.to.y,a.to.z,0.5); sfx.thud(); }
+      if(u>=1){ it.state='placed'; const hung=it.baseSurf&&it.baseSurf.kind==='wall'; it.sqT=hung||(it.baseSurf&&it.baseSurf.slots)?9:0; if(!hung) puff(a.to.x,a.to.y,a.to.z,0.5); sfx.thud(); }
       continue;
     }
     if(it.state==='placed'){
@@ -1707,8 +1766,9 @@ try{ const d=JSON.parse(localStorage.getItem(SAVE_KEY)); if(d&&d.levels) S=Objec
 let loaded=false, style=0;
 const persist=()=>{ try{ localStorage.setItem(SAVE_KEY,JSON.stringify(S)); }catch(e){} };
 
-const surfKey=s=>s===floorSurf?'floor':s===rugSurf?'rug':s.furn.id+'#'+surfs.filter(q=>q.furn===s.furn).indexOf(s);
+const surfKey=s=>s.kind==='wall'?'wall:'+s.i:s===floorSurf?'floor':s===rugSurf?'rug':s.furn.id+'#'+surfs.filter(q=>q.furn===s.furn).indexOf(s);
 function surfByKey(k){
+  if(k.startsWith('wall:')){ const i=+k.slice(5); return {id:'wand'+i,furn:null,tag:'wand',kind:'wall',i,wall:walls[i],y:0,clear:99}; }
   if(k==='floor') return floorSurf; if(k==='rug') return rugSurf;
   const [id,n]=k.split('#'); return surfs.filter(q=>q.furn.id===id)[+n];
 }
@@ -1738,6 +1798,9 @@ function restoreItems(d){
     it.state='placed'; it.yaw=e.a; it.turn=e.u; it.group.position.set(e.x,e.y,e.z); it.group.rotation.set(0,e.a,0); it.val=itemValue(it);
     made.push(it);
   }
+  const have=queue.filter(k=>k.startsWith('wandbild')).length+d.items.filter(e=>e.t==='wandbild').length;
+  const want=LEVELS[levelIdx].items.filter(t=>t==='wandbild').length;
+  for(let v=have;v<want;v++){ queue.push('wandbild:'+v); total++; }
 }
 
 /* ----- Sticker (ohne Bewertung, wo etwas liegt) ----- */
@@ -1858,7 +1921,7 @@ function clearDynamic(){
   for(const a of actors){ scene.remove(a.g); if(a.tag) a.tag.remove(); } actors.length=0;
   for(const t of treats) scene.remove(t.g); treats.length=0;
   for(const p of parts) scene.remove(p.m); parts.length=0;
-  timers.length=0; dragging=null; hover=null; press=null; petDrag=null; marker.visible=false; overBox=false;
+  timers.length=0; wallMark.visible=false; dragging=null; hover=null; press=null; petDrag=null; marker.visible=false; overBox=false;
 }
 function loadLevel(n){
   saveGame(); loaded=false; levelIdx=n; clearDynamic(); buildRoom(n);
@@ -1959,7 +2022,7 @@ function frame(now){
   if(Math.abs(azT-az)<0.004) az=azT; if(Math.abs(zoomT-zoom)<0.004) zoom=zoomT; setCam();
   wallVec.set(Math.cos(az),Math.sin(az)); for(const w of walls) w.g.visible=w.n.dot(wallVec)>0.25;
   for(const f of furns) if(f.hang) f.g.visible=f.facing.dot(wallVec)>0.25;
-  for(const it of items) it.group.visible=!(it.rootF&&!it.rootF.g.visible);
+  for(const it of items) it.group.visible=!(it.rootF&&!it.rootF.g.visible)&&!(it.baseSurf&&it.baseSurf.kind==='wall'&&!it.baseSurf.wall.g.visible);
   updateConts(dt);
   updateHover(dt);
   updateItems(dt);
