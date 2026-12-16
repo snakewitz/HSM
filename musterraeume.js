@@ -3,7 +3,7 @@
    Wohnzimmer (2000er) und Thronsaal (Burg)
    ========================================================= */
 (()=>{
-const {register,mobel,it,col,legs,liveCanvas,quiet}=KIT;
+const {register,mobel,it,col,legs,liveCanvas,quiet,at}=KIT;
 const WOHN=2, THRON=CH2+2, RX=Math.PI/2;
 let amb=null;
 /* Wohnzimmer, Anfang der 2000er */
@@ -87,7 +87,7 @@ CATS.schatz={label:'Schätze',types:'muenzen,goldbarren,juwel,pokal,kelch,siegel
 
 /* ===== Wohnzimmer: groß, L-förmig, verregneter Abend ===== */
 function buildWohnzimmer(a){
-  ROOM={x0:-10.5,x1:10.5,z0:-7.5,z1:7.5,h:6.5}; const W=10.5,D=7.5,CX=-3.5,CZ=-2;
+  ROOM={x0:-10.5,x1:10.5,z0:-7.5,z1:7.5,h:6.5}; const W=10.5,D=7.5,CX=-3.5,CZ=-2, P=a.P;
   amb=Object.assign(a,{tvOn:false,lights:true,next:0,tick:0});
   const floorTex=(rx,ry)=>ctex(64,64,g=>{ const c=['#a8703f','#9c6638','#b07844','#935f34']; for(let i=0;i<4;i++)for(let j=-1;j<2;j++){ g.fillStyle=c[(i+(j&1)*2)%4]; g.fillRect(j*32+(i%2)*16,i*16,32,16); g.fillStyle='rgba(40,20,8,.4)'; g.fillRect(j*32+(i%2)*16,i*16,1,16); g.fillRect(0,i*16,64,1); } },rx,ry);
   const floor=(x0,x1,z0,z1)=>{ const m=new T.Mesh(new T.PlaneGeometry(x1-x0,z1-z0),new T.MeshStandardMaterial(Object.assign({map:floorTex((x1-x0)/3,(z1-z0)/3),roughness:0.85},sunk(4000)))); m.rotation.x=-RX; m.position.set((x0+x1)/2,0,(z0+z1)/2); m.receiveShadow=true; world.add(m); bx(world,x1-x0,0.6,z1-z0,0x3a2a50,(x0+x1)/2,-0.31,(z0+z1)/2,{out:0,m:sunk(8000)}); };
@@ -105,31 +105,32 @@ function buildWohnzimmer(a){
   const L2=seg(1,0,CX,-D,CZ), B2=seg(0,1,CZ,-W,CX); amb.notch=B2; amb.cz=CZ;
   floorSurf={id:'boden',furn:null,tag:'boden',kind:'floor',y:0,x0:ROOM.x0,x1:ROOM.x1,z0:ROOM.z0,z1:ROOM.z1,clear:99};
   blocked.push({x0:-W,x1:CX,z0:-D,z1:CZ});
-  buildRug({x0:-4.5,x1:4.5,z0:-1.6,z1:4.6},(g,w,h)=>{ g.fillStyle='#5a3f8a'; g.fillRect(0,0,w,h); [['#e05a8a',14,18,13],['#f29a4a',44,40,16],['#4db8a8',48,12,9],['#f2cf4e',18,48,8]].forEach(([c,x,y,r])=>{ for(let k=r;k>2;k-=4){ g.fillStyle=k%8<4?c:'#fff0d0'; g.beginPath(); g.arc(x,y,k,0,TAU); g.fill(); } }); },0x5a3f8a);
+  buildRug(P.rug,(g,w,h)=>{ g.fillStyle='#5a3f8a'; g.fillRect(0,0,w,h); [['#e05a8a',14,18,13],['#f29a4a',44,40,16],['#4db8a8',48,12,9],['#f2cf4e',18,48,8]].forEach(([c,x,y,r])=>{ for(let k=r;k>2;k-=4){ g.fillStyle=k%8<4?c:'#fff0d0'; g.beginPath(); g.arc(x,y,k,0,TAU); g.fill(); } }); },0x5a3f8a);
   // Fenster mit Regen und Stadt am Abend
   const rain=liveCanvas(64,64,(g,w,h,s)=>{ const gr=g.createLinearGradient(0,0,0,h); gr.addColorStop(0,'#2a3468'); gr.addColorStop(1,'#d9808a'); g.fillStyle=gr; g.fillRect(0,0,w,h); g.fillStyle='#1a1a38'; [[0,44,12],[12,36,10],[22,48,14],[36,30,9],[45,42,19]].forEach(([x,y,ww])=>g.fillRect(x,y,ww,h-y)); g.fillStyle='#ffd86b'; [[3,48],[15,40],[17,52],[39,34],[39,44],[50,48],[57,52]].forEach(([x,y])=>g.fillRect(x,y,3,3)); g.fillStyle='rgba(200,225,255,.6)'; for(let i=0;i<26;i++){ const x=(i*37+s*14)%w, y=(i*23+s*(90+i%5*14))%h; g.fillRect(x,y,1,4); } });
   const window_=(wall,x,y,z,ry,w)=>{ const g=new T.Group(); g.position.set(x,y,z); g.rotation.y=ry; wall.add(g); bx(g,w+0.4,2.8,0.1,0xfff7ea,0,0,0,{out:0.03,cast:false}); const p=new T.Mesh(new T.PlaneGeometry(w,2.4),new T.MeshBasicMaterial({map:rain.t})); p.position.z=0.06; g.add(p); bx(g,0.08,2.4,0.05,0xfff7ea,0,0,0.09,{out:0,cast:false}); bx(g,w,0.08,0.05,0xfff7ea,0,0.1,0.09,{out:0,cast:false}); [-1,1].forEach(a=>bx(g,0.55,3.3,0.16,0x8a3a6a,a*(w/2+0.35),-0.15,0.16,{cast:false})); const u=ry?z:x; wallBlocks.push({g:wall,u0:u-w/2-0.65,u1:u+w/2+0.65,y0:y-1.8,y1:y+1.55}); };
   window_(L,-W+0.06,3.6,3.0,RX,3.0); window_(B,5.3,3.7,-D+0.06,0,1.9);
   // Fernsehecke mit Röhrenfernseher
-  drawers(unit('tvboard','TV-Schrank',1.7,-6.8,'S',4.2,1.4),{h:1.2,color:0x8c6238,front:0xc99a63,topColor:0x6a4a30,rows:1,cols:3});
+  drawers(unit('tvboard','TV-Schrank',...P.tv,4.2,1.4),{h:1.2,color:0x8c6238,front:0xc99a63,topColor:0x6a4a30,rows:1,cols:3});
   const tv=liveCanvas(48,36,(g,w,h,s)=>{ if(!amb||!amb.tvOn){ g.fillStyle='#1a2028'; g.fillRect(0,0,w,h); g.fillStyle='rgba(255,255,255,.18)'; g.fillRect(5,4,10,3); return; } if(s%6<0.25){ for(let x=0;x<w;x+=3)for(let y=0;y<h;y+=3){ const v=Math.random()*255|0; g.fillStyle='rgb('+v+','+v+','+v+')'; g.fillRect(x,y,3,3); } return; } g.fillStyle='#7ac8f8'; g.fillRect(0,0,w,h); g.fillStyle='#58b368'; g.fillRect(0,24,w,12); g.fillStyle='#fff0a0'; g.beginPath(); g.arc(38,9,5,0,TAU); g.fill(); const x=(s*11)%60-6; g.fillStyle='#e0526a'; g.fillRect(x,18,9,7); g.fillStyle='#f6d2b4'; g.fillRect(x+2,13,5,5); });
-  { const set=new T.Group(); set.userData.tap='tv'; set.position.set(1.7,1.2,-6.85); world.add(set); bx(set,2.1,1.7,0.9,0xb8bcc8,0,0.95,0); bx(set,1.6,1.3,0.5,0x9a9eaa,0,0.95,-0.6); bx(set,2.3,0.14,1.0,0x8a8e9a,0,0.07,0); const scr=new T.Mesh(new T.PlaneGeometry(1.7,1.26),new T.MeshBasicMaterial({map:tv.t})); scr.position.set(0,1.02,0.47); set.add(scr); [0.6,0.8].forEach(x=>sp(set,0.05,0x30343f,x,0.24,0.46,{out:0}));
-    const U={f:{id:'tv',name:'Fernseher',g:set,facing:new T.Vector2(0,1),rect:{x0:0.6,x1:2.8,z0:-7.3,z1:-6.4},shake:null,shakeOff:{x:0,z:0},hang:false}}; furns.push(U.f); }
-  { const U=furns.find(f=>f.id==='tvboard'); const side=(x0,x1)=>surfs.push({id:'tvboard_'+surfs.length,furn:U,tag:'ablage',kind:'furn',y:1.2,clear:99,cont:null,slots:false,x0,x1,z0:-7.4,z1:-6.2}); side(-0.35,0.55); side(2.85,3.75); }
-  cabinet(unit('schrankwand','Schrankwand',-1.95,-6.9,'S',2.7,1.15),{y1:4.8,color:0x8c6238,inner:0x6a4a30,door:0xc99a63,shelves:[0.14,1.7,3.25],tag:'regal'});
+  { const q=at(P.tv,0,-0.05), U=unit('tv','Fernseher',q.x,q.z,P.tv[2],2.2,0.9), set=new T.Group(); set.userData.tap='tv'; set.position.y=1.2; U.l.add(set); bx(set,2.1,1.7,0.9,0xb8bcc8,0,0.95,0); bx(set,1.6,1.3,0.5,0x9a9eaa,0,0.95,-0.6); bx(set,2.3,0.14,1.0,0x8a8e9a,0,0.07,0); const scr=new T.Mesh(new T.PlaneGeometry(1.7,1.26),new T.MeshBasicMaterial({map:tv.t})); scr.position.set(0,1.02,0.47); set.add(scr); [0.6,0.8].forEach(x=>sp(set,0.05,0x30343f,x,0.24,0.46,{out:0}));
+  }
+  { const f=furns.find(f=>f.id==='tvboard'), U={f,toWorld:(x0,x1,z0,z1)=>{ const p=at(P.tv,x0,z0), q=at(P.tv,x1,z1); return {x0:Math.min(p.x,q.x),x1:Math.max(p.x,q.x),z0:Math.min(p.z,q.z),z1:Math.max(p.z,q.z)}; }};
+    surf(U,1.2,-2.05,-1.15,-0.6,0.6,99,'ablage'); surf(U,1.2,1.15,2.05,-0.6,0.6,99,'ablage'); }
+  cabinet(unit('schrankwand','Schrankwand',...P.schrank,2.7,1.15),{y1:4.8,color:0x8c6238,inner:0x6a4a30,door:0xc99a63,shelves:[0.14,1.7,3.25],tag:'regal'});
   // PC-Ecke mit beigem Röhrenmonitor
-  { const U=unit('pctisch','PC-Tisch',8.7,-6.8,'S',2.8,1.35), l=U.l; bx(l,2.8,0.12,1.35,0xc99a63,0,1.54,0); [-1.28,1.28].forEach(x=>bx(l,0.14,1.5,1.2,0x8c6238,x,0.75,0)); bx(l,1.15,1.0,0.8,0xd9d2bc,-0.45,2.22,-0.15); bx(l,0.85,0.68,0.03,0x2a6ab0,-0.45,2.26,0.27,{out:0.02,m:{emissive:0x1a4a80,emissiveIntensity:0.7}}); bx(l,0.5,0.14,0.4,0xc8c0aa,-0.45,1.66,0); bx(l,1.0,0.07,0.36,0xd9d2bc,-0.45,1.64,0.42); bx(l,0.5,1.1,0.8,0xd9d2bc,0.85,0.56,0.1); surf(U,1.6,0.3,1.3,-0.55,0.6,99,'tisch'); }
-  drawers(unit('kommode','Kommode',-7.1,CZ+0.7,'S',3.8,1.3),{h:1.7,color:0x8c6238,front:0xc99a63,topColor:0x6a4a30,rows:2,cols:2,top:'ablage'});
+  { const U=unit('pctisch','PC-Tisch',...P.pc,2.8,1.35), l=U.l; bx(l,2.8,0.12,1.35,0xc99a63,0,1.54,0); [-1.28,1.28].forEach(x=>bx(l,0.14,1.5,1.2,0x8c6238,x,0.75,0)); bx(l,1.15,1.0,0.8,0xd9d2bc,-0.45,2.22,-0.15); bx(l,0.85,0.68,0.03,0x2a6ab0,-0.45,2.26,0.27,{out:0.02,m:{emissive:0x1a4a80,emissiveIntensity:0.7}}); bx(l,0.5,0.14,0.4,0xc8c0aa,-0.45,1.66,0); bx(l,1.0,0.07,0.36,0xd9d2bc,-0.45,1.64,0.42); bx(l,0.5,1.1,0.8,0xd9d2bc,0.85,0.56,0.1); surf(U,1.6,0.3,1.3,-0.55,0.6,99,'tisch'); }
+  drawers(unit('kommode','Kommode',...P.kommode,3.8,1.3),{h:1.7,color:0x8c6238,front:0xc99a63,topColor:0x6a4a30,rows:2,cols:2,top:'ablage'});
   // Pendeluhr an der Innenwand
   { const g=new T.Group(); g.position.set(CX+0.12,4.6,-2.75); g.rotation.y=RX; g.userData.tap='uhr'; L2.add(g); bx(g,0.95,1.5,0.18,0x6a4a30,0,0,0); cy(g,0.33,0.33,0.04,0xfff7ea,0,0.35,0.11,{r:[RX,0,0]},24); stick(g,[0,0.35,0.15],[0,0.57,0.15],0.02,0x22222c); stick(g,[0,0.35,0.15],[0.15,0.35,0.15],0.02,0x22222c); const p=new T.Group(); p.position.set(0,0,0.13); g.add(p); stick(p,[0,0,0],[0,-0.55,0],0.02,0xd9a84a); sp(p,0.12,0xf2c14e,0,-0.58,0,{s:[1,1,0.3]}); amb.pendel=p; wallBlocks.push({g:L2,u0:-3.3,u1:-2.2,y0:3.7,y1:5.4}); }
   // Lichterkette
   { const g=new T.Group(); g.userData.tap='licht'; B.add(g); amb.bulbs=[]; for(let i=0;i<22;i++){ const x=-3.0+i*0.6, y=5.85-Math.abs(Math.sin(i*0.8))*0.28, c=[0xff6a8a,0xffd23f,0x6fe0a0,0x6ac8ff][i%4]; const b=sp(g,0.09,c,x,y,-D+0.14,{out:0.02,cast:false,m:{emissive:c,emissiveIntensity:0.9}}); amb.bulbs.push(b); if(i) stick(g,[x-0.6,5.85-Math.abs(Math.sin((i-1)*0.8))*0.28+0.08,-D+0.08],[x,y+0.08,-D+0.08],0.012,0x30343f); } wallBlocks.push({g:B,u0:-3.2,u1:10.2,y0:5.4,y1:6.5}); }
-  buildBox(-7.5,4.2);
+  buildBox(...P.box);
 }
 
 /* ===== Thronsaal: lang, düster und mächtig, draußen tobt ein Gewitter ===== */
 function buildThronsaal(a){
-  ROOM={x0:-6,x1:6,z0:-13,z1:13,h:8}; room={};
+  ROOM={x0:-6,x1:6,z0:-13,z1:13,h:8}; room={}; const P=a.P;
   amb=Object.assign(a,{next:6,flash:0,crackle:0,wind:0,gong:0,cloth:[],columns:[]});
   const W=buildShell({floorRep:[3,6.5],slab:0x1e1a2a,wallBase:0x3e3850,trim:0x2a2636,
     floor(g){ g.fillStyle='#2a2634'; g.fillRect(0,0,64,64); for(let i=0;i<2;i++)for(let j=0;j<2;j++){ g.fillStyle=(i+j)%2?'#4a4458':'#3a3448'; g.fillRect(i*32+1,j*32+1,30,30); g.fillStyle='rgba(255,255,255,.07)'; g.fillRect(i*32+3,j*32+3,12,2); } },
@@ -161,11 +162,11 @@ function buildThronsaal(a){
     [-0.85,0.85].forEach((x,i)=>{ const k=i?0.88:1; bx(l,1.1,0.7,1.0,0xd9a84a,x,1.55,-0.95); bx(l,0.9,0.16,0.8,0x6a1220,x,1.98,-0.9); bx(l,1.15,3.1*k,0.22,0x2a2230,x,2.6,-1.5); bx(l,0.75,2.1*k,0.06,0x6a1220,x,2.5,-1.36,{out:0.02}); [-0.5,0.5].forEach(a=>{ cy(l,0.001,0.12,0.6,0xd9a84a,x+a,2.6+1.55*k,-1.5); bx(l,0.16,0.5,0.85,0xd9a84a,x+a,2.1,-0.9); }); sp(l,0.17,0x8a1f2a,x,2.6+1.62*k,-1.45); });
     surf(U,0.8,-2.5,2.5,0.15,0.95,99,'ablage'); }
   // Wandnischen an der linken Wand
-  for(const z of [-5]){ const U=unit('nische'+(z<0?1:2),'Wandnische',-5.55,z,'E',2.9,0.9), l=U.l;
+  { const U=unit('nische1','Wandnische',...P.nische,2.9,0.9), l=U.l;
     bx(l,2.9,3.4,0.1,0x1e1a2a,0,1.75,-0.4,{out:0.02}); [-1.38,1.38].forEach(x=>bx(l,0.22,3.4,0.9,0x6e6880,x,1.7,0)); bx(l,3.0,0.3,0.95,0x6e6880,0,3.5,0); [1.0,2.3].forEach(y=>bx(l,2.9,0.14,0.9,0x8a84a4,0,y-0.07,0)); bx(l,2.9,0.3,0.9,0x56506a,0,0.15,0);
     [0.3,1.0,2.3].forEach((y,i)=>surf(U,y,-1.25,1.25,-0.34,0.4,[0.55,1.15,1.0][i],'regal').slots=true); }
   // Gong
-  { const g=new T.Group(); g.position.set(4.6,0,-11.6); g.userData.tap='gong'; world.add(g); [-0.95,0.95].forEach(x=>bx(g,0.18,2.9,0.18,0x3a2416,x,1.45,0)); bx(g,2.2,0.2,0.2,0x3a2416,0,2.95,0); const disc=new T.Group(); disc.position.set(0,2.85,0); g.add(disc); cy(disc,0.8,0.8,0.14,0xc0843a,0,-1.1,0,{r:[RX,0,0]},28); sp(disc,0.26,0xd9a84a,0,-1.1,0.08,{s:[1,1,0.4]}); [-0.4,0.4].forEach(x=>stick(disc,[x,0,0],[x,-0.45,0],0.015,0x22222c)); amb.disc=disc; blocked.push({x0:3.5,x1:5.7,z0:-12.1,z1:-11.1}); }
+  { const [gx,gz]=P.gong, g=new T.Group(); g.position.set(gx,0,gz); g.userData.tap='gong'; world.add(g); [-0.95,0.95].forEach(x=>bx(g,0.18,2.9,0.18,0x3a2416,x,1.45,0)); bx(g,2.2,0.2,0.2,0x3a2416,0,2.95,0); const disc=new T.Group(); disc.position.set(0,2.85,0); g.add(disc); cy(disc,0.8,0.8,0.14,0xc0843a,0,-1.1,0,{r:[RX,0,0]},28); sp(disc,0.26,0xd9a84a,0,-1.1,0.08,{s:[1,1,0.4]}); [-0.4,0.4].forEach(x=>stick(disc,[x,0,0],[x,-0.45,0],0.015,0x22222c)); amb.disc=disc; blocked.push({x0:gx-1.1,x1:gx+1.1,z0:gz-0.5,z1:gz+0.5}); }
   // Teppichrolle vor dem Podest
   { const R=unit('laeufer','Teppich',0,-8.4,'S',3.0,0.1,true); R.f.hang=false; const g=new T.Group(); g.userData.act='laeufer'; R.l.add(g); const roll=new T.Group(); g.add(roll); cy(roll,0.4,0.4,2.8,0x6a1220,0,0.4,0,{r:[0,0,RX]},18); [-1.25,1.25].forEach(x=>add(roll,new T.TorusGeometry(0.41,0.05,6,20),0xd9a84a,x,0.4,0,{r:[0,RX,0],out:0})); const strip=new T.Group(); R.l.add(strip); bx(strip,2.7,0.03,1,0x6a1220,0,0.02,0.5,{out:0,cast:false}); [-1.15,1.15].forEach(x=>bx(strip,0.14,0.034,1,0xd9a84a,x,0.022,0.5,{out:0,cast:false})); strip.visible=false;
     room={u:0,target:0,roll,strip,set(v){ this.u=this.target=v; }}; }
@@ -184,7 +185,12 @@ register(WOHN,{build:buildWohnzimmer,tap,
   hint:'Fernseher, Uhr und Lichterkette kann man anklicken.', bg:'#3a3050,#201a36,#120e22',
   lamps:{m_stehlampe:[3.0,0xffd28a,0.9]},
   light(night){ if(!night){ hemi.intensity=0.68; hemi.color.set(0xffe4d0); sun.intensity=0.6; sun.color.set(0xffd2a8); } },
-  glows(add_){ if(amb.lights) for(const x of [-1,3.5,8]) add_(x,5.3,-6.6,0xffb0c0,0.45); if(amb.tvOn) add_(1.7,2.3,-5.8,0x8ac8ff,0.8); for(const i of items) if(i.type==='lavalampe'&&isOn(i)&&!isShut(i)) add_(i.x,i.y+0.6,i.z,0xd060e0,0.6); },
+  layouts:[
+    {tv:[1.7,-6.8,'S'],schrank:[-1.95,-6.9,'S'],pc:[8.7,-6.8,'S'],kommode:[-7.1,-1.3,'S'],rug:{x0:-4.5,x1:4.5,z0:-1.6,z1:4.6},box:[-7.5,4.2]},   // Fernsehecke in der Mitte der Rückwand
+    {tv:[-7.0,-1.3,'S'],schrank:[-1.95,-6.9,'S'],pc:[8.7,-6.8,'S'],kommode:[1.6,-6.85,'S'],rug:{x0:-10.0,x1:-3.0,z0:0.4,z1:5.6},box:[4.4,2.6]},  // Fernsehecke im Seitenflügel
+    {tv:[-1.1,-6.8,'S'],schrank:[2.35,-6.9,'S'],pc:[9.8,-3.6,'W'],kommode:[8.4,-6.85,'S'],rug:{x0:-4.5,x1:4.5,z0:-1.6,z1:4.6},box:[-7.5,4.2]}],  // Fernseher links neben der Schrankwand, PC an der rechten Wand
+  tints:[{0x8c6238:0xe8e0d0,0x6a4a30:0xc8bca8,0xc99a63:0xfff7ea},{0x8c6238:0x3a3446,0x6a4a30:0x2a2634,0xc99a63:0x5a5468}],
+  glows(add_){ const q=at(amb.P.tv,0,1.0); if(amb.lights) for(const x of [-1,3.5,8]) add_(x,5.3,-6.6,0xffb0c0,0.45); if(amb.tvOn) add_(q.x,2.3,q.z,0x8ac8ff,0.8); for(const i of items) if(i.type==='lavalampe'&&isOn(i)&&!isShut(i)) add_(i.x,i.y+0.6,i.z,0xd060e0,0.6); },
   update(dt){
     if(amb.pendel) amb.pendel.rotation.z=Math.sin(amb.t*3.1)*0.3;
     // in der Nahansicht darf die Innenwand den Schrank nicht verdecken
@@ -200,6 +206,11 @@ register(THRON,{build:buildThronsaal,tap,
   hint:'Gong und Teppichrolle kann man anklicken. Der Hofnarr klaut, wenn ihm langweilig ist.', bg:'#2a1a30,#160e1e,#08050c',
   lamps:{m_feuer:[2.6,0xff8a3c,1.5]},
   light(night){ hemi.intensity=night?0.3:0.5; hemi.color.set(0x9c94cc); sun.intensity=night?0.18:0.42; sun.color.set(0xc4ccff); },
+  layouts:[
+    {nische:[-5.55,-5,'E'],gong:[4.6,-11.6]},    // Wandnische links vorn am Thron, Gong rechts
+    {nische:[-5.55,9,'E'],gong:[-4.6,-11.6]},    // Wandnische links am Saaleingang, Gong links
+    {nische:[-5.55,2.5,'E'],gong:[4.6,-11.6]}],  // Wandnische links in der Saalmitte, Gong rechts
+  tints:[{0x6a1220:0x24427a,0x8a1f2a:0x2f5a9a},{0x6a1220:0x1f5a4a,0x8a1f2a:0x2f6a3a,0xd9a84a:0xc8ccd8}],
   glows(add_){ for(const t of torches) if(t.wall.visible) add_(t.x,t.y,t.z,0xff9a4a,1.0); },
   update(dt){
     // Teppich rollt durch den ganzen Saal

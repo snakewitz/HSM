@@ -216,12 +216,16 @@ function nextVariant(it_){
   const g=it_.group; for(let i=g.children.length-1;i>=0;i--) g.remove(g.children[i]);
   buildItem(g,it_.type,it_.v); sfx.pop(); puff(g.position.x,g.position.y+0.5,g.position.z,0.6);
 }
-addEventListener('keydown',e=>{ if(dragging&&dragging.item.def.mobel&&e.code==='KeyF'){ e.stopImmediatePropagation(); if(!e.repeat) nextVariant(dragging.item); } },true);
+addEventListener('keydown',e=>{
+  if(e.code!=='KeyF') return;
+  if(dragging&&dragging.item.def.mobel){ e.stopImmediatePropagation(); if(!e.repeat) nextVariant(dragging.item); return; }
+  if(!dragging&&ROOMS[levelIdx]&&!HSM_NAH.focus){ const f=fixedAt(); if(f){ e.stopImmediatePropagation(); if(!e.repeat) recolorFixed(f); } }
+},true);
 const _rotateSlot=rotateSlot;
 rotateSlot=function(dir){ if(dragging&&dragging.item.def.mobel){ turnMobel(dragging.item,dir); return; } _rotateSlot(dir); };
 const _updateHover=updateHover;
 updateHover=function(dt){
-  tip.hidden=!(dragging&&dragging.item.def.mobel);
+  tip.hidden=!(dragging&&dragging.item.def.mobel); tip.textContent='R drehen · F andere Variante';
   if(!tip.hidden){
     ray.setFromCamera(ndc,camera); wallMark.visible=false; marker.visible=false; showSlots([]); canvas.style.cursor='grabbing';
     hover=mobelHover(dragging.item);
@@ -233,6 +237,7 @@ updateHover=function(dt){
     return;
   }
   footMark.visible=false; _updateHover(dt);
+  if(!dragging&&!petDrag&&ROOMS[levelIdx]&&!HSM_NAH.focus&&fixedAt()){ tip.textContent='F andere Farbe'; tip.hidden=false; }
   if(!dragging&&!petDrag){ const o=pickAtPointer(); if(o&&o.tap) canvas.style.cursor='pointer'; else if(o&&o.mobel) canvas.style.cursor='grab'; else if(!o) canvas.style.cursor='move'; }
 };
 const _endDrag=endDrag;
@@ -334,11 +339,52 @@ pickAtPointer=function(){
 };
 
 /* ---------- Räume anmelden, speichern, laden ---------- */
+/* ---------- Anordnungen der festen Möbel und ihre Farben ---------- */
+/* Jeder Raum hat 2–3 durchdachte Anordnungen (layouts). Ein frischer Raum nimmt beim ersten Mal eine davon,
+   jeder Neustart des Raums danach die nächste. Ein laufender Raum behält seine Anordnung. */
+let fixed=[], tint={}, layoutIdx=0;
+function chooseLayout(n,d){
+  const k=d.layouts?d.layouts.length:1, s=S.levels[n];
+  if(s) return Math.min(s.layout||0,k-1);
+  S.layoutNext=S.layoutNext||{};
+  let i=S.layoutNext[n]; if(i===undefined) i=Math.floor(Math.random()*k);
+  i=Math.min(i,k-1); S.layoutNext[n]=(i+1)%k; return i;
+}
+function paint(f){
+  const d=ROOMS[levelIdx], v=tint[f.id]||0, map=v&&d.tints?d.tints[v-1]:null;
+  f.g.traverse(m=>{
+    if(!m.isMesh||m.material===OUT_MAT||!m.material.color||m.material.map) return;
+    const u=m.userData; if(u.c0===undefined) u.c0=m.material.color.getHex();
+    const c=map?map[u.c0]:undefined; m.material.color.setHex(c===undefined?u.c0:c);
+  });
+}
+function tintable(f){
+  if(f.canTint!==undefined) return f.canTint;
+  const d=ROOMS[levelIdx]; let ok=false;
+  if(d.tints&&!(d.tintSkip||[]).includes(f.id)) f.g.traverse(m=>{ if(m.isMesh&&m.material.color&&!m.material.map&&d.tints.some(t=>t[m.userData.c0??m.material.color.getHex()]!==undefined)) ok=true; });
+  return f.canTint=ok;
+}
+function fixedAt(){
+  const o=pickAtPointer(); if(o&&(o.item||o.box||o.actor||o.mobel)) return null;
+  const hit=ray.intersectObjects(furns.filter(f=>f.g.visible).map(f=>f.g),true)[0]; if(!hit) return null;
+  for(let q=hit.object;q;q=q.parent) if(q.userData.fixed) return tintable(q.userData.fixed)?q.userData.fixed:null;
+  return null;
+}
+function recolorFixed(f){
+  const n=ROOMS[levelIdx].tints.length+1; tint[f.id]=((tint[f.id]||0)+1)%n; if(!tint[f.id]) delete tint[f.id];
+  paint(f); sfx.pop(); const r=f.rect; puff((r.x0+r.x1)/2,1.2,(r.z0+r.z1)/2,0.9); saveGame();
+}
 function register(n,d){
   ROOMS[n]=d;
-  BUILDERS[n]=()=>{ amb={t:0,frame:0,windows:[],hot:[]}; flames.length=0; torches.length=0; d.build(amb); restorePlaced(n); };
+  BUILDERS[n]=()=>{
+    layoutIdx=chooseLayout(n,d);
+    amb={t:0,frame:0,windows:[],hot:[],L:layoutIdx,P:d.layouts?d.layouts[layoutIdx]:{}}; flames.length=0; torches.length=0; d.build(amb);
+    fixed=furns.slice(); tint=Object.assign({},(S.levels[n]&&S.levels[n].tint)||{});
+    for(const f of fixed){ f.g.userData.fixed=f; if(tint[f.id]) paint(f); }
+    restorePlaced(n);
+  };
   LEVELS[n].items=lst(d.items);
-  if(d.hint) LEVELS[n].hint=d.hint+' Möbel kommen aus der Möbel-Kiste (R dreht, F wechselt die Variante), leeren Boden ziehen verschiebt die Ansicht.';
+  if(d.hint) LEVELS[n].hint=d.hint+' Möbel kommen aus der Möbel-Kiste (R dreht, F wechselt die Variante), F über einem festen Möbel wechselt seine Farbe, leeren Boden ziehen verschiebt die Ansicht.';
   if(d.bg) LEVELS[n].bg=d.bg;
   if(d.actor) LEVELS[n].actor=d.actor;
 }
@@ -346,7 +392,7 @@ const _saveGame=saveGame;
 saveGame=function(){
   if(!loaded) return;
   _saveGame();
-  if(ROOMS[levelIdx]){ S.levels[levelIdx].mobel=placed.map(r=>({k:r.k,v:r.v,id:r.id,x:r.x,z:r.z,face:r.face})); persist(); }
+  if(ROOMS[levelIdx]){ const s=S.levels[levelIdx]; s.mobel=placed.map(r=>({k:r.k,v:r.v,id:r.id,x:r.x,z:r.z,face:r.face})); s.layout=layoutIdx; s.tint=Object.assign({},tint); persist(); }
 };
 const _loadLevel=loadLevel;
 loadLevel=function(n){
@@ -363,6 +409,8 @@ function start(){
   if(Object.keys(S.levels).length) localStorage.setItem('hsm-save-1-vor-0.23',JSON.stringify(S));
   S.levels={}; S.muster=2; persist();
 }
-return {ROOMS,MOBEL,register,start,mobel,kasten,hot,it,col,legs,ring,liveCanvas,screen,deco,block,quiet,floorFor,polyShell,inPoly,canPlace,commit,footprint,
+/* Punkt lx/lz im Möbel-Raster einer Anordnung [x,z,Richtung] in Weltkoordinaten */
+const at=(p,lx,lz)=>{ const q=FACES[p[2]||'S'][2], c=Math.cos(q), s=Math.sin(q); return {x:p[0]+lx*c+lz*s,z:p[1]-lx*s+lz*c,ry:q}; };
+return {ROOMS,MOBEL,register,at,start,mobel,kasten,hot,it,col,legs,ring,liveCanvas,screen,deco,block,quiet,floorFor,polyShell,inPoly,canPlace,commit,footprint,
   get placed(){ return placed; },get amb(){ return amb; },get home(){ return HOME; }};
 })();

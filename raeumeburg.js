@@ -3,7 +3,7 @@
    Burg: Turmzimmer, Gewölbeküche, Schmiede im Hof, Zauberturm
    ========================================================= */
 (()=>{
-const {register,mobel,kasten,hot,it,col,legs,liveCanvas,quiet,polyShell}=KIT;
+const {register,mobel,kasten,hot,it,col,legs,liveCanvas,quiet,polyShell,at}=KIT;
 const RX=Math.PI/2;
 const glowM=(c,i)=>({out:0,cast:false,m:{emissive:c,emissiveIntensity:i===undefined?1:i}});
 // regelmäßiges Vieleck, hinten/links/rechts/vorne liegen gerade
@@ -228,21 +228,21 @@ mobel('m_buecherleiter','Bücherleiter',1.3,1.0,3.4,(g,i)=>{
    1: Turmzimmer
    ========================================================= */
 function buildTower(a){
-  room={}; a.shoot=0; a.next=4; a.glow=0;
+  const P=a.P; room={}; a.shoot=0; a.next=4; a.glow=0;
   const W=polyShell({pts:round(12,7),h:5.8,tile:2.6,slab:0x46425a,wallBase:0x8a8298,trim:0x6e6880,skirt:0x6e6880,
     floor(g){ planks(['#8c5a3a','#7e5034','#976442','#85543a'])(g); },
     wall:stoneWall('#5a5470','#908aa4','#837d98')});
   const sky=nightSky(a);
   W.forEach(w=>{ if(!w) return; [-1,1].forEach(k=>bx(w.f,0.8,0.55,0.45,0x8a8298,k*0.9,6.05,-0.2,{cast:false})); });
   [4,6,7,9].forEach(i=>hot('sterne',slit(W[i],0,2.7,0.8,1.9,sky,0xb0a8c0)));
-  wtorch(W[5],0,4.5); wtorch(W[8],-1.45,3.9); wtorch(W[10],0,3.6);
+  P.torches.forEach(([i,u,y])=>wtorch(W[i],u,y));
   [W[6],W[9]].forEach((w,n)=>{ const g=new T.Group(); w.f.add(g); bx(g,1.4,0.1,0.08,0xd9a84a,0,5.25,0.12); bx(g,1.2,1.1,0.05,n?0x2f4fa0:0x9c2a38,0,4.65,0.1); add(g,new T.OctahedronGeometry(0.25),0xf2c14e,0,4.65,0.16,{s:[1,1.2,0.15],out:0}); });
   // runder Teppich
   { const tex=ctex(96,96,(g,w,h)=>{ [['#6a1a2a',48],['#d9a84a',43],['#8a2a3a',38],['#d9a84a',20],['#6a1a2a',16],['#f2d98a',6]].forEach(([c,r])=>{ g.fillStyle=c; g.beginPath(); g.arc(48,48,r,0,TAU); g.fill(); }); g.fillStyle='#f2d98a'; for(let i=0;i<12;i++){ const q=i/12*TAU; g.fillRect(46+Math.cos(q)*30,46+Math.sin(q)*30,4,4); } });
-    const m=new T.Mesh(new T.CircleGeometry(3.0,32),new T.MeshStandardMaterial({map:tex,roughness:1,polygonOffset:true,polygonOffsetFactor:-1})); m.rotation.x=-RX; m.position.set(0.6,0.012,0.6); m.receiveShadow=true; world.add(m); noRug(); }
+    const m=new T.Mesh(new T.CircleGeometry(3.0,32),new T.MeshStandardMaterial({map:tex,roughness:1,polygonOffset:true,polygonOffsetFactor:-1})); m.rotation.x=-RX; m.position.set(P.rug[0],0.012,P.rug[1]); m.receiveShadow=true; world.add(m); noRug(); }
   // Himmelbett (Prachtstück) mit Vorhängen
   (()=>{
-    const U=unit('bett','Himmelbett',-4.55,0,'E',3.6,4.8), l=U.l;
+    const U=unit('bett','Himmelbett',...P.bett,3.6,4.8), l=U.l;
     bx(l,3.6,0.7,4.8,0x6a4128,0,0.35,0); bx(l,3.4,0.45,4.6,0xfff7ea,0,0.92,0); bx(l,3.5,0.16,3.0,0x9c2a38,0,1.2,0.72,{out:0.04}); bx(l,3.5,0.17,0.35,0xf2c14e,0,1.21,-0.8,{out:0.03});
     bx(l,3.6,1.9,0.18,0x8c5a32,0,1.5,-2.45); add(l,new T.TorusGeometry(0.9,0.12,6,20,Math.PI),0xf2c14e,0,2.45,-2.42,{s:[1.6,0.6,1]}); [-0.85,0.85].forEach(x=>sp(l,0.55,0xfff3d6,x,1.35,-1.8,{s:[1.4,0.4,0.85]}));
     const himmel=new T.Group(); himmel.userData.act='vorhang'; l.add(himmel);
@@ -254,52 +254,57 @@ function buildTower(a){
   })();
   // Kamin
   (()=>{
-    const U=unit('feuerstelle','Kamin',0,-6.3,'S',3.4,1.4), l=U.l, g=new T.Group(); g.userData.tap='glut'; l.add(g);
+    const U=unit('feuerstelle','Kamin',...P.kamin,3.4,1.4), l=U.l, g=new T.Group(); g.userData.tap='glut'; l.add(g);
     [-1.35,1.35].forEach(x=>bx(g,0.6,2.0,1.2,0xa8a2b4,x,1.0,-0.05)); bx(g,2.1,2.0,0.15,0x2a2028,0,1.0,-0.6,{out:0.02}); bx(g,2.1,0.12,1.2,0x55505e,0,0.06,0);
     bx(g,3.4,0.3,1.4,0xc0bacc,0,2.15,0); cy(g,0.55,1.45,1.7,0x8a8298,0,3.15,-0.25,{r:[0,Math.PI/4,0],s:[1,1,0.55]},4);
     [-0.45,0.1,0.55].forEach((x,n)=>cy(g,0.11,0.11,1.1,0x6a4128,x,0.22,0.05,{r:[RX,0,(n-1)*0.6]})); [-0.4,0,0.4].forEach((x,n)=>flame(g,x,0.3,0.1,n===1?1.7:1.2));
     surf(U,2.3,-1.6,1.6,-0.5,0.62,99,'ablage');
   })();
-  drawers(unit('fussbank','Bettbank',-1.35,0,'E',3.0,1.2),{h:1.0,color:0x6a4128,front:0x8c5a32,topColor:0x9c2a38,rows:1,cols:2});
-  motes(a,16,[0xffb040,0xff7a2a,0xffd86b],0.06,(p,first)=>{ p.m.position.set(rnd(-0.5,0.5),first?rnd(0.6,2.0):0.6,-6.1+rnd(-0.2,0.3)); });
-  buildBox(2.6,3.6);
+  drawers(unit('fussbank','Bettbank',...P.bank,3.0,1.2),{h:1.0,color:0x6a4128,front:0x8c5a32,topColor:0x9c2a38,rows:1,cols:2});
+  motes(a,16,[0xffb040,0xff7a2a,0xffd86b],0.06,(p,first)=>{ const q=at(P.kamin,rnd(-0.5,0.5),rnd(0,0.5)); p.m.position.set(q.x,first?rnd(0.6,2.0):0.6,q.z); });
+  buildBox(...P.box);
 }
 register(CH2,{build:buildTower,
   items:'flakon*6,krone*2,diadem*2,gewand*11,pantoffel*7,stiefel*5,samtkissen*8,fell*5,schatulle*6,kette*5,spiegel*4,kamm*3,leuchter*5,puppe*3,nachttopf,laute,gemaelde*4,m_gewandschrank,m_putztisch,m_wappenkommode,m_kleidertruhe,m_schemel,m_waschtisch_k,m_standbord,m_lehnstuhl,m_kandelaber,m_wiege,m_harfe',
   hint:'Bettvorhänge, Kamin und Fenster kann man anklicken.', bg:'#2a2a5a,#191938,#0a0a1c',
   lamps:{m_kandelaber:[3.0,0xffb860,1.0]},
   light(){ hemi.intensity=0.5; hemi.color.set(0x9aa6e8); sun.intensity=0.34; sun.color.set(0xbcc8ff); },
-  glows(add_,a){ add_(0,1.3,-5.0,0xff8a3c,1.2+a.glow); for(const t of torches) if(t.wall.visible&&!S.night) add_(t.x,t.y,t.z,0xff9a4a,0.6); },
+  layouts:[
+    {bett:[-4.55,0,'E'],bank:[-1.35,0,'E'],kamin:[0,-6.3,'S'],rug:[0.6,0.6],box:[2.6,3.6],torches:[[5,0,4.5],[8,-1.45,3.9],[10,0,3.6]]},  // Bett an der linken Wand, Kamin hinten
+    {bett:[0,-4.4,'S'],bank:[0,-1.35,'S'],kamin:[-6.3,0,'E'],rug:[0.4,1.4],box:[2.8,3.4],torches:[[10,0,3.6],[4,1.3,3.9]]}],            // Bett an der Rückwand, Kamin an der linken Wand
+  tints:[{0x9c2a38:0x2f4fa0,0x6a2a8a:0x24427a},{0x6a4128:0xa8784a,0x8c5a32:0xc8a070,0x9c2a38:0x2f6a3a,0x6a2a8a:0x1f5a4a}],
+  tintSkip:['feuerstelle'],
+  glows(add_,a){ const k=at(a.P.kamin,0,1.3); add_(k.x,1.3,k.z,0xff8a3c,1.2+a.glow); for(const t of torches) if(t.wall.visible&&!S.night) add_(t.x,t.y,t.z,0xff9a4a,0.6); },
   update(dt,a){
     a.shoot=Math.max(0,a.shoot-dt*0.8); a.glow=Math.max(0,a.glow-dt*0.6);
-    for(const p of a.motes){ p.m.position.y+=dt*p.v*0.7*(1+a.glow); p.m.position.x+=Math.sin(a.t*3+p.i)*dt*0.2; p.m.material.opacity=Math.max(0,0.9-(p.m.position.y-0.6)*0.55); if(p.m.position.y>2.2) p.m.position.set(rnd(-0.5,0.5),0.6,-6.1+rnd(-0.2,0.3)); }
+    for(const p of a.motes){ p.m.position.y+=dt*p.v*0.7*(1+a.glow); p.m.position.x+=Math.sin(a.t*3+p.i)*dt*0.2; p.m.material.opacity=Math.max(0,0.9-(p.m.position.y-0.6)*0.55); if(p.m.position.y>2.2){ const q=at(a.P.kamin,rnd(-0.5,0.5),rnd(0,0.5)); p.m.position.set(q.x,0.6,q.z); } }
     crackle(a,dt,0.09);
     a.next-=dt; if(a.next<=0){ a.next=rnd(9,20); if(!quiet()){ tone('sine',420,390,0.3,0.08); tone('sine',390,340,0.55,0.08,0.42); } }
   },
   tap(k,a){
     if(k==='sterne'){ a.shoot=1; [1175,1568,2093].forEach((f,i)=>tone('sine',f,null,0.7,0.12,i*0.14)); }
-    else if(k==='glut'){ a.glow=1.4; sfx.fire(); puff(0,1.0,-5.9,0.8); }
+    else if(k==='glut'){ const q=at(a.P.kamin,0,0.4); a.glow=1.4; sfx.fire(); puff(q.x,1.0,q.z,0.8); }
   }});
 
 /* =========================================================
    2: Gewölbeküche
    ========================================================= */
 function buildCellar(a){
-  room={}; a.next=1; a.hang=[]; a.swing=0;
+  const P=a.P; room={}; a.next=1; a.hang=[]; a.swing=0;
   const W=polyShell({pts:[[-8,-6.5],[8,-6.5],[8,5],[-8,5]],h:4.4,tile:3.2,slab:0x35303a,wallBase:0x9a7a6a,trim:0x6a5048,skirt:0x6a5a5a,
     floor(g){ flagstones('#4a3c38','#9a8478','#86726a')(g); },
     wall(c){ c.fillStyle='#8a6a5a'; c.fillRect(0,0,32,64); for(let r=0;r<10;r++){ const off=(r%2)*4; for(let i=-1;i<4;i++){ c.fillStyle=['#a87a62','#9c6e58','#b48a70'][(r+i+3)%3]; c.fillRect(i*8+off+1,r*6+1,7,5); } } }});
   const [B,R,F,L]=W;
   // Gewölbebögen
   const arch=(w,u,r)=>{ const g=new T.Group(); g.position.set(u,0,0.12); w.f.add(g); add(g,new T.TorusGeometry(r,0.24,6,26,Math.PI),0xc0b0a0,0,4.4-r*0.62,0,{s:[1,0.62,1],cast:false}); [-r,r].forEach(x=>{ bx(g,0.48,4.4-r*0.62,0.34,0xb0a090,x,(4.4-r*0.62)/2,0,{cast:false}); bx(g,0.66,0.22,0.42,0xd0c0b0,x,4.4-r*0.62,0,{cast:false}); }); w.block(u-r-0.35,u-r+0.35,0,4.4); w.block(u+r-0.35,u+r+0.35,0,4.4); };
-  arch(B,0.6,2.1); arch(B,5.2,2.1); arch(L,-2.6,2.3); arch(L,2.6,2.3); arch(R,-2.6,2.3); arch(R,2.6,2.3); arch(F,-4,2.6); arch(F,2,2.6);
+  P.arches.forEach(([u,r])=>arch(B,u,r)); arch(L,-2.6,2.3); arch(L,2.6,2.3); arch(R,-2.6,2.3); arch(R,2.6,2.3); arch(F,-4,2.6); arch(F,2,2.6);
   // Kellerluke mit Mondlicht
   const sky=nightSky(a);
   [-2.6,2.6].forEach(u=>{ slit(L,u,3.0,1.1,0.55,sky,0x6a5a5a); [-0.3,0.3].forEach(x=>bx(L.f,0.07,1.1,0.07,0x3a3a46,u+x,3.2,0.14,{out:0})); });
-  wtorch(B,-1.5,2.5); wtorch(L,0,2.5); wtorch(B,7.5,2.5);
+  P.torches.forEach(u=>wtorch(B,u,2.5)); wtorch(L,0,2.5);
   // Balken mit Würsten und Kräutern
-  { bx(B.f,10.6,0.24,0.24,0x5a3a20,2.6,4.05,0.55);
-    for(let i=0;i<13;i++){ const g=new T.Group(); g.position.set(-2.3+i*0.82,3.95,0.55); B.f.add(g); stick(g,[0,0,0],[0,-0.3,0],0.015,0x3a2416);
+  { const [b0,bn]=P.balken; bx(B.f,(bn-1)*0.82+0.76,0.24,0.24,0x5a3a20,b0+(bn-1)*0.41,4.05,0.55);
+    for(let i=0;i<bn;i++){ const g=new T.Group(); g.position.set(b0+i*0.82,3.95,0.55); B.f.add(g); stick(g,[0,0,0],[0,-0.3,0],0.015,0x3a2416);
       if(i%3===0){ for(let k=0;k<7;k++) sp(g,0.1,k%2?0x6fa858:0x8fbf6a,Math.cos(k)*0.09,-0.4-k*0.09,Math.sin(k*2)*0.07,{s:[1,1.4,1],out:0.012}); }
       else if(i%3===1) [-0.09,0.09].forEach(x=>{ cy(g,0.07,0.07,0.55,0xa8503a,x,-0.6,0,{r:[0,0,x]}); sp(g,0.07,0xa8503a,x*1.3,-0.87,0); });
       else for(let k=0;k<4;k++) sp(g,0.11,0xf4ead8,(k%2?0.06:-0.06),-0.38-k*0.16,0,{out:0.012});
@@ -307,7 +312,7 @@ function buildCellar(a){
   noRug();
   // Riesenkamin mit Spanferkel (Prachtstück)
   (()=>{
-    const U=unit('kamin','Feuerstelle',-4.6,-5.6,'S',4.8,1.8), l=U.l;
+    const U=unit('kamin','Feuerstelle',...P.kamin,4.8,1.8), l=U.l;
     [-2.05,2.05].forEach(x=>bx(l,0.7,2.8,1.6,0xa8a2b4,x,1.4,0)); bx(l,4.8,0.5,1.8,0xc0bacc,0,3.05,0); bx(l,3.4,2.8,0.2,0x2a2028,0,1.4,-0.75,{out:0.02}); bx(l,3.4,0.14,1.6,0x55505e,0,0.07,0); cy(l,1.2,2.6,1.3,0x8a8298,0,3.95,-0.35,{r:[0,Math.PI/4,0],s:[1,1,0.45]},4);
     [-0.7,0.1,0.9].forEach((x,i)=>cy(l,0.14,0.14,1.3,0x6a4128,x,0.26,0,{r:[RX,0,(i-1)*0.5]}));
     const fire=[-0.8,-0.1,0.65,1.3].map(x=>flame(l,x,0.32,0.12,1.25));
@@ -321,16 +326,22 @@ function buildCellar(a){
     surf(U,3.31,-0.9,0.9,-0.75,0.8,99,'ablage');
     room={boost:0,fire};
   })();
-  drawers(unit('steinbank','Steinanrichte',-7.3,0.4,'E',4.2,1.3),{h:1.7,color:0x8a84a4,front:0xa8704a,topColor:0xc0bacc,rows:1,cols:3,top:'arbeit'});
-  cy(world,0.62,0.55,0.6,0x8c5a32,-6.9,0.3,4.0,{},14); blocked.push({x0:-7.6,x1:-6.2,z0:3.3,z1:4.7});
-  motes(a,10,[0xffffff],0.14,(p,first)=>{ p.m.position.set(-5.8+rnd(-0.3,0.3),first?rnd(2.2,3.4):2.2,-5.4+rnd(-0.2,0.2)); });
-  buildBox(2.2,2.6);
+  drawers(unit('steinbank','Steinanrichte',...P.bank,4.2,1.3),{h:1.7,color:0x8a84a4,front:0xa8704a,topColor:0xc0bacc,rows:1,cols:3,top:'arbeit'});
+  { const [fx,fz]=P.fass; cy(world,0.62,0.55,0.6,0x8c5a32,fx,0.3,fz,{},14); blocked.push({x0:fx-0.7,x1:fx+0.7,z0:fz-0.7,z1:fz+0.7}); }
+  motes(a,10,[0xffffff],0.14,(p,first)=>{ const q=at(P.kamin,-1.2+rnd(-0.3,0.3),0.2+rnd(-0.2,0.2)); p.m.position.set(q.x,first?rnd(2.2,3.4):2.2,q.z); });
+  buildBox(...P.box);
 }
 register(CH2+1,{build:buildCellar,
   items:'vorrat*5,kessel*4,holzschale*13,holzteller*21,krug*13,brotlaib*8,kaeserad*5,obstkorb*5,wurst*9,braten*4,mehlsack*5,fass*4,kraeuterbund*12,moerser*3,honigtopf*5,m_hackklotz,m_fassregal,m_kuechentafel,m_brotregal,m_speiseschrank,m_mehltruhe,m_regentonne,m_holzstapel,m_krugbank,m_gewuerzbord',
   hint:'Der Kessel schürt das Feuer, die Würste lassen sich anstupsen.', bg:'#4a2f22,#2a1c16,#140d0a',
   light(night){ hemi.intensity=night?0.34:0.5; hemi.color.set(0xffd8b0); sun.intensity=night?0.2:0.36; sun.color.set(0xffc890); },
-  glows(add_){ add_(-4.6,1.6,-4.4,0xff7a2a,1.6+Math.min(1,room.boost)); for(const t of torches) if(t.wall.visible&&!S.night) add_(t.x,t.y,t.z,0xff9a4a,0.7); },
+  layouts:[
+    {kamin:[-4.6,-5.6,'S'],bank:[-7.3,0.4,'E'],fass:[-6.9,4.0],arches:[[0.6,2.1],[5.2,2.1]],torches:[-1.5,7.5],balken:[-2.3,13],box:[2.2,2.6]},  // Feuerstelle links hinten, Anrichte an der linken Wand
+    {kamin:[3.6,-5.6,'S'],bank:[-7.3,0.4,'E'],fass:[6.9,4.0],arches:[[-5.4,2.1],[-1.0,2.1]],torches:[-3.2,7.5],balken:[-7.4,11],box:[-2.0,2.4]},  // Feuerstelle rechts hinten, Balken über der linken Seite
+    {kamin:[-4.6,-5.6,'S'],bank:[2.6,-5.85,'S'],fass:[-6.9,-2.6],arches:[[6.6,1.2]],torches:[-1.5,7.5],balken:[-2.3,13],box:[0.0,2.0]}],  // Anrichte unter dem Balken an der Rückwand, Fass neben der Feuerstelle
+  tints:[{0x8a84a4:0xb09a80,0xc0bacc:0xd8c8a8,0xa8704a:0x6a4128},{0x8a84a4:0x6e6880,0xc0bacc:0x8a84a4,0xa8704a:0x5a7a9a}],
+  tintSkip:['kamin'],
+  glows(add_,a){ const k=at(a.P.kamin,0,1.2); add_(k.x,1.6,k.z,0xff7a2a,1.6+Math.min(1,room.boost)); for(const t of torches) if(t.wall.visible&&!S.night) add_(t.x,t.y,t.z,0xff9a4a,0.7); },
   update(dt,a){
     a.pig.rotation.x+=dt*(0.9+Math.min(1,room.boost)*2.5);
     a.swing=Math.max(0,a.swing-dt); a.hang.forEach((g,i)=>{ g.rotation.z=Math.sin(a.t*(1.3+a.swing*3)+i*1.7)*(0.04+a.swing*0.16); });
@@ -344,7 +355,7 @@ register(CH2+1,{build:buildCellar,
    4: Schmiede im Burghof
    ========================================================= */
 function buildYard(a){
-  room={}; a.pump=0; a.next=1; a.hiss=0;
+  const P=a.P; room={}; a.pump=0; a.next=1; a.hiss=0;
   const W=polyShell({pts:[[-8,-6],[0.6,-6],[8,-6],[8,6],[-8,6]],h:4.8,hs:{1:0.8,2:0.8,3:0.8},tile:2.8,slab:0x5a4a38,wallBase:0x8a8292,trim:0x6e6878,skirt:0,
     floor(g){ flagstones('#4a4450','#8a828c','#7a727e')(g); },
     wall:stoneWall('#57505f','#8c848f','#7e7682')});
@@ -358,12 +369,12 @@ function buildYard(a){
   [low1,low2,low3].forEach(w=>{ for(let u=-w.len/2+0.4;u<w.len/2;u+=1.2) bx(w.f,0.2,0.75,0.2,0x8c5a32,u,1.15,-0.2); bx(w.f,w.len,0.12,0.14,0xa8704a,0,1.35,-0.2); });
   slit(L,-1.6,2.6,0.9,1.3,null,0x8a8298); slit(L,3.0,2.6,0.9,1.3,null,0x8a8298); wtorch(L,0.7,3.2); wtorch(B,3.2,3.2);
   // Vordach über der Esse
-  { const g=new T.Group(); B.f.add(g); for(let i=0;i<8;i++) bx(g,0.82,0.12,1.9,i%2?0x8c5a32:0x7a4a28,-3.4+i*0.82,4.75,0.8,{r:[0.28,0,0]}); [-3.7,3.0].forEach(u=>stick(g,[u,3.4,0.05],[u,4.45,1.55],0.1,0x6a4128)); }
+  { const g=new T.Group(); g.position.x=P.esse[0]+4.6; B.f.add(g); for(let i=0;i<8;i++) bx(g,0.82,0.12,1.9,i%2?0x8c5a32:0x7a4a28,-3.4+i*0.82,4.75,0.8,{r:[0.28,0,0]}); [-3.7,3.0].forEach(u=>stick(g,[u,3.4,0.05],[u,4.45,1.55],0.1,0x6a4128)); }
   // Baum im Hof
   { const t=new T.Group(); t.position.set(6.6,0,-4.6); world.add(t); hot('baum',t); a.tree=t; cy(t,0.28,0.42,2.6,0x6a4128,0,1.3,0,{},8); [[0,3.2,0,1.2],[0.7,2.8,0.2,0.8],[-0.6,2.9,-0.3,0.85],[0.1,4.0,0,0.8]].forEach(([x,y,z,r],i)=>sp(t,r,i%2?0x4a8a3a:0x5aa044,x,y,z)); blocked.push({x0:6.1,x1:7.1,z0:-5.1,z1:-4.1}); }
   // große Esse mit Blasebalg (Prachtstück)
   (()=>{
-    const U=unit('kamin','Esse',-4.6,-5.0,'S',4.6,2.0), l=U.l;
+    const U=unit('kamin','Esse',...P.esse,4.6,2.0), l=U.l;
     bx(l,3.4,1.5,2.0,0x8a5a52,-0.6,0.75,0); bx(l,2.4,0.2,1.2,0x2a2028,-0.7,1.55,0); cy(l,0.6,1.35,1.9,0x8a5a52,-0.7,3.3,-0.45,{r:[0,Math.PI/4,0],s:[1,1,0.6]},4); cy(l,0.42,0.42,1.6,0x6a4a48,-0.7,4.9,-0.55,{r:[0,Math.PI/4,0]},4);
     [-0.4,0.4].forEach(x=>bx(l,0.3,1.0,0.3,0x6a4a48,-0.7+x*3.2,2.0,-0.75));
     a.fire=[-1.25,-0.75,-0.25].map(x=>flame(l,x,1.6,0.05,1.1));
@@ -374,17 +385,17 @@ function buildYard(a){
   })();
   // Amboss
   (()=>{
-    const A=unit('amboss','Amboss',-2.6,-1.6,'S',1.8,1.2), l=A.l, an=new T.Group(); an.userData.act='amboss'; l.add(an);
+    const A=unit('amboss','Amboss',...P.amboss,1.8,1.2), l=A.l, an=new T.Group(); an.userData.act='amboss'; l.add(an);
     cy(an,0.55,0.62,0.8,0x6a4128,0,0.4,0,{},10); bx(an,0.7,0.35,0.55,0x55586a,0,0.97,0); bx(an,1.5,0.3,0.65,0x55586a,0,1.28,0); cy(an,0.001,0.24,0.6,0x55586a,1.02,1.3,0,{r:[0,0,-RX]},8);
     const glow=bx(an,0.9,0.07,0.14,0xffa040,-0.1,1.47,0,{out:0.02,m:{emissive:0xff6a1c,emissiveIntensity:1}}); glow.visible=false;
     room={hits:0,made:0,glow,ham:0};
   })();
   // Wassertrog zum Ablöschen
   (()=>{
-    const U=unit('trog','Wassertrog',-0.6,-5.3,'S',2.0,1.0), l=U.l, g=new T.Group(); g.userData.tap='trog'; l.add(g);
+    const U=unit('trog','Wassertrog',...P.trog,2.0,1.0), l=U.l, g=new T.Group(); g.userData.tap='trog'; l.add(g);
     bx(g,2.0,0.7,1.0,0x8a8698,0,0.35,0); bx(g,1.7,0.04,0.72,0x5a9ac8,0,0.72,0,{out:0});
   })();
-  motes(a,40,[0xffd23f,0xff7a2a,0xffe27a],0.06,(p,first)=>{ p.m.position.set(-5.4+rnd(-0.6,0.6),first?rnd(1.7,3.6):1.7,-5.0+rnd(-0.3,0.4)); });
+  motes(a,40,[0xffd23f,0xff7a2a,0xffe27a],0.06,(p,first)=>{ const q=at(P.esse,-0.8+rnd(-0.6,0.6),rnd(-0.3,0.4)); p.m.position.set(q.x,first?rnd(1.7,3.6):1.7,q.z); });
   a.flies=[]; for(let i=0;i<12;i++){ const m=new T.Mesh(new T.BoxGeometry(0.07,0.07,0.07),new T.MeshBasicMaterial({color:0xe8ff90})); world.add(m); a.flies.push({m,x:rnd(2,7),y:rnd(0.6,2.6),z:rnd(-4,5),p:i*1.7}); }
   buildBox(1.6,3.2);
 }
@@ -392,19 +403,24 @@ register(CH2+3,{build:buildYard,
   items:'meisterhammer*4,zange*7,hufeisen*13,barren*14,schwert*5,schild*6,axt*6,eimer*4,kohle*6,helm*7,kettenhemd*5,kreuzschwerter,blasebalg*3,schleifstein*2,naegel*7,m_werkbank,m_waffenstaender,m_ruestspind,m_helmbaum,m_schleifbank,m_kohlenkiste,m_eisenregal,m_heuballen,m_handkarren',
   hint:'Fünfmal auf den Amboss schmiedet ein Schwert. Blasebalg, Trog und Baum kann man anklicken.', bg:'#f0a060,#9a5a82,#2e2a5a',
   light(night){ if(!night){ hemi.intensity=0.6; hemi.color.set(0xffd0b8); sun.intensity=0.62; sun.color.set(0xffa870); } },
-  glows(add_,a){ add_(-5.4,2.0,-4.2,0xff6a1c,1.2+a.pump*1.2); },
+  layouts:[
+    {esse:[-4.6,-5.0,'S'],amboss:[-2.6,-1.6,'S'],trog:[-0.6,-5.3,'S']},   // Trog neben der Esse, Amboss davor
+    {esse:[-3.4,-5.0,'S'],amboss:[-4.4,-1.4,'S'],trog:[-7.5,-2.6,'E']},   // Esse weiter rechts, Trog an der linken Wand
+    {esse:[-4.6,-5.0,'S'],amboss:[-0.4,-2.2,'W'],trog:[-7.5,-1.0,'E']}],  // Amboss am Rand zum Hof, Trog an der linken Wand
+  tints:[{0x8a5a52:0x6e6878,0x6a4a48:0x55505e,0x8a8698:0x6e6880,0x6a4128:0x4a3022},{0x8a5a52:0xb8784a,0x6a4a48:0x8a5a3a,0x8a8698:0xa8704a,0x6a4128:0x8c6238}],
+  glows(add_,a){ const q=at(a.P.esse,-0.8,0.8); add_(q.x,2.0,q.z,0xff6a1c,1.2+a.pump*1.2); },
   update(dt,a){
     a.pump=Math.max(0,a.pump-dt*0.7); const k=a.pump>0?Math.abs(Math.sin(a.t*7)):0;
     a.bellows.position.y=1.0-k*0.2; for(const f of a.fire) f.scale.multiplyScalar(1+a.pump*(0.3+k*0.4));
     a.tree.children.forEach((m,i)=>{ if(i) m.position.x+=Math.sin(a.t*1.3+i)*dt*0.02; });
-    for(const p of a.motes){ p.m.visible=p.i<14||a.pump>0; p.m.position.y+=dt*p.v*(1+a.pump*1.6); p.m.position.x+=Math.sin(a.t*4+p.i)*dt*0.4; p.m.material.opacity=Math.max(0,1-(p.m.position.y-1.7)*0.35); if(p.m.position.y>4.4) p.m.position.set(-5.4+rnd(-0.6,0.6),1.7,-5.0+rnd(-0.3,0.4)); }
+    for(const p of a.motes){ p.m.visible=p.i<14||a.pump>0; p.m.position.y+=dt*p.v*(1+a.pump*1.6); p.m.position.x+=Math.sin(a.t*4+p.i)*dt*0.4; p.m.material.opacity=Math.max(0,1-(p.m.position.y-1.7)*0.35); if(p.m.position.y>4.4){ const q=at(a.P.esse,-0.8+rnd(-0.6,0.6),rnd(-0.3,0.4)); p.m.position.set(q.x,1.7,q.z); } }
     for(const f of a.flies){ f.m.position.set(f.x+Math.sin(a.t*0.6+f.p)*0.8,f.y+Math.sin(a.t*1.3+f.p*2)*0.35,f.z+Math.cos(a.t*0.5+f.p)*0.8); f.m.visible=Math.sin(a.t*2.2+f.p*3)>-0.3; }
     crackle(a,dt,0.08);
     a.next-=dt; if(a.next<=0){ a.next=rnd(0.4,1.6); if(!quiet()){ const f=rnd(4200,4700); for(let i=0;i<3;i++) tone('sine',f,null,0.035,0.014,i*0.07); } }
   },
   tap(k,a){
     if(k==='balg'){ a.pump=1.5; noise(0.5,0.4,'lowpass',600); noise(0.5,0.4,'lowpass',600,0.6); sfx.fire(); }
-    else if(k==='trog'){ noise(1.1,0.35,'highpass',3500); noise(0.3,0.3,'lowpass',900); puff(-0.6,1.0,-5.3,1.4); }
+    else if(k==='trog'){ noise(1.1,0.35,'highpass',3500); noise(0.3,0.3,'lowpass',900); puff(a.P.trog[0],1.0,a.P.trog[1],1.4); }
     else if(k==='baum'){ noise(0.6,0.2,'bandpass',3000); [2400,2900,2600].forEach((f,i)=>tone('sine',f,f*1.25,0.1,0.07,0.3+i*0.13)); }
   }});
 
@@ -412,7 +428,7 @@ register(CH2+3,{build:buildYard,
    5: Zauberturm
    ========================================================= */
 function buildSpire(a){
-  room={}; a.spin=0; a.next=3; a.float=[];
+  const P=a.P; room={}; a.spin=0; a.next=3; a.float=[];
   const W=polyShell({pts:round(16,7.6),h:5.6,tile:2.6,slab:0x241f48,wallBase:0x2f3060,trim:0xd9a84a,skirt:0xd9a84a,
     floor(g){ g.fillStyle='#46425a'; g.fillRect(0,0,64,64); g.fillStyle='#4e4a66'; [[0,0],[32,32]].forEach(([x,y])=>g.fillRect(x,y,32,32)); g.fillStyle='#35324a'; g.fillRect(0,0,64,1); g.fillRect(0,32,64,1); g.fillRect(0,0,1,64); g.fillRect(32,0,1,64); },
     wall(c){ c.fillStyle='#2f3060'; c.fillRect(0,0,32,64); for(let r=0;r<5;r++){ const y=6+r*11; c.fillStyle='#8c5a32'; c.fillRect(0,y+9,32,2); for(let x=1,i=0;x<31;x+=3,i++){ c.fillStyle=['#8a3a4a','#3a5a9a','#3a7a5a','#b08a3a','#6a4a8a'][(i+r*2)%5]; c.fillRect(x,y+((i*r)%3),2,9-((i*r)%3)); } } }});
@@ -434,16 +450,16 @@ function buildSpire(a){
   })();
   // Geheimfach: sieht aus wie ein volles Regal
   (()=>{
-    const c=cabinet(unit('geheim','Geheimfach',0,-7.0,'S',3.0,1.1),{y1:4.8,color:0x6a4128,inner:0x3a2a5a,door:0x8c5a32,shelves:[0.14,1.6],tag:'regal'});
+    const c=cabinet(unit('geheim','Geheimfach',...P.geheim,3.0,1.1),{y1:4.8,color:0x6a4128,inner:0x3a2a5a,door:0x8c5a32,shelves:[0.14,1.6],tag:'regal'});
     c.pivots.forEach(p=>{ const k=p.dir<0?1:-1; [0.0,1.45,-1.45].forEach(y=>{ for(let i=0;i<5;i++) bx(p.g,0.17,0.85+(i%3)*0.12,0.06,BOOKS[(i+Math.round(y+2))%5],k*(0.25+i*0.24),y,0.09,{out:0.02,cast:false}); }); });
     c.locked=true; room.secretCont=c;
   })();
-  bookcase(unit('regal2','Bücherwand',-7.06,0,'E',2.8,0.95),[0.5,1.9],0x8c5a32,0x6a4128,'regal');
+  bookcase(unit('regal2','Bücherwand',...P.regal,2.8,0.95),[0.5,1.9],0x8c5a32,0x6a4128,'regal');
   // Sockel für die Kristallkugel
   (()=>{
-    const P=unit('sockel','Sockel',5.7,1.4,'S',1.3,1.3), p=P.l;
+    const S_=unit('sockel','Sockel',...P.sockel,'S',1.3,1.3), p=S_.l;
     bx(p,1.3,0.2,1.3,0x9a96a8,0,0.1,0); cy(p,0.3,0.45,1.1,0xd8d0c4,0,0.75,0); cy(p,0.55,0.5,0.2,0x6a3a8a,0,1.4,0); add(p,new T.TorusGeometry(0.5,0.04,6,24),0xf2c14e,0,1.51,0,{r:[RX,0,0],out:0});
-    surf(P,1.52,-0.3,0.3,-0.3,0.3,99,'sockel');
+    surf(S_,1.52,-0.3,0.3,-0.3,0.3,99,'sockel');
   })();
   // fünf Kerzenständer
   const candles=[[-3.0,-4.6],[3.0,-4.6],[-5.0,3.2],[5.4,-1.6],[1.0,5.0]].map(([x,z],i)=>{
@@ -459,6 +475,11 @@ function buildSpire(a){
 register(CH2+4,{build:buildSpire,
   items:'foliant*5,rolle*27,tintenfass*12,sanduhr*7,kristall,schaedel*8,trank*21,astrolab*4,fernrohr*3,lupe*4,karte*5,m_folianten,m_rollenregal,m_lesepult,m_alchemietisch,m_kartenschrank,m_trankschrank,m_ohrensessel,m_runentruhe,m_buecherleiter',
   hint:'Zünde die Kerzen an und fang die Zauberbücher. Die Kristallkugel sucht ihren Sockel …', bg:'#2a2a62,#171740,#08081c',
+  layouts:[
+    {geheim:[0,-7.0,'S'],regal:[-7.06,0,'E'],sockel:[5.7,1.4]},   // Geheimfach hinten, Bücherwand links
+    {geheim:[-7.0,0,'E'],regal:[0,-7.06,'S'],sockel:[4.8,3.8]}],  // Geheimfach links, Bücherwand hinten
+  tints:[{0x6a4128:0x2a2634,0x8c5a32:0x3a3446,0x6a3a8a:0x24427a},{0x6a4128:0xb8b0a4,0x8c5a32:0xd8d0c4,0x6a3a8a:0x2f7a52}],
+  tintSkip:['kerze0','kerze1','kerze2','kerze3','kerze4'],
   glows(add_,a){ add_(0,3.0,-0.6,0xffc050,0.7+Math.min(1,a.spin)*0.6); },
   update(dt,a){
     a.spin=Math.max(0,a.spin-dt*0.4);

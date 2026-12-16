@@ -370,6 +370,8 @@ ownerOf=function(obj){
   for(let o=obj;o;o=o.parent){ if(o.userData.item||o.userData.actor) break; if(o.userData.act) return {act:o.userData.act,g:o}; }
   return _ownerOf(obj);
 };
+/* Mitte eines festen Möbels (die Anordnung wechselt je nach Raum) */
+const furnMid=id=>{ const f=furns.find(q=>q.id===id), r=f.rect; return {x:(r.x0+r.x1)/2,z:(r.z0+r.z1)/2}; };
 function lightCandle(i){ const c=room.candles[i]; c.lit=!c.lit; c.fl.visible=c.lit; applyNight(); }
 function forge(){
   const a=furns.find(f=>f.id==='amboss'), cx=(a.rect.x0+a.rect.x1)/2, cz=(a.rect.z0+a.rect.z1)/2;
@@ -387,7 +389,7 @@ function forge(){
 function runAct(o){
   const k=o.act;
   if(k==='vorhang'){ room.target=room.target?0:1; sfx.cloth(); }
-  else if(k==='feuer'){ room.boost=6; sfx.fire(); popupAt(new T.Vector3(-4.6,3.2,-5),'🔥','info'); }
+  else if(k==='feuer'){ const c=furnMid('kamin'); room.boost=6; sfx.fire(); popupAt(new T.Vector3(c.x,3.2,c.z+0.6),'🔥','info'); }
   else if(k==='laeufer'){ if(!room.target){ room.target=1; sfx.cloth(); } else { room.target=0; sfx.cloth(); } }
   else if(k==='amboss') forge();
   else if(k==='kerze'){ lightCandle(o.g.userData.i); if(room.candles[o.g.userData.i].lit) sfx.fire(); else sfx.pop(); }
@@ -396,11 +398,11 @@ function runAct(o){
 function unlockSecret(silent){
   room.secret=true; const c=room.secretCont; c.locked=false; c.target=1;
   if(silent) return;
-  sfx.stone(); sfx.magic(); award('secret'); popupAt(new T.Vector3(-1,5.2,-5.4),'Ein Geheimfach öffnet sich!','info');
+  sfx.stone(); sfx.magic(); award('secret'); { const c=furnMid('geheim'); popupAt(new T.Vector3(c.x,5.2,c.z),'Ein Geheimfach öffnet sich!','info'); }
   const shelves=surfs.filter(s=>s.furn.id==='geheim');
   [['krone:0',0,-0.7],['muenzen:0',0,0.6],['juwel:0',1,-0.7],['pokal:0',1,0.6],['zauberbuch:1',2,0]].forEach(([key,n,dx])=>{
     const s=shelves[n], it=createItem(key); total++;
-    attach(it,{kind:'surf',surf:s},(s.x0+s.x1)/2+dx,(s.z0+s.z1)/2,s.y); it.state='placed'; it.yaw=0; it.group.position.set(it.x,it.y,it.z); it.val=itemValue(it);
+    const wide=s.x1-s.x0>=s.z1-s.z0; attach(it,{kind:'surf',surf:s},(s.x0+s.x1)/2+(wide?dx:0),(s.z0+s.z1)/2+(wide?0:dx),s.y); it.state='placed'; it.yaw=0; it.group.position.set(it.x,it.y,it.z); it.val=itemValue(it);
   });
 }
 const _setOpen=setOpen;
@@ -439,7 +441,7 @@ updateHover=function(dt){
 function updateRoom(dt){
   for(const f of flames){ const k=1+0.14*Math.sin(time*13+f.p)+0.08*Math.sin(time*23+f.p*2); f.g.scale.set(1,k,1); }
   if(levelIdx===CH2){ room.u+=(room.target-room.u)*(1-Math.exp(-dt*6)); for(const c of room.curtains) c.scale.z=0.75+room.u*3.8; }
-  else if(levelIdx===CH2+1){ room.boost=Math.max(0,room.boost-dt); const s=1+Math.min(1,room.boost)*0.7; for(const g of room.fire) g.scale.set(s,g.scale.y*s,s); if(room.boost>0&&Math.random()<dt*6) puff(-4.6+rnd(-0.3,0.3),2.2,-5.45,0.4); }
+  else if(levelIdx===CH2+1){ room.boost=Math.max(0,room.boost-dt); const s=1+Math.min(1,room.boost)*0.7; for(const g of room.fire) g.scale.set(s,g.scale.y*s,s); if(room.boost>0&&Math.random()<dt*6){ const c=furnMid('kamin'); puff(c.x+rnd(-0.3,0.3),2.2,c.z+0.15,0.4); } }
   else if(levelIdx===CH2+2){ room.u+=clamp(room.target-room.u,-dt*0.7,dt*0.7); const len=7.2*room.u; room.strip.visible=len>0.05; room.strip.scale.z=Math.max(0.01,len); room.roll.position.z=len; room.roll.scale.set(1,1-0.6*room.u,1-0.6*room.u); }
   else if(levelIdx===CH2+3){ if(room.glow.visible) room.glow.material.emissiveIntensity=0.7+0.3*Math.sin(time*8); }
   else if(levelIdx===CH2+4){

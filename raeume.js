@@ -172,11 +172,11 @@ rooms.forEach((s,n)=>{ const out=[]; for(const p of s.split(',')){ const [t,c]=p
 unlockSecret=function(silent){
   room.secret=true; const c=room.secretCont; c.locked=false; c.target=1;
   if(silent) return;
-  sfx.stone(); sfx.magic(); award('secret'); popupAt(new T.Vector3(-1,5.2,-5.4),'Ein Geheimfach öffnet sich!','info');
+  sfx.stone(); sfx.magic(); award('secret'); { const f=furns.find(q=>q.id==='geheim'), r=f.rect; popupAt(new T.Vector3((r.x0+r.x1)/2,5.2,(r.z0+r.z1)/2),'Ein Geheimfach öffnet sich!','info'); }
   const shelves=surfs.filter(s=>s.furn.id==='geheim');
   [['amulett',0,-0.6],['runenstein',0,0.6],['drachenei',1,0]].forEach(([key,n,dx])=>{
     const s=shelves[n], it=createItem(key+':0'); total++;
-    attach(it,{kind:'surf',surf:s},(s.x0+s.x1)/2+dx,(s.z0+s.z1)/2,s.y); it.state='placed'; it.yaw=0; it.group.position.set(it.x,it.y,it.z); it.val=itemValue(it);
+    const wide=s.x1-s.x0>=s.z1-s.z0; attach(it,{kind:'surf',surf:s},(s.x0+s.x1)/2+(wide?dx:0),(s.z0+s.z1)/2+(wide?0:dx),s.y); it.state='placed'; it.yaw=0; it.group.position.set(it.x,it.y,it.z); it.val=itemValue(it);
   });
 };
 
