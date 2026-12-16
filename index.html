@@ -48,7 +48,7 @@
 </head>
 <body>
 <canvas id="c"></canvas>
-<div id="tl"><div id="tlhead"><b id="lvl"></b><span id="ver">v0.15 · 16.12.2026</span></div><p id="hint"></p></div>
+<div id="tl"><div id="tlhead"><b id="lvl"></b><span id="ver">v0.16 · 16.12.2026</span></div><p id="hint"></p></div>
 <div id="tr">
   <div id="head"><span id="score">0</span><span id="stat"></span></div>
   <div id="more">
@@ -68,7 +68,7 @@
     <button id="bAlbum" title="Sticker-Album">⭐</button>
     <button id="bUI" title="Anzeige ausblenden (H)">👁</button>
   </div>
-  <div id="help">Ziehen oder Klick-Klick<br>Schrank/Schublade anklicken<br>R halten: Item drehen<br>F: Buch<br>N: Nacht<br>C: Wandfarbe<br>O: Foto<br>Tier: klicken = streicheln, ziehen = tragen<br>Rechtsklick: Leckerli<br>Q/E halten: Raum drehen<br>Mausrad</div>
+  <div id="help">Ziehen oder Klick-Klick<br>Schrank/Schublade anklicken<br>R halten: Item drehen<br>R im Fach: in Stufen drehen<br>F: Buch<br>N: Nacht<br>C: Wandfarbe<br>O: Foto<br>Tier: klicken = streicheln, ziehen = tragen<br>Rechtsklick: Leckerli<br>Q/E halten: Raum drehen<br>Mausrad</div>
   </div>
 </div>
 <div id="album" class="panel" hidden></div>
@@ -1487,6 +1487,8 @@ function updateHover(dt){
   const fh=ray.intersectObjects(furns.filter(f=>f.g.visible).map(f=>f.g),true)[0];
   if(fh&&!it.def.wall){ const o=ownerOf(fh.object); if(o&&o.cont) setOpen(o.cont,true); }
   hover=findPlacement(it);
+  // beim Einsetzen in ein Fach auf die nächste Stufe einrasten
+  if(hover&&hover.surf&&hover.surf.slots){ const t=stepTurn(it.turn,0); if(Math.abs(t-it.turn)>1e-6){ it.yaw+=t-it.turn; it.turn=t; hover=findPlacement(it); } }
   // Bücher stellen sich im Regal von selbst hin
   if(it.type==='buch'&&!it.manualPose&&hover&&hover.surf){
     const want=hover.surf.tag==='regal';
@@ -2142,10 +2144,37 @@ const held=new Set(), ROT_ROOM=1.7, ROT_ITEM=2.6;
 });
 addEventListener('keyup',e=>held.delete(e.code));
 addEventListener('blur',()=>held.clear());
+/* In Fächern dreht R in festen 45°-Stufen, sonst stufenlos */
+const SNAP=Math.PI/4, stepTurn=(t,dir)=>(Math.round(t/SNAP)+dir)*SNAP;
+const overSlot=()=>!!(dragging&&hover&&hover.surf&&hover.surf.slots&&!overBox);
+function rotateSlot(dir){
+  if(dragging){
+    if(overSlot()){ const it=dragging.item, t=stepTurn(it.turn,dir); it.yaw+=t-it.turn; it.turn=t; sfx.pop(); }
+    return;
+  }
+  // schon eingeräumtes Teil unter dem Mauszeiger drehen
+  ray.setFromCamera(ndc,camera);
+  const o=pickAtPointer(), it=o&&o.item;
+  if(!it||it.state!=='placed'||it.above||!it.baseSurf||!it.baseSurf.slots) return;
+  const s=it.baseSurf, F=s.furn.facing, side=F.x!==0, old=it.turn;
+  it.turn=stepTurn(old,dir);
+  const e=turnedExt(it), u=side?it.z:it.x, lo=side?s.z0:s.x0, hi=side?s.z1:s.x1;
+  // ragt es nach hinten in die Rückwand, rückt es ein Stück nach vorn
+  const back=side?(F.x>0?s.x0:s.x1):(F.y>0?s.z0:s.z1);
+  const push=Math.max(0,e.hd-0.12-((side?it.x:it.z)-back)*(side?F.x:F.y));
+  const x=it.x+F.x*push, z=it.z+F.y*push;
+  const blockedHere=u-e.hw<lo-0.15||u+e.hw>hi+0.15||items.some(q=>{
+    if(q===it||!isOn(q)||!q.sup||q.sup.kind!=='surf'||q.sup.surf!==s) return false;
+    const qe=turnedExt(q), du=Math.abs(side?z-q.z:x-q.x), dv=Math.abs(side?x-q.x:z-q.z);
+    return du<e.hw+qe.hw-0.05&&dv<e.hd+qe.hd-0.05;
+  });
+  if(blockedHere){ it.turn=old; sfx.nope(); popupAt(new T.Vector3(it.x,it.y+it.h+0.4,it.z),'Kein Platz zum Drehen','info'); return; }
+  it.x=x; it.z=z; it.yaw=Math.atan2(F.x,F.y)+it.turn; sfx.pop(); saveGame();
+}
 function updateTurning(dt){
   const room=(held.has('KeyE')?1:0)-(held.has('KeyQ')?1:0);
   if(room){ azT+=room*ROT_ROOM*dt; az=azT; }
-  if(held.has('KeyR')&&dragging){
+  if(held.has('KeyR')&&dragging&&!overSlot()){
     const d=(held.has('ShiftLeft')||held.has('ShiftRight')?-1:1)*ROT_ITEM*dt;
     dragging.item.yaw+=d; dragging.item.turn+=d;
   }
@@ -2207,6 +2236,7 @@ addEventListener('keydown',e=>{
   audioInit();
   const k=e.key.toLowerCase();
   held.add(e.code);
+  if(e.code==='KeyR'&&!e.repeat) rotateSlot(e.shiftKey?-1:1);
   if(k==='escape') cancelDrag();
   else if(k==='m') setMuted(!muted);
   else if(k==='f'&&dragging&&dragging.item.type==='buch'){ setStand(dragging.item,!dragging.item.stand); dragging.item.manualPose=true; }
