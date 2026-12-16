@@ -43,13 +43,13 @@
 </head>
 <body>
 <canvas id="c"></canvas>
-<div id="tl" class="panel"><b id="lvl"></b><p id="hint"></p><div style="margin-top:6px;font-size:11px;font-weight:700;color:#d5c9f5;opacity:.75">Version 0.9 · 16.12.2026</div></div>
+<div id="tl" class="panel"><b id="lvl"></b><p id="hint"></p><div style="margin-top:6px;font-size:11px;font-weight:700;color:#d5c9f5;opacity:.75">Version 0.10 · 16.12.2026</div></div>
 <div id="tr" class="panel">
   <small>PUNKTE</small><div id="score">0</div><div id="stat"></div>
   <div class="btns" id="lvbtns"></div>
   <div class="btns">
-    <button id="bL" title="Raum drehen (Q)">⟲</button>
-    <button id="bR" title="Raum drehen (E)">⟳</button>
+    <button id="bL" title="Raum drehen (Q halten)">⟲</button>
+    <button id="bR" title="Raum drehen (E halten)">⟳</button>
     <button id="bPix" title="Pixel-Look (P)">Pixel</button>
     <button id="bMute" title="Ton an/aus (M)">🔊</button>
     <button id="bRestart">Neustart</button>
@@ -63,7 +63,7 @@
     <button id="bUI" title="Anzeige ausblenden (H)">👁</button>
   </div>
 </div>
-<div id="help" class="panel">Ziehen oder Klick-Klick · Schrank/Schublade anklicken · R: drehen · F: Buch · N: Nacht · C: Wandfarbe · O: Foto · Tier: klicken = streicheln, ziehen = tragen · Rechtsklick: Leckerli · Q/E · Mausrad</div>
+<div id="help" class="panel">Ziehen oder Klick-Klick · Schrank/Schublade anklicken · R halten: Item drehen · F: Buch · N: Nacht · C: Wandfarbe · O: Foto · Tier: klicken = streicheln, ziehen = tragen · Rechtsklick: Leckerli · Q/E halten: Raum drehen · Mausrad</div>
 <div id="boxlab">Kiste</div>
 <div id="album" class="panel" hidden></div>
 
@@ -1943,8 +1943,22 @@ function loadLevel(n){
 }
 LEVELS.forEach((lv,i)=>{ const b=document.createElement('button'); b.textContent=String(i+1); b.title=lv.title; b.onclick=()=>loadLevel(i); $('lvbtns').appendChild(b); });
 $('bRestart').onclick=()=>{ loaded=false; delete S.levels[levelIdx]; loadLevel(levelIdx); };
-$('bL').onclick=()=>{ azT-=Math.PI/2; };
-$('bR').onclick=()=>{ azT+=Math.PI/2; };
+const held=new Set(), ROT_ROOM=1.7, ROT_ITEM=2.6;
+[['bL','KeyQ'],['bR','KeyE']].forEach(([id,code])=>{
+  const b=$(id);
+  b.addEventListener('pointerdown',()=>held.add(code));
+  ['pointerup','pointerleave','pointercancel'].forEach(ev=>b.addEventListener(ev,()=>held.delete(code)));
+});
+addEventListener('keyup',e=>held.delete(e.code));
+addEventListener('blur',()=>held.clear());
+function updateTurning(dt){
+  const room=(held.has('KeyE')?1:0)-(held.has('KeyQ')?1:0);
+  if(room){ azT+=room*ROT_ROOM*dt; az=azT; }
+  if(held.has('KeyR')&&dragging){
+    const d=(held.has('ShiftLeft')||held.has('ShiftRight')?-1:1)*ROT_ITEM*dt;
+    dragging.item.yaw+=d; dragging.item.turn+=d;
+  }
+}
 $('bPix').onclick=()=>{ pixel=!pixel; resize(); };
 $('bMute').onclick=()=>{ audioInit(); setMuted(!muted); };
 
@@ -2001,10 +2015,9 @@ canvas.addEventListener('wheel',e=>{ e.preventDefault(); zoomT=clamp(zoomT*(e.de
 addEventListener('keydown',e=>{
   audioInit();
   const k=e.key.toLowerCase();
+  held.add(e.code);
   if(k==='escape') cancelDrag();
   else if(k==='m') setMuted(!muted);
-  else if(k==='q') azT-=Math.PI/2; else if(k==='e') azT+=Math.PI/2;
-  else if(k==='r'&&dragging){ const i=dragging.item; i.yaw+=Math.PI/4; i.turn+=Math.PI/4; }
   else if(k==='f'&&dragging&&dragging.item.type==='buch'){ setStand(dragging.item,!dragging.item.stand); dragging.item.manualPose=true; }
   else if(k==='p'){ pixel=!pixel; resize(); }
   else if(k>='1'&&k<='5'&&k.length===1) loadLevel(+k-1);
@@ -2018,10 +2031,10 @@ let last=performance.now();
 const wallVec=new T.Vector2();
 function frame(now){
   const dt=Math.min(0.05,(now-last)/1000); last=now; time+=dt;
-  az+=(azT-az)*(1-Math.exp(-dt*7)); zoom+=(zoomT-zoom)*(1-Math.exp(-dt*10));
+  updateTurning(dt); az+=(azT-az)*(1-Math.exp(-dt*7)); zoom+=(zoomT-zoom)*(1-Math.exp(-dt*10));
   if(Math.abs(azT-az)<0.004) az=azT; if(Math.abs(zoomT-zoom)<0.004) zoom=zoomT; setCam();
-  wallVec.set(Math.cos(az),Math.sin(az)); for(const w of walls) w.g.visible=w.n.dot(wallVec)>0.25;
-  for(const f of furns) if(f.hang) f.g.visible=f.facing.dot(wallVec)>0.25;
+  wallVec.set(Math.cos(az),Math.sin(az)); for(const w of walls) w.g.visible=w.n.dot(wallVec)>0.05;
+  for(const f of furns) if(f.hang) f.g.visible=f.facing.dot(wallVec)>0.05;
   for(const it of items) it.group.visible=!(it.rootF&&!it.rootF.g.visible)&&!(it.baseSurf&&it.baseSurf.kind==='wall'&&!it.baseSurf.wall.g.visible);
   updateConts(dt);
   updateHover(dt);
