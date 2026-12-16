@@ -34,7 +34,7 @@
 </head>
 <body>
 <canvas id="c"></canvas>
-<div id="tl" class="panel"><b id="lvl"></b><p id="hint"></p><div style="margin-top:6px;font-size:11px;font-weight:700;color:#d5c9f5;opacity:.75">Version 0.5 · 16.12.2026</div></div>
+<div id="tl" class="panel"><b id="lvl"></b><p id="hint"></p><div style="margin-top:6px;font-size:11px;font-weight:700;color:#d5c9f5;opacity:.75">Version 0.6 · 16.12.2026</div></div>
 <div id="tr" class="panel">
   <small>PUNKTE</small><div id="score">0</div><div id="stat"></div>
   <div class="btns" id="lvbtns"></div>
@@ -621,6 +621,81 @@ function buildBooksUpright(g){
   });
 }
 
+/* ---------- Varianten: andere Farben und teils andere Formen ---------- */
+ITEMDEF.pfanne={name:'Pfanne',r:0.48,h:0.2,build(g){
+  cy(g,0.33,0.27,0.13,0x3a3550,-0.08,0.065,0,{},22); cy(g,0.27,0.27,0.02,0x6a6680,-0.08,0.135,0,{out:0},22);
+  bx(g,0.42,0.06,0.1,0x8c6238,0.42,0.1,0,{out:0.03}); }};
+
+const pairs=(from,list)=>list.map(cols=>{ const m={}; from.forEach((c,i)=>m[c]=cols[i]); return {map:m}; });
+const shoe=(g,fn)=>[-1,1].forEach(k=>{ const p=new T.Group(); p.position.x=k*0.25; p.rotation.y=k*0.1; g.add(p); fn(p); });
+const boots={h:0.62,build(g){ shoe(g,p=>{ bx(p,0.3,0.1,0.66,0x4a3560,0,0.05,0,{out:0.03}); bx(p,0.26,0.18,0.46,0x9c5a2e,0,0.19,0.06,{out:0.03});
+  bx(p,0.27,0.34,0.28,0x9c5a2e,0,0.4,-0.12,{out:0.03}); bx(p,0.3,0.07,0.31,0xf4e1bd,0,0.58,-0.12,{out:0.02}); }); }};
+const slippers={h:0.4,build(g){ shoe(g,p=>{ sp(p,0.2,0xffb3d0,0,0.11,0,{s:[0.9,0.55,1.6]}); sp(p,0.13,0xffffff,0,0.19,0.18,{out:0.03});
+  [-0.06,0.06].forEach(x=>sp(p,0.05,0xffffff,x,0.33,0.16,{s:[0.7,2,0.6],out:0.02})); [-0.05,0.05].forEach(x=>sp(p,0.018,0x2a1f3d,x,0.22,0.3,{out:0})); }); }};
+const bunny={h:1.15,build(g){ const c=0xe9e2f2,p=0xffb3c1;
+  sp(g,0.26,c,0,0.27,0,{s:[1,1.05,0.9]}); sp(g,0.21,c,0,0.66,0);
+  [-0.09,0.09].forEach(x=>{ sp(g,0.08,c,x,0.98,0,{s:[0.8,2.2,0.6]}); sp(g,0.04,p,x,0.98,0.05,{s:[0.8,2.8,0.5],out:0}); sp(g,0.025,0x2a1f3d,x,0.7,0.19,{out:0}); });
+  sp(g,0.035,p,0,0.63,0.21,{out:0}); [-0.25,0.25].forEach(x=>sp(g,0.09,c,x,0.36,0.08)); [-0.16,0.16].forEach(x=>sp(g,0.11,c,x,0.09,0.13,{s:[1,0.8,1.3]})); }};
+const bottleVase={build(g){ cy(g,0.24,0.27,0.6,0xf2a65a,0,0.3,0); cy(g,0.1,0.24,0.16,0xf2a65a,0,0.68,0); cy(g,0.09,0.09,0.16,0xf2a65a,0,0.83,0);
+  [[-0.14,1.14,0xe0425a],[0.13,1.08,0xffd86b]].forEach(([x,y,c])=>{ stick(g,[0,0.85,0],[x,y,0],0.016,0x4aa35a); sp(g,0.08,c,x,y,0,{s:[0.9,1.25,0.9],out:0.02}); }); }};
+const domeLamp={h:1.1,build(g){ cy(g,0.26,0.28,0.08,0x4fb3a9,0,0.04,0); stick(g,[0,0.08,0],[-0.16,0.62,0],0.03,0x4fb3a9); stick(g,[-0.16,0.62,0],[0.1,0.95,0],0.03,0x4fb3a9);
+  cy(g,0.1,0.3,0.28,0x4fb3a9,0.14,0.9,0); sp(g,0.1,0xfff3b0,0.14,0.76,0,{out:0,m:{emissive:0xffd86b,emissiveIntensity:0.9}}); }};
+const flowerPot={build(g){ cy(g,0.3,0.23,0.4,0x4da6ff,0,0.2,0); cy(g,0.27,0.27,0.04,0x5a3b2a,0,0.41,0,{out:0});
+  [[-0.14,0.86,0.05,0xff8fb1],[0.13,0.95,0.02,0xffd86b],[0.02,0.76,0.15,0xffffff],[0,1.02,-0.12,0xc08cff]].forEach(([x,y,z,c])=>{
+    stick(g,[0,0.42,0],[x,y,z],0.018,0x4aa35a); sp(g,0.11,c,x,y,z,{s:[1,0.6,1],out:0.03}); sp(g,0.04,0xffb43c,x,y+0.06,z,{out:0}); });
+  [-0.2,0.2].forEach(x=>sp(g,0.14,0x58b368,x,0.55,0,{s:[1,0.3,0.6],r:[0,0,x*2],out:0.02})); }};
+const stockPot={h:0.74,build(g){ cy(g,0.29,0.29,0.56,0xb8c2cc,0,0.28,0,{},20); cy(g,0.31,0.31,0.05,0x8d99a6,0,0.59,0,{},20); sp(g,0.07,0x2a2a35,0,0.66,0);
+  [-0.34,0.34].forEach(x=>bx(g,0.12,0.06,0.18,0x2a2a35,x,0.45,0,{out:0.02})); }};
+const saucePan={h:0.34,build(g){ cy(g,0.27,0.25,0.3,0x4da6ff,-0.1,0.15,0,{},20); cy(g,0.23,0.23,0.02,0x2a2a35,-0.1,0.3,0,{out:0},20); bx(g,0.4,0.06,0.09,0x2a2a35,0.34,0.24,0,{out:0.02}); }};
+const mug={h:0.46,build(g){ cy(g,0.19,0.19,0.44,0xffd86b,0,0.22,0); cy(g,0.16,0.16,0.02,0x6b3f2a,0,0.44,0,{out:0});
+  add(g,new T.TorusGeometry(0.11,0.035,8,12),0xffd86b,0.21,0.23,0,{out:0.03}); [0.1,0.34].forEach(y=>add(g,new T.TorusGeometry(0.19,0.016,6,18),0x2a1f3d,0,y,0,{r:[Math.PI/2,0,0],out:0})); }};
+const jarCereal={h:0.72,build(g){ cy(g,0.27,0.27,0.56,0xe8d3a8,0,0.28,0); cy(g,0.29,0.29,0.1,0xe06a5a,0,0.62,0); bx(g,0.28,0.2,0.04,0xffffff,0,0.3,0.27,{out:0.02});
+  [[-0.1,0.48],[0.08,0.5],[0.15,0.45]].forEach(([x,y])=>sp(g,0.045,0x9c5a2e,x,y,0.25,{out:0})); }};
+
+const BOOKC=[0xe0566f,0x4aa3a0,0xf0b84a];
+const VARIANTS={
+  buch:[{},...pairs(BOOKC,[[0x5a6fd6,0x8fce5a,0xe0425a],[0x8a63c9,0xff9ec7,0x4da6ff],[0x3f7a62,0xd9824f,0x3a4a7a],[0x2f2a45,0xc0554a,0xe8c795]])],
+  shirt:[{},...pairs([0x4da6ff,0xffd86b],[[0xff6b7d,0xffffff],[0x6fcf7e,0xff8a5c],[0x8a63c9,0xffd86b],[0xf2f2f7,0x4da6ff],[0x3a3550,0xff8fb1]])],
+  socken:[{},...pairs([0xff5d73,0xffffff],[[0x4da6ff,0xffffff],[0x6fcf7e,0xffd86b],[0x3a3550,0xff9ec7],[0xffb43c,0x8a63c9]])],
+  schuhe:[{},boots,slippers,...pairs([0xff7a59,0xe05a3a],[[0x4da6ff,0x2f6fc0],[0x6fcf7e,0x3f9a57],[0x3a3550,0x22202f]])],
+  teddy:[{},bunny,...pairs([0xc98f5b,0xe9c9a0,0xb99be0],[[0x8a5a3c,0xd9b48f,0xe0425a],[0xf2e6d0,0xffffff,0x4da6ff],[0x9aa6c4,0xdfe5f5,0xffb43c]])],
+  kissen:[{},...pairs([0xb9a2f0,0xffd86b],[[0xff9aa2,0xffffff],[0x7cc4b6,0xfff3d6],[0xffd86b,0xe06a5a],[0x5a6fd6,0xffd86b]])],
+  decke:[{},...pairs([0x8a63c9,0xa382dc],[[0xc0554a,0xd9785a],[0x3f7a72,0x5fa79a],[0xd99a3c,0xf0b84a],[0x4a5a9a,0x6b7fc4]])],
+  lampe:[{},domeLamp,...pairs([0x8a63c9,0xffe39a],[[0xc0554a,0xffc9a8],[0x3a3550,0xbfe6ff]])],
+  vase:[{},bottleVase,...pairs([0x5fc4c4,0x4aaaaa],[[0xe0708a,0xc0506a],[0x6b7fd6,0x4a5ab0]])],
+  pflanze:[{},flowerPot,...pairs([0xd9785a,0xe48a6a],[[0xf2f2f7,0xffffff],[0x7a5aa8,0x9a7ac8]])],
+  bild:[{},{paint:paintTeal,map:{0x6a4a8a:0xc99a45}},{paint:paintNight,map:{0x6a4a8a:0xf2f2f7}}],
+  ball:[{},...pairs([0xff5d73,0x4da6ff],[[0x6fcf7e,0xffb43c],[0x8a63c9,0xffd86b],[0x2a2a35,0xe0425a]])],
+  spiel:[{},...pairs([0x4aa35a],[[0xc0554a],[0x4a5a9a],[0x8a63c9]])],
+  kerze:[{},...pairs([0xffc06b],[[0xff9ec7],[0x9ad0ff],[0xb99be0]])],
+  wolle:[{},...pairs([0xff9ec7,0xe86fa3],[[0x8fd0ff,0x4da6ff],[0xa8e6a0,0x58b368],[0xffd86b,0xd99a3c]])],
+  radio:[{},...pairs([0xe0425a],[[0x4fb3a9],[0xe8c795],[0x5a6fd6]])],
+  tasse:[{},mug,...pairs([0xff8fb1,0xffd1e0],[[0x4da6ff,0xcfe6ff],[0x58b368,0xd4f2c8]])],
+  teller:[{},...pairs([0x4da6ff],[[0xe0425a],[0x58b368],[0xd99a3c]])],
+  topf:[{},stockPot,saucePan,...pairs([0xe0425a,0xc9324a],[[0x3f7a72,0x2f5f58],[0xffb43c,0xd9902a]])],
+  pfanne:[{},...pairs([0x3a3550],[[0xc0554a],[0x3f7a72]])],
+  muesli:[{},jarCereal,...pairs([0xffb43c,0xc0554a],[[0x5a6fd6,0xffd86b],[0x6fcf7e,0x3f7a62],[0xe0566f,0xffffff]])],
+  milch:[{},...pairs([0x4da6ff],[[0xff8fb1],[0x58b368],[0x8a5a3c]])],
+  marmelade:[{},...pairs([0xc0304a,0xe0425a],[[0xf29a2e,0xffb43c],[0x6a3a8a,0x9a5ac0],[0x7aa83a,0x9ac84a]])],
+  kaese:[{},...pairs([0xffd23f,0xe0a81f],[[0xfff0c0,0xe8d08a],[0xf59a3a,0xd07a22]])],
+  apfel:[{},...pairs([0xe0425a,0x8fce5a],[[0xffb43c,0xff8a3c],[0x8a3a7a,0xa85a9a]])],
+  brot:[{},...pairs([0xd98f4a,0xf4d09a],[[0x8a5a3c,0xc99a63],[0xf0c078,0xfff0d0]])],
+  kaktus:[{},...pairs([0xf2b8a2,0xff6b9a],[[0x4da6ff,0xffd86b],[0xf2f2f7,0xff5d73]])],
+  fernbedienung:[{},...pairs([0x3a3550],[[0xd8dbe2],[0x4a5a9a]])]
+};
+const variantOf=(type,v)=>(VARIANTS[type]||[{}])[v]||{};
+function buildItem(g,type,v,stand){
+  const x=variantOf(type,v);
+  if(stand) buildBooksUpright(g); else if(type==='bild'&&x.paint) buildPicture(g,x.paint); else (x.build||ITEMDEF[type].build)(g);
+  if(x.map) g.traverse(m=>{ if(m.isMesh&&m.material!==OUT_MAT&&m.material.color){ const n=x.map[m.material.color.getHex()]; if(n!==undefined) m.material.color.setHex(n); } });
+}
+function buildPicture(g,paint){
+  const f=new T.Group(); f.rotation.x=-0.18; g.add(f);
+  bx(f,0.8,1.0,0.07,0x6a4a8a,0,0.55,0,{out:0.03});
+  const p=new T.Mesh(new T.PlaneGeometry(0.6,0.8),new T.MeshBasicMaterial({map:ctex(48,60,paint,1,1)})); p.position.set(0,0.55,0.04); f.add(p);
+  bx(f,0.06,0.7,0.04,0x4a3560,0,0.38,-0.25,{r:[0.45,0,0],out:0.02});
+}
+
 /* =========================================================
    Spielzustand
    ========================================================= */
@@ -636,7 +711,7 @@ const LEVELS=[
    items:['buch','buch','buch','shirt','shirt','socken','socken','schuhe','teddy','kissen','decke','lampe','bild','pflanze','vase','ball','spiel','kerze']},
   {title:'2 · Küche',actor:'cat',bg:'#3f7a72,#25484a,#162c30',
    hint:'Richte die Küche ein, wie du magst. Die Katze will Aufmerksamkeit, sonst schubst sie Dinge runter.',
-   items:['milch','milch','kaese','marmelade','apfel','brot','muesli','muesli','teller','teller','tasse','tasse','topf','topf','radio','kaktus','vase','buch']},
+   items:['milch','milch','kaese','marmelade','apfel','brot','muesli','muesli','teller','teller','tasse','tasse','topf','topf','pfanne','pfanne','radio','kaktus','vase','buch']},
   {title:'3 · Wohnzimmer',actor:'vac',bg:'#7a4a4a,#432b36,#251820',
    hint:'Mach es gemütlich. Der Saugroboter schiebt Sachen am Boden herum: anklicken = an/aus, ziehen = umsetzen.',
    items:['buch','buch','buch','kissen','kissen','decke','fernbedienung','spiel','spiel','vase','kerze','kerze','pflanze','lampe','bild','wolle','radio','tasse']}
@@ -663,9 +738,10 @@ function nearestFree(x,z,rad){
 function later(sec,fn){ timers.push({t:sec,fn}); }
 
 /* ---------- Items: Erzeugen, Anheften ---------- */
-function createItem(type){
-  const d=ITEMDEF[type], g=new T.Group(); d.build(g);
-  const it={id:++itemId,type,def:d,group:g,r:d.r,h:d.h,flat:!!d.flat,fragile:!!d.fragile,stand:false,manualPose:false,state:'held',sup:null,baseSurf:null,rootF:null,above:null,
+function createItem(key){
+  const [type,vs]=key.split(':'), v=+vs||0, d=ITEMDEF[type], g=new T.Group(); buildItem(g,type,v);
+  const x=variantOf(type,v);
+  const it={id:++itemId,type,v,def:d,group:g,r:x.r||d.r,h:x.h||d.h,flat:!!d.flat,fragile:!!d.fragile,stand:false,manualPose:false,state:'held',sup:null,baseSurf:null,rootF:null,above:null,
             x:0,y:0,z:0,yaw:rnd(-0.4,0.4),val:0,anim:null,prev:null,fall:null,sqT:9,fromBox:false,turn:0};
   g.userData.item=it; g.rotation.y=it.yaw; scene.add(g); items.push(it); return it;
 }
@@ -673,8 +749,8 @@ function setStand(it,v){
   if(it.type!=='buch'||it.stand===v) return;
   it.stand=v; const g=it.group;
   for(let i=g.children.length-1;i>=0;i--) g.remove(g.children[i]);
-  if(v){ buildBooksUpright(g); it.r=0.36; it.h=0.98; it.flat=false; it.yaw=0; }
-  else { it.def.build(g); it.r=it.def.r; it.h=it.def.h; it.flat=true; }
+  if(v){ buildItem(g,it.type,it.v,true); it.r=0.36; it.h=0.98; it.flat=false; it.yaw=0; }
+  else { buildItem(g,it.type,it.v); it.r=it.def.r; it.h=it.def.h; it.flat=true; }
 }
 function attach(it,sup,x,z,y){
   it.sup=sup; it.x=x; it.z=z; it.y=y;
@@ -761,9 +837,9 @@ function setMuted(m){ muted=m; if(master) master.gain.value=m?0:0.4; $('bMute').
 // echte Ausmaße eines Items (aus den Meshes, nicht geschätzt)
 const dimCache={};
 function dimsOf(it){
-  const key=it.type+(it.stand?'S':'');
+  const key=it.type+it.v+(it.stand?'S':'');
   if(dimCache[key]) return dimCache[key];
-  const g=new T.Group(); if(it.stand) buildBooksUpright(g); else it.def.build(g);
+  const g=new T.Group(); buildItem(g,it.type,it.v,it.stand);
   g.updateMatrixWorld(true);
   const b=new T.Box3().setFromObject(g);
   return dimCache[key]={hx:Math.max(-b.min.x,b.max.x),hz:Math.max(-b.min.z,b.max.z),h:b.max.y};
@@ -929,7 +1005,7 @@ function pickFromBox(){
 }
 function returnToBox(it,msg){
   const i=items.indexOf(it); if(i>=0) items.splice(i,1);
-  scene.remove(it.group); queue.push(it.type);
+  scene.remove(it.group); queue.push(it.type+':'+it.v);
   if(msg) popupAt(new T.Vector3(BOXC.x,1.8,BOXC.z),msg,'info');
 }
 function returnToPrev(it){
@@ -1435,7 +1511,11 @@ function loadLevel(n){
   levelIdx=n; clearDynamic(); buildRoom(n);
   const lv=LEVELS[n], c=lv.bg.split(',');
   document.body.style.background='radial-gradient(ellipse at 50% 40%,'+c[0]+' 0%,'+c[1]+' 70%,'+c[2]+' 100%)';
-  queue=lv.items.slice(); total=queue.length;
+  const bags={};
+  queue=lv.items.map(t=>{
+    if(!bags[t]||!bags[t].length) bags[t]=(VARIANTS[t]||[{}]).map((_,i)=>i).sort(()=>Math.random()-0.5);
+    return t+':'+bags[t].pop();
+  }); total=queue.length;
   for(let i=queue.length-1;i>0;i--){ const j=Math.floor(Math.random()*(i+1)); [queue[i],queue[j]]=[queue[j],queue[i]]; }
   treatsLeft=5; treatClock=0; broken=0; shownScore=0;
   spawnActor(lv.actor); vacHum(lv.actor==='vac');
