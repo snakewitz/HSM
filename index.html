@@ -44,11 +44,12 @@
   @keyframes rise{0%{opacity:0;margin-top:0}12%{opacity:1}100%{opacity:0;margin-top:-70px}}
 </style>
 <script src="three.min.js"></script>
+<script src="fotos.js"></script>
 <script>if(typeof THREE==="undefined"){document.write('<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"><\/script>');}</script>
 </head>
 <body>
 <canvas id="c"></canvas>
-<div id="tl"><div id="tlhead"><b id="lvl"></b><span id="ver">v0.12 · 16.12.2026</span></div><p id="hint"></p></div>
+<div id="tl"><div id="tlhead"><b id="lvl"></b><span id="ver">v0.13 · 16.12.2026</span></div><p id="hint"></p></div>
 <div id="tr">
   <div id="head"><span id="score">0</span><span id="stat"></span></div>
   <div id="more">
@@ -251,7 +252,7 @@ function buildRug(rect,paint,edge){
 function buildBox(x,z){ BOXC={x,z}; }
 const CATS={
   kleidung:{label:'Kleidung',types:'shirt,socken,schuhe,kappe,rucksack,kissen,decke,handtuch'},
-  deko:{label:'Deko',types:'vase,pflanze,lampe,bild,wandbild,kerze,kaktus,uhr,wecker,aquarium,globus,sparschwein,kraeuter'},
+  deko:{label:'Deko',types:'foto,vase,pflanze,lampe,bild,wandbild,kerze,kaktus,uhr,wecker,aquarium,globus,sparschwein,kraeuter'},
   kueche:{label:'Küche',types:'tasse,teller,topf,pfanne,milch,kaese,apfel,brot,marmelade,muesli,schuessel,flasche,kanne,toaster,kuchen,eier'},
   spielzeug:{label:'Spielzeug',types:'teddy,ball,wolle,spiel,kloetze,auto,rakete,dino,trommel,stifte,roboter,zug'},
   bad:{label:'Bad',types:'klorolle,shampoo,zahnbecher,seife,ente,foehn,parfuem,buerste'},
@@ -853,7 +854,43 @@ const framed=(w,h,paint,color)=>({h,r:w/2,build(g){
 const FRAMES=[framed(1.4,1.0,paintNight,0x7a5aa8),framed(1.2,1.6,paintSun,0x7a5aa8),framed(1.7,1.1,paintTeal,0xc99a45),framed(1.3,1.3,paintMount,0xf2f2f7),
   framed(1.0,1.4,paintFlower,0x8c6238),framed(1.1,1.1,paintCat,0xe06a5a),framed(0.9,0.9,paintHeart,0xf2c14e),framed(2.2,1.3,paintShapes,0x3a3550)];
 ITEMDEF.wandbild=Object.assign({name:'Wandbild',wall:true},FRAMES[0]);
+/* Die Fotos liegen verschlüsselt in fotos.js. Der Schlüssel steht nur im geheimen Link (#...) */
+const fotoUrls=(async()=>{
+  if(typeof FOTOS_ENC==='undefined'||!window.crypto||!crypto.subtle) return null;
+  const bytes=b=>Uint8Array.from(atob(b),c=>c.charCodeAt(0));
+  for(const pass of [location.hash.slice(1),localStorage.getItem('hsm-foto')]){
+    if(!pass) continue;
+    try{
+      const raw=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(pass));
+      const key=await crypto.subtle.importKey('raw',raw,'AES-GCM',false,['decrypt']);
+      const urls=await Promise.all(FOTOS_ENC.map(async f=>new TextDecoder().decode(await crypto.subtle.decrypt({name:'AES-GCM',iv:bytes(f.iv)},key,bytes(f.data)))));
+      localStorage.setItem('hsm-foto',pass); return urls;
+    }catch(e){}
+  }
+  return null;
+})();
+addEventListener('hashchange',()=>location.reload());
+/* Fotos zum Aufhängen: crop = [x, y, Breite] im 1200x1600-Bild */
+const FOTO_CROP=[[150,30,960],[120,20,960]];
+const photoFrame=(i,color)=>{
+  const w=1.8,h=2.25, iw=w-0.18, ih=h-0.18;
+  return {h,r:w/2,build(g){
+    bx(g,w,h,0.08,color,0,h/2,0.04,{out:0.03});
+    const [x,y,cw]=FOTO_CROP[i], ch=cw*ih/iw;
+    const mt=new T.MeshBasicMaterial({color:0xffffff});
+    fotoUrls.then(urls=>{
+      if(!urls){ mt.map=ctex(64,80,paintHeart,1,1); mt.needsUpdate=true; return; }
+      new T.TextureLoader().load(urls[i],t=>{
+        t.minFilter=T.LinearFilter; t.repeat.set(cw/1200,ch/1600); t.offset.set(x/1200,1-(y+ch)/1600); mt.map=t; mt.needsUpdate=true;
+      });
+    });
+    const p=new T.Mesh(new T.PlaneGeometry(iw,ih),mt); p.position.set(0,h/2,0.085); g.add(p);
+  }};
+};
+const PHOTOS=[photoFrame(0,0xf2c14e),photoFrame(1,0xff8fb1)];
+ITEMDEF.foto=Object.assign({name:'Foto',wall:true},PHOTOS[0]);
 const VARIANTS={
+  foto:PHOTOS,
   wandbild:FRAMES,
   buch:[{},...pairs(BOOKC,[[0x5a6fd6,0x8fce5a,0xe0425a],[0x8a63c9,0xff9ec7,0x4da6ff],[0x3f7a62,0xd9824f,0x3a4a7a],[0x2f2a45,0xc0554a,0xe8c795]])],
   shirt:[{},...pairs([0x4da6ff,0xffd86b],[[0xff6b7d,0xffffff],[0x6fcf7e,0xff8a5c],[0x8a63c9,0xffd86b],[0xf2f2f7,0x4da6ff],[0x3a3550,0xff8fb1]])],
@@ -972,7 +1009,7 @@ const ray=new T.Raycaster(), ndc=new T.Vector2(0,0), ptr={x:0,y:0};
 const LEVELS=[
   {title:'1 · Schlafzimmer',actor:'dog',bg:'#4a3a78,#2a2145,#1c1630',
    hint:'Räum die Kiste aus, so wie es dir gefällt. Der Dackel will ab und zu gestreichelt werden.',
-   items:'buch,buch,buch,buch,shirt,shirt,shirt,shirt,socken,socken,socken,schuhe,schuhe,schuhe,teddy,teddy,kissen,kissen,decke,lampe,bild,bild,pflanze,vase,ball,spiel,kerze,wecker,rucksack,kappe,kappe,globus,sparschwein,kopfhoerer,ukulele,aquarium,uhr,parfuem,wandbild,wandbild,wandbild,wandbild,wandbild'.split(',')},
+   items:'buch,buch,buch,buch,shirt,shirt,shirt,shirt,socken,socken,socken,schuhe,schuhe,schuhe,teddy,teddy,kissen,kissen,decke,lampe,bild,bild,pflanze,vase,ball,spiel,kerze,wecker,rucksack,kappe,kappe,globus,sparschwein,kopfhoerer,ukulele,aquarium,uhr,parfuem,foto,foto,wandbild,wandbild,wandbild'.split(',')},
   {title:'2 · Küche',actor:'cat',bg:'#3f7a72,#25484a,#162c30',
    hint:'Richte die Küche ein, wie du magst. Die Katze will Aufmerksamkeit, sonst schubst sie Dinge runter.',
    items:'milch,milch,kaese,marmelade,marmelade,apfel,brot,muesli,muesli,teller,teller,tasse,tasse,tasse,topf,topf,pfanne,pfanne,radio,kaktus,vase,buch,schuessel,schuessel,flasche,flasche,flasche,kanne,toaster,kraeuter,kraeuter,kuchen,eier,aquarium,uhr,seife,wandbild,wandbild,wandbild,wandbild'.split(',')},
@@ -1847,9 +1884,11 @@ function restoreItems(d){
     it.state='placed'; it.yaw=e.a; it.turn=e.u; it.group.position.set(e.x,e.y,e.z); it.group.rotation.set(0,e.a,0); it.val=itemValue(it);
     made.push(it);
   }
-  const have=queue.filter(k=>k.startsWith('wandbild')).length+d.items.filter(e=>e.t==='wandbild').length;
-  const want=LEVELS[levelIdx].items.filter(t=>t==='wandbild').length;
-  for(let v=have;v<want;v++){ queue.push('wandbild:'+v); total++; }
+  for(const type of ['wandbild','foto']){
+    const have=queue.filter(k=>k.split(':')[0]===type).length+d.items.filter(e=>e.t===type).length;
+    const want=LEVELS[levelIdx].items.filter(t=>t===type).length;
+    for(let v=have;v<want;v++){ queue.push(type+':'+v); total++; }
+  }
 }
 
 /* ----- Sticker (ohne Bewertung, wo etwas liegt) ----- */
