@@ -48,7 +48,7 @@
 </head>
 <body>
 <canvas id="c"></canvas>
-<div id="tl"><div id="tlhead"><b id="lvl"></b><span id="ver">v0.21 · 16.12.2026</span></div><p id="hint"></p></div>
+<div id="tl"><div id="tlhead"><b id="lvl"></b><span id="ver">v0.22 · 16.12.2026</span></div><p id="hint"></p></div>
 <div id="tr">
   <div id="head"><span id="score">0</span><span id="stat"></span></div>
   <div id="more">
@@ -97,10 +97,10 @@ const scene=new T.Scene();
 const camera=new T.OrthographicCamera(-10,10,10,-10,0.1,300);
 camera.layers.enable(1);
 let pixel=true; const PIX=0.5;
-let az=Math.PI/4, azT=az, zoom=1, zoomT=1;
+let az=Math.PI/4, azT=az, zoom=1, zoomT=1, VIEW_H=21.5;
 const EL=T.MathUtils.degToRad(33), TARGET=new T.Vector3(0,1.5,0), DIST=70;
 function setCam(){
-  const vh=21.5/zoom, vw=vh*innerWidth/innerHeight;
+  const vh=VIEW_H/zoom, vw=vh*innerWidth/innerHeight;
   camera.left=-vw/2; camera.right=vw/2; camera.top=vh/2; camera.bottom=-vh/2;
   camera.updateProjectionMatrix();
   camera.position.set(TARGET.x+DIST*Math.cos(EL)*Math.cos(az), TARGET.y+DIST*Math.sin(EL), TARGET.z+DIST*Math.cos(EL)*Math.sin(az));
@@ -1162,7 +1162,8 @@ function rescore(it,popup){
     popupAt(new T.Vector3(it.x,it.y+it.h+0.5,it.z),txt,d>0?'plus':'minus');
   }
 }
-function totalScore(){ let s=-15*broken; for(const it of items) s+=it.val; return s; }
+function extraDone(){ return 0; } // gestellte Möbel (musterraeume.js)
+function totalScore(){ let s=-15*broken+10*extraDone(); for(const it of items) s+=it.val; return s; }
 
 function popupAt(p,text,cls){
   const v=p.clone().project(camera);
@@ -2231,7 +2232,7 @@ canvas.addEventListener('contextmenu',e=>{
   treatsLeft--; S.treats++; addTreat(x,z);
   for(const a of actors) if(['idle','wander','toBeg','beg','toBump','windup','toJump'].includes(a.state)){ a.state='idle'; a.t=0; }
 });
-canvas.addEventListener('wheel',e=>{ e.preventDefault(); zoomT=clamp(zoomT*(e.deltaY<0?1.1:1/1.1),0.75,2.2); },{passive:false});
+canvas.addEventListener('wheel',e=>{ e.preventDefault(); zoomT=clamp(zoomT*(e.deltaY<0?1.1:1/1.1),0.75,3); },{passive:false});
 addEventListener('keydown',e=>{
   audioInit();
   const k=e.key.toLowerCase();
@@ -2267,7 +2268,7 @@ function frame(now){
   if(treatsLeft<5){ treatClock+=dt; if(treatClock>20){ treatClock=0; treatsLeft++; } }
   // HUD
   const sc=totalScore(); shownScore+=(sc-shownScore)*Math.min(1,dt*8); $('score').textContent=Math.round(shownScore);
-  const done=items.filter(i=>isOn(i)&&i.baseSurf).length;
+  const done=items.filter(i=>isOn(i)&&i.baseSurf).length+extraDone();
   $('stat').textContent=done+'/'+total+(actors[0]&&actors[0].kind!=='vac'?' · 🦴 '+treatsLeft:'')+(done===total?' 🎉':'');
   renderer.render(scene,camera);
   requestAnimationFrame(frame);
@@ -2276,7 +2277,8 @@ function frame(now){
 requestAnimationFrame(frame);
 </script>
 <script src="mittelalter.js?v=19"></script>
-<script src="raeume.js?v=21"></script>
+<script src="raeume.js?v=22"></script>
+<script src="musterraeume.js?v=22"></script>
 <script>resize(); loadLevel(LEVELS[S.level]?S.level:0);</script>
 </body>
 </html>

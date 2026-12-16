@@ -297,7 +297,7 @@ function enter(c){
   let a=Math.atan2(F.y,F.x)+0.22; a+=Math.round((az-a)/TAU)*TAU;
   const vh=Math.max((hi-lo)*1.55+1.6,(wide+2.4)*innerHeight/innerWidth,6);
   focus={c,prev,to:new T.Vector3((s0.x0+s0.x1)/2,(lo+hi)/2,(s0.z0+s0.z1)/2)};
-  azT=a; zoomT=clamp(21.5/vh,1,3.4);
+  azT=a; zoomT=clamp(VIEW_H/vh,1,3.4);
   lamp.position.set(focus.to.x+F.x*1.5,focus.to.y+0.8,focus.to.z+F.y*1.5);
   doorsSee(c,true); bar.hidden=false; bar.dataset.key=''; fillBar();
 }
@@ -345,5 +345,5 @@ test.onclick=()=>{ audioInit(); loadLevel(inBurg()?0:CH2); test.blur(); };
 const _lv=loadLevel;
 loadLevel=function(n){ _lv(n); label(); };
 label();
-window.HSM_NAH={enter,leave,get focus(){ return focus; },SETS};
+window.HSM_NAH={HOME,enter,leave,get focus(){ return focus; },SETS};
 })();
