@@ -9,18 +9,25 @@
   canvas{position:fixed;inset:0;width:100vw;height:100vh;display:block;cursor:default}
   canvas.pix{image-rendering:pixelated}
   .panel{position:fixed;background:rgba(30,22,52,.8);border:2px solid #8f7ccf;border-radius:12px;padding:10px 14px;box-shadow:0 4px 0 #1b1432}
-  #tl{left:14px;top:14px;max-width:340px}
-  #tl b{font-size:18px}
-  #tl p{margin:4px 0 0;font-size:13px;opacity:.88;line-height:1.35}
-  #tr{right:14px;top:14px;text-align:right}
-  #score{font-size:36px;font-weight:800;color:#ffd86b;line-height:1}
-  #tr small{display:block;font-size:11px;color:#d5c9f5;font-weight:700;letter-spacing:.1em;margin-bottom:2px}
+  #tl{position:fixed;left:14px;top:12px;max-width:300px;text-shadow:0 1px 3px #1b1432;opacity:.8}
+  #tl:hover{opacity:1}
+  #tlhead{display:flex;align-items:baseline;gap:8px}
+  #tl b{font-size:14px}
+  #ver{font-size:10px;font-weight:700;opacity:.6}
+  #tl p{display:none;margin:4px 0 0;font-size:12px;line-height:1.35}
+  #tl:hover p{display:block}
+  #tr{position:fixed;right:10px;top:8px;text-align:right;padding:4px 8px;border:2px solid transparent;border-radius:12px}
+  #tr:hover{background:rgba(30,22,52,.92);border-color:#8f7ccf;z-index:4}
+  #head{display:flex;align-items:baseline;justify-content:flex-end;gap:10px;text-shadow:0 1px 3px #1b1432;cursor:default}
+  #score{font-size:22px;font-weight:800;color:#ffd86b;line-height:1.2}
+  #stat{font-size:12px;font-weight:800;color:#e4dbff}
+  #more{display:none;width:280px;max-height:calc(100vh - 70px);overflow:auto;padding-bottom:4px}
+  #tr:hover #more{display:block}
   .btns{display:flex;gap:6px;margin-top:8px;justify-content:flex-end;flex-wrap:wrap}
   button{font:inherit;font-size:13px;font-weight:800;color:#2a1f3d;background:#f1e8ff;border:0;border-radius:8px;padding:6px 10px;cursor:pointer;box-shadow:0 3px 0 #9d8bd6}
   button:active{transform:translateY(2px);box-shadow:0 1px 0 #9d8bd6}
   button.on{background:#ffd86b;box-shadow:0 3px 0 #c79a2a}
-  #help{left:50%;transform:translateX(-50%);bottom:14px;font-size:13px;text-align:center;white-space:nowrap;max-width:94vw;overflow:hidden;text-overflow:ellipsis}
-  #stat{font-size:13px;font-weight:800;color:#d5c9f5;margin-top:4px}
+  #help{margin-top:10px;padding-top:8px;border-top:1px solid #8f7ccf;font-size:12px;line-height:1.55;color:#d5c9f5;text-align:left}
   .mood{position:fixed;transform:translate(-50%,-100%);display:flex;align-items:center;gap:4px;pointer-events:none;font-size:15px}
   .mood i{display:block;width:44px;height:7px;background:#1b1432;border-radius:4px;overflow:hidden;border:1px solid #8f7ccf}
   .mood b{display:block;height:100%}
@@ -29,11 +36,9 @@
   #album b{font-size:18px}
   #album div{opacity:.55} #album div.got{opacity:1;color:#ffd86b;font-weight:800}
   .toast{left:50%;top:18px;transform:translateX(-50%);font-weight:800;color:#ffd86b;white-space:nowrap;z-index:6}
-  body.noui .panel,body.noui .mood,body.noui #boxlab{display:none}
-  body.noui #tr{display:block;background:none;border:0;box-shadow:none}
-  body.noui #tr>*{display:none}
-  body.noui #tr>.btns:last-child{display:flex}
-  body.noui #tr>.btns:last-child button:not(#bUI){display:none}
+  body.noui #tl,body.noui .mood,body.noui #boxlab,body.noui .toast{display:none}
+  body.noui #tr{opacity:0}
+  body.noui #tr:hover{opacity:1}
   .pop{position:fixed;transform:translate(-50%,-50%);font-weight:800;font-size:22px;text-shadow:0 2px 0 #1b1432,0 0 6px #1b1432;pointer-events:none;animation:rise 1.3s ease-out forwards;white-space:nowrap}
   .pop.plus{color:#8dffb0}.pop.minus{color:#ff8d9b}.pop.info{color:#fff;font-size:17px}
   @keyframes rise{0%{opacity:0;margin-top:0}12%{opacity:1}100%{opacity:0;margin-top:-70px}}
@@ -43,9 +48,10 @@
 </head>
 <body>
 <canvas id="c"></canvas>
-<div id="tl" class="panel"><b id="lvl"></b><p id="hint"></p><div style="margin-top:6px;font-size:11px;font-weight:700;color:#d5c9f5;opacity:.75">Version 0.10 · 16.12.2026</div></div>
-<div id="tr" class="panel">
-  <small>PUNKTE</small><div id="score">0</div><div id="stat"></div>
+<div id="tl"><div id="tlhead"><b id="lvl"></b><span id="ver">v0.11 · 16.12.2026</span></div><p id="hint"></p></div>
+<div id="tr">
+  <div id="head"><span id="score">0</span><span id="stat"></span></div>
+  <div id="more">
   <div class="btns" id="lvbtns"></div>
   <div class="btns">
     <button id="bL" title="Raum drehen (Q halten)">⟲</button>
@@ -62,8 +68,9 @@
     <button id="bAlbum" title="Sticker-Album">⭐</button>
     <button id="bUI" title="Anzeige ausblenden (H)">👁</button>
   </div>
+  <div id="help">Ziehen oder Klick-Klick<br>Schrank/Schublade anklicken<br>R halten: Item drehen<br>F: Buch<br>N: Nacht<br>C: Wandfarbe<br>O: Foto<br>Tier: klicken = streicheln, ziehen = tragen<br>Rechtsklick: Leckerli<br>Q/E halten: Raum drehen<br>Mausrad</div>
+  </div>
 </div>
-<div id="help" class="panel">Ziehen oder Klick-Klick · Schrank/Schublade anklicken · R halten: Item drehen · F: Buch · N: Nacht · C: Wandfarbe · O: Foto · Tier: klicken = streicheln, ziehen = tragen · Rechtsklick: Leckerli · Q/E halten: Raum drehen · Mausrad</div>
 <div id="boxlab">Kiste</div>
 <div id="album" class="panel" hidden></div>
 
@@ -1937,7 +1944,7 @@ function loadLevel(n){
   if(S.levels[n]) restoreItems(S.levels[n]);
   applyStyle(); applyNight();
   spawnActor(lv.actor); vacHum(lv.actor==='vac');
-  $('lvl').textContent='Level '+lv.title; $('hint').textContent=lv.hint;
+  $('lvl').textContent=lv.title.replace(' · ','. '); $('hint').textContent=lv.hint;
   document.querySelectorAll('#lvbtns button').forEach((b,i)=>b.classList.toggle('on',i===n));
   loaded=true; saveGame();
 }
@@ -2047,7 +2054,7 @@ function frame(now){
   // HUD
   const sc=totalScore(); shownScore+=(sc-shownScore)*Math.min(1,dt*8); $('score').textContent=Math.round(shownScore);
   const done=items.filter(i=>isOn(i)&&i.baseSurf).length;
-  $('stat').textContent='Eingeräumt '+done+'/'+total+(actors[0]&&actors[0].kind!=='vac'?' · 🦴 '+treatsLeft:'')+(done===total?' 🎉':'');
+  $('stat').textContent=done+'/'+total+(actors[0]&&actors[0].kind!=='vac'?' · 🦴 '+treatsLeft:'')+(done===total?' 🎉':'');
   const bp=new T.Vector3(BOXC.x,1.6,BOXC.z).project(camera), bl=$('boxlab');
   bl.style.left=((bp.x*0.5+0.5)*innerWidth)+'px'; bl.style.top=((-bp.y*0.5+0.5)*innerHeight)+'px';
   bl.textContent=queue.length?('Kiste · '+queue.length+' übrig'):'Kiste leer ✔';
