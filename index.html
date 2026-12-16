@@ -31,12 +31,11 @@
   .mood{position:fixed;transform:translate(-50%,-100%);display:flex;align-items:center;gap:4px;pointer-events:none;font-size:15px}
   .mood i{display:block;width:44px;height:7px;background:#1b1432;border-radius:4px;overflow:hidden;border:1px solid #8f7ccf}
   .mood b{display:block;height:100%}
-  .boxlab{position:fixed;transform:translate(-50%,-100%);background:#fff3d6;color:#5c3a17;font-weight:800;font-size:13px;padding:3px 9px;border-radius:9px;border:2px solid #b07a3a;pointer-events:none;white-space:nowrap}
   #album{left:50%;top:50%;transform:translate(-50%,-50%);font-size:14px;line-height:1.9;z-index:5;max-height:80vh;overflow:auto;background:#1e1634}
   #album b{font-size:18px}
   #album div{opacity:.55} #album div.got{opacity:1;color:#ffd86b;font-weight:800}
   .toast{left:50%;top:18px;transform:translateX(-50%);font-weight:800;color:#ffd86b;white-space:nowrap;z-index:6}
-  body.noui #tl,body.noui .mood,body.noui .boxlab,body.noui .toast{display:none}
+  body.noui #tl,body.noui .mood,body.noui .toast{display:none}
   body.noui #tr{opacity:0}
   body.noui #tr:hover{opacity:1}
   .pop{position:fixed;transform:translate(-50%,-50%);font-weight:800;font-size:22px;text-shadow:0 2px 0 #1b1432,0 0 6px #1b1432;pointer-events:none;animation:rise 1.3s ease-out forwards;white-space:nowrap}
@@ -49,7 +48,7 @@
 </head>
 <body>
 <canvas id="c"></canvas>
-<div id="tl"><div id="tlhead"><b id="lvl"></b><span id="ver">v0.13 · 16.12.2026</span></div><p id="hint"></p></div>
+<div id="tl"><div id="tlhead"><b id="lvl"></b><span id="ver">v0.14 · 16.12.2026</span></div><p id="hint"></p></div>
 <div id="tr">
   <div id="head"><span id="score">0</span><span id="stat"></span></div>
   <div id="more">
@@ -256,53 +255,132 @@ const CATS={
   kueche:{label:'Küche',types:'tasse,teller,topf,pfanne,milch,kaese,apfel,brot,marmelade,muesli,schuessel,flasche,kanne,toaster,kuchen,eier'},
   spielzeug:{label:'Spielzeug',types:'teddy,ball,wolle,spiel,kloetze,auto,rakete,dino,trommel,stifte,roboter,zug'},
   bad:{label:'Bad',types:'klorolle,shampoo,zahnbecher,seife,ente,foehn,parfuem,buerste'},
-  kram:{label:'Krimskrams',types:''}
+  kram:{label:'Krams',types:''}
 };
 const boxes=[];
+let tossed=[];
+const isEmpty=b=>!queue.some(k=>boxOf(k)===b.cat);
 const typeCat=t=>Object.keys(CATS).find(c=>CATS[c].types.split(',').includes(t))||'kram';
 // Kategorie eines Kisten-Eintrags "typ:variante[:karton]"
 function boxOf(key){
   const p=key.split(':'), c=p[2]||typeCat(p[0]);
-  return boxes.some(b=>b.cat===c)?c:'kram';
+  return boxes.some(b=>b.cat===c)?c:boxes.some(b=>b.cat==='kram')||!boxes.length?'kram':boxes[0].cat;
 }
+const MIN_BOX=7;
 function makeBoxes(list){
   boxes.length=0;
   const n={}; for(const t of list){ const c=typeCat(t); n[c]=(n[c]||0)+1; }
-  // sehr kleine Gruppen landen im Krimskrams
-  const cats=Object.keys(CATS).filter(c=>c!=='kram'&&n[c]>=3);
-  if(Object.keys(n).some(c=>!cats.includes(c))) cats.push('kram');
-  cats.forEach(cat=>{
-    const spot=boxSpot(); addBox(spot.x,spot.z,cat);
-  });
+  // niemand packt einen Karton für drei Teile: kleine Gruppen kommen zusammen in den Krams
+  for(;;){
+    const cats=Object.keys(n).sort((a,b)=>n[a]-n[b]);
+    if(cats.length<2||n[cats[0]]>=MIN_BOX) break;
+    const a=cats[0], b=a!=='kram'&&n.kram!==undefined?'kram':cats[1];
+    const sum=n[a]+n[b]; delete n[a]; delete n[b]; n.kram=(n.kram||0)+sum;
+  }
+  Object.keys(CATS).filter(c=>n[c]).forEach(cat=>{ const spot=boxSpot(); addBox(spot.x,spot.z,cat); });
 }
 function boxSpot(){
   let best=null;
   for(let x=ROOM.x0+1.2;x<=ROOM.x1-1.2;x+=0.4) for(let z=ROOM.z0+1.1;z<=ROOM.z1-1.1;z+=0.4){
     const d=Math.hypot(x-BOXC.x,z-BOXC.z); if(best&&d>=best.d) continue;
-    if(boxes.some(b=>Math.hypot(x-b.x,z-b.z)<2.7)) continue;
-    if(blocked.some(r=>x+0.95>r.x0&&x-0.95<r.x1&&z+0.8>r.z0&&z-0.8<r.z1)) continue;
+    if(boxes.some(b=>Math.hypot(x-b.x,z-b.z)<3.0)) continue;
+    if(blocked.some(r=>x+1.15>r.x0&&x-1.15<r.x1&&z+0.95>r.z0&&z-0.95<r.z1)) continue;
     best={x,z,d};
   }
   return best||randFreePoint(0.9);
 }
+const BOX_S=1.2;
+function labelMat(text){
+  const t=ctex(256,128,(k,w,h)=>{
+    k.fillStyle='#f7e6c4'; k.fillRect(0,0,w,h); k.strokeStyle='#7a4a1a'; k.lineWidth=8; k.strokeRect(4,4,w-8,h-8);
+    k.fillStyle='#4a2a0c'; k.textAlign='center'; k.textBaseline='middle';
+    let size=88; do{ k.font='900 '+size+'px sans-serif'; size-=2; }while(k.measureText(text).width>w-22);
+    k.fillText(text,w/2,h/2+4);
+  },1,1);
+  t.magFilter=T.LinearFilter; t.minFilter=T.LinearFilter;
+  return new T.MeshBasicMaterial({map:t});
+}
 function addBox(x,z,cat){
-  const g=new T.Group(); g.position.set(x,0,z); world.add(g);
-  blocked.push({x0:x-0.85,x1:x+0.85,z0:z-0.65,z1:z+0.65});
-  const c=0xc9965a, d=0xb08046;
+  const g=new T.Group(); g.position.set(x,0,z); g.scale.setScalar(BOX_S); world.add(g);
+  const rect={x0:x-1.0,x1:x+1.0,z0:z-0.75,z1:z+0.75}; blocked.push(rect);
+  const c=0xc9965a, d=0xb08046, f=0xdba76a, tc=0xf3e3a8, lm=labelMat(CATS[cat].label);
+  const label=(parent,w,h,px,py,pz,rx,ry)=>{ const l=new T.Mesh(new T.PlaneGeometry(w,h),lm); l.position.set(px,py,pz); l.rotation.set(rx,ry,0); parent.add(l); };
   bx(g,1.5,0.1,1.1,d,0,0.05,0);
   bx(g,1.5,0.9,0.08,c,0,0.45,0.51); bx(g,1.5,0.9,0.08,c,0,0.45,-0.51);
   bx(g,0.08,0.9,1.1,c,0.71,0.45,0); bx(g,0.08,0.9,1.1,c,-0.71,0.45,0);
-  bx(g,1.5,0.05,0.5,0xdba76a,0,1.02,0.72,{r:[0.9,0,0],out:0.03}); bx(g,1.5,0.05,0.5,0xdba76a,0,1.02,-0.72,{r:[-0.9,0,0],out:0.03});
-  bx(g,0.5,0.05,1.1,0xdba76a,0.92,1.02,0,{r:[0,0,-0.9],out:0.03}); bx(g,0.5,0.05,1.1,0xdba76a,-0.92,1.02,0,{r:[0,0,0.9],out:0.03});
-  sp(g,0.36,0xff9aa2,-0.3,0.85,0.1,{s:[1,0.55,1]}); sp(g,0.32,0x9ad0ff,0.25,0.9,-0.1,{s:[1,0.55,1]}); sp(g,0.28,0xffe08a,0.0,0.95,0.25,{s:[1,0.55,1]});
-  const lt=ctex(128,64,(k,w,h)=>{ k.fillStyle='#f4e1bd'; k.fillRect(0,0,w,h); k.fillStyle='#7a4a1a'; k.font='bold 22px sans-serif'; k.textAlign='center'; k.textBaseline='middle'; k.fillText(CATS[cat].label,w/2,h/2+1,w-8); },1,1);
-  const lm=new T.MeshBasicMaterial({map:lt});
-  [[0,0.555,0,1.1],[0,-0.555,Math.PI,1.1],[0.755,0,Math.PI/2,0.9],[-0.755,0,-Math.PI/2,0.9]].forEach(([px,pz,ry,w])=>{
-    const l=new T.Mesh(new T.PlaneGeometry(w,w/2),lm); l.position.set(px,0.45,pz); l.rotation.y=ry; g.add(l);
-  });
-  const box={g,x,z,cat,el:document.createElement('div')};
-  box.el.className='boxlab'; document.body.appendChild(box.el);
-  g.userData.box=box; boxes.push(box);
+  label(g,1.36,0.68,0,0.45,0.556,0,0); label(g,1.36,0.68,0,0.45,-0.556,0,Math.PI);
+  label(g,1.0,0.56,0.756,0.42,0,0,Math.PI/2); label(g,1.0,0.56,-0.756,0.42,0,0,-Math.PI/2);
+  // Inhalt (erst nach dem Öffnen zu sehen)
+  const stuff=new T.Group(); g.add(stuff);
+  sp(stuff,0.36,0xff9aa2,-0.3,0.85,0.1,{s:[1,0.55,1]}); sp(stuff,0.32,0x9ad0ff,0.25,0.9,-0.1,{s:[1,0.55,1]}); sp(stuff,0.28,0xffe08a,0.0,0.95,0.25,{s:[1,0.55,1]});
+  // Deckelklappen
+  const flaps=[];
+  const flap=(px,py,pz,w,h,dep,ox,oz,axis,open)=>{ const p=new T.Group(); p.position.set(px,py,pz); g.add(p); bx(p,w,h,dep,f,ox,0,oz,{out:0.025}); flaps.push({p,axis,open}); return p; };
+  flap(0.75,0.895,0,0.42,0.03,1.06,-0.21,0,'z',-2.2); flap(-0.75,0.895,0,0.42,0.03,1.06,0.21,0,'z',2.2);
+  const front=flap(0,0.93,0.55,1.5,0.04,0.55,0,-0.275,'x',2.3); flap(0,0.93,-0.55,1.5,0.04,0.55,0,0.275,'x',-2.3);
+  label(front,1.1,0.42,0,0.026,-0.3,-Math.PI/2,0);
+  // Klebeband über der Fuge, an beiden Seiten heruntergezogen
+  const tape=(w,h,dep,px,py,pz)=>bx(g,w,h,dep,tc,px,py,pz,{out:0.012,cast:false});
+  const strip=tape(1.52,0.025,0.17,0,0.965,0), tabL=tape(0.025,0.28,0.17,-0.765,0.83,0), tabR=tape(0.025,0.28,0.17,0.765,0.83,0);
+  const torn=new T.Group(); torn.visible=false; g.add(torn);
+  const tornPiece=bx(torn,1,0.022,0.17,tc,-0.5,0,0,{out:0.012,cast:false});
+  const box={g,x,z,cat,rect,toss:null,open:false,anim:null,flaps,stuff,strip,tabL,tabR,torn,tornPiece};
+  stuff.visible=false; g.userData.box=box; boxes.push(box);
+}
+function setFlaps(b,u){ for(const f of b.flaps) f.p.rotation[f.axis]=f.open*u; }
+function showOpen(b){ b.open=true; b.anim=null; setFlaps(b,1); b.strip.visible=b.tabL.visible=b.tabR.visible=b.torn.visible=false; b.stuff.visible=true; }
+function openBox(b){ if(b.open||b.anim) return; b.anim={t:0,done:false}; sfx.rip(); }
+const RIP=0.75, FLAP=0.5;
+function tossBox(b){ if(b.toss||!b.open||!isEmpty(b)) return; b.toss={t:0,flew:false}; b.stuff.visible=false; tossed.push(b.cat); sfx.crumple(); saveGame(); }
+function removeBox(b){
+  world.remove(b.g);
+  const i=blocked.indexOf(b.rect); if(i>=0) blocked.splice(i,1);
+  const j=boxes.indexOf(b); if(j>=0) boxes.splice(j,1);
+}
+const FOLD=0.35, FLY=0.6;
+function updateToss(b,dt){
+  const a=b.toss; a.t+=dt; const g=b.g;
+  if(a.t<FOLD){
+    // erst zusammenfalten ...
+    const u=a.t/FOLD, e=u*u*(3-2*u);
+    setFlaps(b,1-e); g.scale.set(BOX_S*(1+0.12*e),BOX_S*(1-0.84*e),BOX_S*(1+0.12*e)); g.rotation.y=Math.sin(u*22)*0.05*(1-u);
+  } else {
+    // ... dann in hohem Bogen weg
+    if(!a.flew){ a.flew=true; sfx.toss(); puff(b.x,0.2,b.z,1.4); }
+    const u=Math.min(1,(a.t-FOLD)/FLY), k=1-u;
+    g.position.set(b.x+u*u*5,0.1+Math.sin(u*Math.PI*0.62)*6,b.z-u*u*2);
+    g.rotation.set(u*5,u*9,u*3);
+    g.scale.set(BOX_S*1.12*k+0.02,BOX_S*0.16*k+0.01,BOX_S*1.12*k+0.02);
+    if(u>=1){
+      popupAt(g.position.clone(),'✨','info'); removeBox(b);
+    }
+  }
+}
+function updateBoxes(dt){
+  for(const b of boxes.slice()){
+    if(b.toss){ updateToss(b,dt); continue; }
+    const a=b.anim;
+    if(!a){ if(b.open) b.stuff.visible=queue.some(k=>boxOf(k)===b.cat); continue; }
+    a.t+=dt;
+    if(a.t<RIP){
+      // das Band reißt von links nach rechts, leicht ruckelig
+      const u=Math.min(1,a.t/RIP), r=clamp(u*u*(3-2*u)+Math.sin(u*38)*0.012,0,1), len=1.52*r, x=-0.76+len;
+      b.tabL.visible=false;
+      b.strip.scale.x=Math.max(0.001,1-r); b.strip.position.x=x+(1.52-len)/2;
+      b.torn.visible=true; b.torn.position.set(x,0.975,0); b.torn.rotation.z=-0.95-Math.sin(u*30)*0.06;
+      b.tornPiece.scale.x=Math.max(0.001,len); b.tornPiece.position.x=-len/2;
+      b.g.position.x=b.x+Math.sin(a.t*55)*0.012;
+    } else {
+      const v=a.t-RIP;
+      if(!a.done){ a.done=true; b.strip.visible=b.tabR.visible=false; b.g.position.x=b.x; b.stuff.visible=true; sfx.flaps(); puff(b.x,1.0,b.z,1.2); }
+      const fly=Math.min(1,v/0.35);
+      b.torn.position.set(0.76+fly*1.3,0.975+Math.sin(fly*Math.PI*0.7)*1.0,0); b.torn.rotation.z=-0.95-fly*2.5; b.torn.scale.setScalar(1-fly*0.9);
+      const u=Math.min(1,v/FLAP), k=u-1, e=1+2.4*k*k*k+1.4*k*k;
+      setFlaps(b,e);
+      const q=Math.sin(Math.PI*Math.min(1,v/0.25)); b.g.scale.set(BOX_S*(1+0.06*q),BOX_S*(1-0.07*q),BOX_S*(1+0.06*q));
+      if(u>=1){ showOpen(b); b.g.scale.setScalar(BOX_S); saveGame(); }
+    }
+  }
 }
 
 /* ---------- Möbel-Baukasten (lokal: Vorderseite = +z) ---------- */
@@ -1120,6 +1198,20 @@ function noise(dur,vol,ftype,freq,delay){
   s.connect(f); f.connect(g); g.connect(master); s.start(t); s.stop(t+dur+0.02);
 }
 const sfx={
+  rip(){
+    if(!AC) return; const t=AC.currentTime;
+    const src=AC.createBufferSource(); src.buffer=noiseBuf;
+    const f=AC.createBiquadFilter(); f.type='bandpass'; f.Q.value=0.9; f.frequency.setValueAtTime(900,t); f.frequency.exponentialRampToValueAtTime(3600,t+0.75);
+    const g=AC.createGain(); g.gain.setValueAtTime(0.0001,t);
+    // viele kleine Knackser ergeben das Reißen
+    for(let x=0.02;x<0.74;x+=0.016){ g.gain.setValueAtTime(rnd(0.35,1.1)*(0.55+x*0.6),t+x); g.gain.exponentialRampToValueAtTime(0.04,t+x+0.013); }
+    g.gain.exponentialRampToValueAtTime(0.0001,t+0.8);
+    src.connect(f); f.connect(g); g.connect(master); src.start(t); src.stop(t+0.82);
+    tone('square',1500,500,0.04,0.2,0.75); noise(0.05,0.6,'highpass',3000,0.75);
+  },
+  crumple(){ for(let i=0;i<9;i++) noise(0.05,rnd(0.25,0.55),'bandpass',rnd(500,1800),i*0.032+rnd(0,0.012)); tone('sine',180,70,0.14,0.5,0.3); },
+  toss(){ noise(0.4,0.3,'bandpass',800); tone('sine',260,900,0.4,0.18); tone('triangle',1046,null,0.18,0.25,0.55); tone('triangle',1568,null,0.3,0.22,0.64); },
+  flaps(){ noise(0.16,0.55,'lowpass',700); tone('sine',150,70,0.16,0.6); noise(0.1,0.3,'bandpass',1200,0.12); tone('triangle',880,null,0.2,0.2,0.18); tone('triangle',1320,null,0.3,0.18,0.27); },
   pop(){ tone('sine',520,880,0.07,0.5); },
   thud(){ tone('sine',200,80,0.11,0.7); noise(0.04,0.15,'lowpass',900); },
   chime(){ tone('triangle',660,null,0.18,0.35); tone('triangle',880,null,0.25,0.35,0.09); },
@@ -1377,7 +1469,7 @@ function updateHover(dt){
   if(!dragging){
     showSlots([]);
     const o=pickAtPointer(); let cur='default';
-    if(o&&o.box&&queue.some(k=>boxOf(k)===o.box.cat)) cur='grab'; else if(o&&o.item&&o.item.state==='placed') cur=o.item.above?'not-allowed':'grab';
+    if(o&&o.box&&(!o.box.open||isEmpty(o.box))) cur='pointer'; else if(o&&o.box&&queue.some(k=>boxOf(k)===o.box.cat)) cur='grab'; else if(o&&o.item&&o.item.state==='placed') cur=o.item.above?'not-allowed':'grab';
     else if(o&&(o.actor||o.cont)) cur='pointer';
     canvas.style.cursor=cur; marker.visible=false; return;
   }
@@ -1394,6 +1486,7 @@ function updateHover(dt){
   }
   const bh=ray.intersectObjects(boxes.map(b=>b.g),true)[0];
   overBox=bh&&(!hover||bh.distance<hover.t)?ownerOf(bh.object).box:null;
+  if(overBox&&(!overBox.open||overBox.toss)) overBox=null;
   showSlots(hover&&hover.list&&!overBox?hover.list:[],hover&&hover.surf,it.r);
   if(hover&&!overBox){
     marker.visible=true; marker.position.set(hover.x,hover.y+0.04,hover.z);
@@ -1868,7 +1961,7 @@ function saveGame(){
     if(it.sup.kind==='item') e.on=on.indexOf(it.sup.item); else e.f=surfKey(it.sup.surf);
     list.push(e);
   }
-  S.level=levelIdx; S.levels[levelIdx]={queue:q,items:list,broken,total,style};
+  S.level=levelIdx; S.levels[levelIdx]={queue:q,items:list,broken,total,style,open:boxes.filter(b=>b.open||b.anim).map(b=>b.cat),tossed};
   persist();
 }
 function restoreItems(d){
@@ -2009,10 +2102,10 @@ function clearDynamic(){
   for(const a of actors){ scene.remove(a.g); if(a.tag) a.tag.remove(); } actors.length=0;
   for(const t of treats) scene.remove(t.g); treats.length=0;
   for(const p of parts) scene.remove(p.m); parts.length=0;
-  boxes.forEach(b=>b.el.remove()); boxes.length=0; timers.length=0; wallMark.visible=false; dragging=null; hover=null; press=null; petDrag=null; marker.visible=false; overBox=false;
+  boxes.length=0; timers.length=0; wallMark.visible=false; dragging=null; hover=null; press=null; petDrag=null; marker.visible=false; overBox=false;
 }
 function loadLevel(n){
-  saveGame(); loaded=false; levelIdx=n; clearDynamic(); buildRoom(n);
+  saveGame(); loaded=false; levelIdx=n; clearDynamic(); tossed=[]; buildRoom(n);
   const lv=LEVELS[n], c=lv.bg.split(','); makeBoxes(lv.items);
   document.body.style.background='radial-gradient(ellipse at 50% 40%,'+c[0]+' 0%,'+c[1]+' 70%,'+c[2]+' 100%)';
   const bags={};
@@ -2023,7 +2116,8 @@ function loadLevel(n){
   }); total=queue.length;
   for(let i=queue.length-1;i>0;i--){ const j=Math.floor(Math.random()*(i+1)); [queue[i],queue[j]]=[queue[j],queue[i]]; }
   treatsLeft=5; treatClock=0; broken=0; shownScore=0; style=0;
-  if(S.levels[n]) restoreItems(S.levels[n]);
+  if(S.levels[n]){ restoreItems(S.levels[n]); for(const b of boxes) if((S.levels[n].open||[]).includes(b.cat)) showOpen(b);
+    tossed=(S.levels[n].tossed||[]).slice(); for(const b of boxes.slice()) if(tossed.includes(b.cat)&&isEmpty(b)) removeBox(b); }
   applyStyle(); applyNight();
   spawnActor(lv.actor); vacHum(lv.actor==='vac');
   $('lvl').textContent=lv.title.replace(' · ','. '); $('hint').textContent=lv.hint;
@@ -2069,7 +2163,7 @@ canvas.addEventListener('pointerdown',e=>{
   audioInit(); setNdc(e); if(e.button!==0) return;
   if(dragging){ if(dragging.sticky) endDrag(); return; }
   const o=pickAtPointer(); if(!o) return;
-  if(o.box){ pickFromBox(o.box); }
+  if(o.box){ const b=o.box; if(!b.open) openBox(b); else if(isEmpty(b)) tossBox(b); else pickFromBox(b); }
   else if(o.actor){ press={a:o.actor,px:ptr.x,py:ptr.y}; }
   else if(o.cont){ setOpen(o.cont,o.cont.target===0); }
   else if(o.item&&o.item.state==='placed'){
@@ -2129,7 +2223,7 @@ function frame(now){
   updateHover(dt);
   updateItems(dt);
   for(const a of actors){ if(a.kind==='vac') updateVac(a,dt); else { updatePet(a,dt); updateMoodTag(a); } }
-  updateFurn(dt); updateParts(dt); updateGlows(); updateMusic(); checkProgress(dt);
+  updateFurn(dt); updateParts(dt); updateBoxes(dt); updateGlows(); updateMusic(); checkProgress(dt);
   for(let i=timers.length-1;i>=0;i--){ timers[i].t-=dt; if(timers[i].t<=0){ const f=timers[i].fn; timers.splice(i,1); f(); } }
   for(const t of treats) t.g.position.y=0.12+Math.sin(time*4+t.x)*0.02;
   if(treatsLeft<5){ treatClock+=dt; if(treatClock>20){ treatClock=0; treatsLeft++; } }
@@ -2137,11 +2231,6 @@ function frame(now){
   const sc=totalScore(); shownScore+=(sc-shownScore)*Math.min(1,dt*8); $('score').textContent=Math.round(shownScore);
   const done=items.filter(i=>isOn(i)&&i.baseSurf).length;
   $('stat').textContent=done+'/'+total+(actors[0]&&actors[0].kind!=='vac'?' · 🦴 '+treatsLeft:'')+(done===total?' 🎉':'');
-  for(const b of boxes){
-    const p=_pv.set(b.x,1.6,b.z).project(camera), left=queue.filter(k=>boxOf(k)===b.cat).length;
-    b.el.style.left=((p.x*0.5+0.5)*innerWidth)+'px'; b.el.style.top=((-p.y*0.5+0.5)*innerHeight)+'px';
-    b.el.textContent=left?CATS[b.cat].label+' · '+left:'✔';
-  }
   renderer.render(scene,camera);
   requestAnimationFrame(frame);
 }
