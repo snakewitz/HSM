@@ -333,12 +333,15 @@ if(S.rev!==19){
   if(Object.keys(S.levels).length) localStorage.setItem('hsm-save-1-vor-0.19',JSON.stringify(S));
   S.levels={}; S.rev=19; persist();
 }
-/* TEST-KNOPF: vorübergehend, später wieder entfernen */
-const test=document.createElement('button');
-test.id='testBurg'; test.style.cssText='position:fixed;left:12px;bottom:12px;z-index:6';
-const label=()=>{ test.textContent=inBurg()?'⏳ Test: zurück zu 2000ern':'🏰 Test: zur Burg'; };
+/* TEST-KNOPF: vorübergehend, später wieder entfernen. Sitzt im Einstellungsmenü bei den Raumnummern. */
+const row=document.createElement('div'); row.className='btns';
+const test=document.createElement('button'); test.id='testBurg'; row.appendChild(test); $('lvbtns').after(row);
+const label=()=>{
+  test.textContent=inBurg()?'⏳ Test: zu den 2000ern':'🏰 Test: zur Burg';
+  row.hidden=!!S.travelled;          // nach der Zeitreise übernimmt der ⏳-Knopf
+  row.style.display=S.travelled?'none':'';
+};
 test.onclick=()=>{ audioInit(); loadLevel(inBurg()?0:CH2); test.blur(); };
-document.body.appendChild(test);
 const _lv=loadLevel;
 loadLevel=function(n){ _lv(n); label(); };
 label();
