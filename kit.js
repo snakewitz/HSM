@@ -1,0 +1,368 @@
+'use strict';
+/* =========================================================
+   Baukasten für alle Räume: eigene Grundrisse, stellbare Möbel
+   mit Varianten, Ansicht zum Verschieben, Stimmung und Licht
+   ========================================================= */
+const KIT=(()=>{
+const RX=Math.PI/2, HOME=HSM_NAH.HOME;
+const YAW={S:0,E:RX,N:Math.PI,W:-RX}, FACE_ORDER=['S','E','N','W'];
+const ROOMS={}, MOBEL={};
+let placed=[], amb=null;
+const lst=s=>{ const out=[]; for(const p of s.split(',')){ const [t,c]=p.split('*'); for(let i=0;i<(+c||1);i++) out.push(t); } return out; };
+
+/* ---------- Gegenstände und Möbel anmelden ---------- */
+const it=(key,name,r,h,build,o)=>{ ITEMDEF[key]=Object.assign({name,r,h,build},o||{}); };
+const col=(key,base,others)=>{ VARIANTS[key]=[{},...pairs(base,others)]; };
+CATS.moebel={label:'Möbel',types:''};
+/* lokal: Vorderseite = +z. surf: [y, x0, x1, z0, z1, Höhe darüber, Fach mit Rastplätzen]
+   base/alts: Farben der ersten Variante und was sie in den anderen wird; draw bekommt die Variantennummer */
+function mobel(key,name,w,d,h,draw,surf,base,alts){
+  const r=Math.min(1.3,Math.max(w,d)/2);
+  const maps=[null,...(base?pairs(base,alts).map(p=>p.map):[])];
+  const vars=maps.map((map,i)=>({r,h,map,build:g=>draw(g,i)}));
+  MOBEL[key]={name,w,d,h,surf:surf||[],n:vars.length};
+  VARIANTS[key]=vars; ITEMDEF[key]=Object.assign({name,mobel:true},vars[0]);
+  CATS.moebel.types+=(CATS.moebel.types?',':'')+key;
+}
+/* Möbel mit Türen oder Schubladen: make(U,i) baut sie mit cabinet()/drawers(), die Vorschau in der Hand entsteht daraus */
+function kasten(key,name,w,d,h,make,base,alts){
+  const draw=(g,i)=>{
+    const nc=conts.length, ns=surfs.length;
+    make({l:g,w,d,f:{id:'schau',name,g},toWorld:()=>({x0:0,x1:0,z0:0,z1:0})},i);
+    conts.length=nc; surfs.length=ns; g.traverse(o=>{ delete o.userData.cont; });
+  };
+  mobel(key,name,w,d,h,draw,[],base,alts);
+  MOBEL[key].make=make; MOBEL[key].maps=[null,...(base?pairs(base,alts).map(p=>p.map):[])];
+}
+const recolor=(g,map)=>{ if(map) g.traverse(m=>{ if(m.isMesh&&m.material!==OUT_MAT&&m.material.color){ const n=map[m.material.color.getHex()]; if(n!==undefined) m.material.color.setHex(n); } }); };
+const legs=(g,w,d,h,c,t)=>[[-1,-1],[1,-1],[-1,1],[1,1]].forEach(([a,b])=>bx(g,t||0.12,h,t||0.12,c,a*(w/2-0.12),h/2,b*(d/2-0.12),{out:0.03}));
+const ring=(g,r,t,c,x,y,z,flat,o)=>add(g,new T.TorusGeometry(r,t,6,22),c,x,y,z,Object.assign({r:flat?[RX,0,0]:[0,0,0],out:0.02},o||{}));
+
+/* ---------- Bausteine für Räume ---------- */
+function liveCanvas(w,h,draw){ const c=document.createElement('canvas'); c.width=w; c.height=h; const g=c.getContext('2d'); draw(g,w,h,0); const t=new T.CanvasTexture(c); t.magFilter=T.NearestFilter; t.minFilter=T.NearestFilter; const o={t,draw:s=>{ draw(g,w,h,s); t.needsUpdate=true; }}; if(amb) amb.windows.push(o); return o; }
+const screen=(parent,tex,w,h,x,y,z,ry)=>{ const p=new T.Mesh(new T.PlaneGeometry(w,h),new T.MeshBasicMaterial({map:tex.t||tex})); p.position.set(x,y,z); p.rotation.y=ry||0; parent.add(p); return p; };
+const deco=(x,z,ry,tap,parent)=>{ const g=new T.Group(); g.position.set(x,0,z); g.rotation.y=ry||0; if(tap) g.userData.tap=tap; (parent||world).add(g); return g; };
+const block=(x0,x1,z0,z1)=>blocked.push({x0,x1,z0,z1});
+const quiet=()=>muted||!AC||AC.state!=='running';
+const floorFor=h=>({id:'boden',furn:null,tag:'boden',kind:'floor',y:0,x0:ROOM.x0,x1:ROOM.x1,z0:ROOM.z0,z1:ROOM.z1,clear:h||99});
+
+/* Raum mit beliebigem (nach außen gewölbtem) Grundriss: je Kante eine Wand */
+function polyShell(o){
+  const pts=o.pts, xs=pts.map(p=>p[0]), zs=pts.map(p=>p[1]);
+  ROOM={x0:Math.min(...xs),x1:Math.max(...xs),z0:Math.min(...zs),z1:Math.max(...zs),h:o.h,poly:pts,edges:[]};
+  const cx=xs.reduce((a,b)=>a+b,0)/pts.length, cz=zs.reduce((a,b)=>a+b,0)/pts.length;
+  const shape=new T.Shape(pts.map(([x,z])=>new T.Vector2(x,-z)));
+  const ftex=ctex(64,64,o.floor,1/o.tile,1/o.tile);
+  const fm=new T.Mesh(new T.ShapeGeometry(shape),new T.MeshStandardMaterial(Object.assign({map:ftex,roughness:0.9},sunk(4000))));
+  fm.rotation.x=-RX; fm.receiveShadow=true; world.add(fm);
+  const slab=new T.Mesh(new T.ExtrudeGeometry(shape,{depth:0.6,bevelEnabled:false}),mat(o.slab,sunk(8000)));
+  slab.rotation.x=-RX; slab.position.y=-0.61; world.add(slab);
+  const out=[];
+  pts.forEach((p,i)=>{
+    const q=pts[(i+1)%pts.length], dx=q[0]-p[0], dz=q[1]-p[1], len=Math.hypot(dx,dz), mx=(p[0]+q[0])/2, mz=(p[1]+q[1])/2;
+    let nx=-dz/len, nz=dx/len; if((cx-mx)*nx+(cz-mz)*nz<0){ nx=-nx; nz=-nz; }
+    if(Math.abs(nx)<1e-6) nx=0; if(Math.abs(nz)<1e-6) nz=0;
+    ROOM.edges.push({x:mx,z:mz,nx,nz});
+    if(o.open&&o.open.includes(i)) return;
+    const h=o.hs&&o.hs[i]!==undefined?o.hs[i]:o.h;
+    const g=new T.Group(); world.add(g);
+    const f=new T.Group(); f.position.set(mx,0,mz); f.rotation.y=Math.atan2(nx,nz); g.add(f);
+    const mats=[0,1,2,3,4,5].map(()=>mat(o.wallBase));
+    mats[4]=new T.MeshStandardMaterial({map:ctex(32,64,o.wall,len/1.6,1),roughness:0.95}); mats[2]=mat(o.trim);
+    const m=new T.Mesh(new T.BoxGeometry(len+0.12,h,0.4),mats); m.position.set(0,h/2,-0.2); m.receiveShadow=true; f.add(m);
+    if(o.skirt!==0) bx(f,len,0.35,0.12,o.skirt||0xfff7ea,0,0.17,0.06,{cast:false,out:0.02});
+    walls.push({g,n:new T.Vector2(nx,nz),m:mats[4],geo:{o:{x:mx,z:mz},t:{x:nz,z:-nx},a:-len/2,b:len/2,h}});
+    out[i]={g,f,len,h,nx,nz,x:mx,z:mz,block:(u0,u1,y0,y1)=>wallBlocks.push({g,u0,u1,y0,y1})};
+  });
+  floorSurf=floorFor();
+  return out;
+}
+const inPoly=(x,z,r)=>ROOM.edges.every(e=>(x-e.x)*e.nx+(z-e.z)*e.nz>=r-1e-6);
+function pushIn(x,z,r){ for(let k=0;k<3;k++) for(const e of ROOM.edges){ const d=(x-e.x)*e.nx+(z-e.z)*e.nz; if(d<r){ x+=e.nx*(r-d); z+=e.nz*(r-d); } } return {x,z}; }
+const _isBlocked=isBlocked;
+isBlocked=function(x,z,rad){ return _isBlocked(x,z,rad)||(!!ROOM.edges&&!inPoly(x,z,rad)); };
+const _resolveAt=resolveAt;
+resolveAt=function(item,s,x,z){
+  if(!ROOM.edges||(s.kind!=='floor'&&s.kind!=='rug')) return _resolveAt(item,s,x,z);
+  const p=pushIn(x,z,item.r), rs=_resolveAt(item,s,p.x,p.z);
+  if(!inPoly(rs.x,rs.z,item.r*0.7)) rs.ok=false;
+  return rs;
+};
+const _boxSpot=boxSpot;
+boxSpot=function(){
+  if(!ROOM.edges) return _boxSpot();
+  let best=null;
+  for(let x=ROOM.x0+1.2;x<=ROOM.x1-1.2;x+=0.4) for(let z=ROOM.z0+1.1;z<=ROOM.z1-1.1;z+=0.4){
+    const d=Math.hypot(x-BOXC.x,z-BOXC.z); if(best&&d>=best.d) continue;
+    if(!inPoly(x,z,1.0)||boxes.some(b=>Math.hypot(x-b.x,z-b.z)<2.6)) continue;
+    if(blocked.some(r=>x+1.05>r.x0&&x-1.05<r.x1&&z+0.85>r.z0&&z-0.85<r.z1)) continue;
+    best={x,z,d};
+  }
+  return best||randFreePoint(0.9);
+};
+
+/* ---------- Wände in beliebiger Lage ---------- */
+function geo(w){
+  if(w.geo) return w.geo;
+  const nx=w.n.x, nz=w.n.y;
+  if(nx!==0){ const face=w.face!==undefined?w.face:-nx*ROOM.x1; return w.geo={o:{x:face,z:0},t:{x:0,z:1},a:w.u0??ROOM.z0,b:w.u1??ROOM.z1,h:w.h??ROOM.h}; }
+  const face=w.face!==undefined?w.face:-nz*ROOM.z1; return w.geo={o:{x:0,z:face},t:{x:1,z:0},a:w.u0??ROOM.x0,b:w.u1??ROOM.x1,h:w.h??ROOM.h};
+}
+const along=(G,x,z)=>(x-G.o.x)*G.t.x+(z-G.o.z)*G.t.z;
+blockWalls=function(){
+  world.updateMatrixWorld(true);
+  walls.forEach(w=>{
+    w.blocks=wallBlocks.filter(b=>b.g===w.g);
+    const G=geo(w), nx=w.n.x, nz=w.n.y;
+    for(const f of furns){
+      const b=new T.Box3().setFromObject(f.g); let gap=1e9, lo=1e9, hi=-1e9;
+      for(const x of [b.min.x,b.max.x]) for(const z of [b.min.z,b.max.z]){ gap=Math.min(gap,(x-G.o.x)*nx+(z-G.o.z)*nz); const u=along(G,x,z); lo=Math.min(lo,u); hi=Math.max(hi,u); }
+      if(gap<0.6&&gap>-1&&hi>G.a&&lo<G.b) w.blocks.push({u0:lo,u1:hi,y0:b.min.y,y1:b.max.y});
+    }
+  });
+};
+wallPlacement=function(item){
+  const o=ray.ray.origin, d=ray.ray.direction, e=dimsOf(item); let best=null;
+  walls.forEach((w,i)=>{
+    const nx=w.n.x, nz=w.n.y, dn=d.x*nx+d.z*nz; if(!w.g.visible||dn>=-1e-4) return;
+    const G=geo(w), t=((G.o.x-o.x)*nx+(G.o.z-o.z)*nz)/dn; if(t<=0||(best&&t>=best.t)) return;
+    let u=along(G,o.x+d.x*t,o.z+d.z*t); const hy=o.y+d.y*t;
+    if(u<G.a||u>G.b||hy<0||hy>G.h) return;
+    const fits=G.b-G.a>=2*e.hx+0.1&&G.h-0.1-e.h>=0.4;
+    u=fits?clamp(Math.round(u*10)/10,G.a+e.hx+0.05,G.b-e.hx-0.05):(G.a+G.b)/2;
+    const y=Math.max(0.4,Math.min(Math.round((hy-e.h/2)*10)/10,G.h-e.h-0.1));
+    const hit=(u0,u1,y0,y1)=>u+e.hx>u0+0.02&&u-e.hx<u1-0.02&&y+e.h>y0+0.02&&y<y1-0.02;
+    const surfW={id:'wand'+i,furn:null,tag:'wand',kind:'wall',i,wall:w,y,clear:99};
+    const used=!fits||w.blocks.some(q=>hit(q.u0,q.u1,q.y0,q.y1))||items.some(q=>{
+      if(q===item||!isOn(q)||!q.baseSurf||q.baseSurf.kind!=='wall'||q.baseSurf.i!==i) return false;
+      const qe=dimsOf(q), qu=along(G,q.x,q.z); return hit(qu-qe.hx,qu+qe.hx,q.y,q.y+qe.h);
+    });
+    const x=G.o.x+G.t.x*u+nx*0.01, z=G.o.z+G.t.z*u+nz*0.01;
+    best={valid:!used,reason:used?(fits?'Da ist kein Platz an der Wand':'Dafür ist diese Wand zu klein'):'',x,y,z,yaw:Math.atan2(nx,nz),sup:{kind:'surf',surf:surfW},surf:surfW,wall:true,t};
+  });
+  if(best) return best;
+  const b=surfaceHit(null,null);
+  return b?{valid:false,reason:'Das gehört an die Wand',x:b.px,y:b.y,z:b.pz,sup:null,surf:b.cand.surf,t:b.t}:null;
+};
+
+/* ---------- Möbel aufstellen, drehen, wechseln, wieder aufnehmen ---------- */
+function footprint(m,x,z,face){ const s=face==='E'||face==='W', hw=(s?m.d:m.w)/2, hd=(s?m.w:m.d)/2; return {x0:x-hw,x1:x+hw,z0:z-hd,z1:z+hd,hw,hd}; }
+const corners=r=>[[r.x0,r.z0],[r.x1,r.z0],[r.x0,r.z1],[r.x1,r.z1]];
+const overlap=(a,b)=>a.x0<b.x1-0.02&&a.x1>b.x0+0.02&&a.z0<b.z1-0.02&&a.z1>b.z0+0.02;
+function canPlace(key,x,z,face){
+  const m=MOBEL[key], r=footprint(m,x,z,face), d=ROOMS[levelIdx];
+  if(r.x0<ROOM.x0-0.01||r.x1>ROOM.x1+0.01||r.z0<ROOM.z0-0.01||r.z1>ROOM.z1+0.01) return 'Passt nicht in den Raum';
+  if(ROOM.edges&&corners(r).some(([a,b])=>!inPoly(a,b,-0.06))) return 'Passt nicht in den Raum';
+  if(d.ceil&&corners(r).some(([a,b])=>m.h>d.ceil(a,b))) return 'Zu hoch für die Schräge';
+  if(blocked.some(b=>overlap(r,b))) return 'Hier steht schon etwas';
+  if(boxes.some(b=>!b.toss&&overlap(r,{x0:b.x-0.7,x1:b.x+0.7,z0:b.z-0.7,z1:b.z+0.7}))) return 'Da steht eine Kiste';
+  for(const i of items){
+    if(!isOn(i)||!i.baseSurf) continue;
+    const k=i.baseSurf.kind;
+    if(k==='floor'||k==='rug'){ if(Math.hypot(i.x-clamp(i.x,r.x0,r.x1),i.z-clamp(i.z,r.z0,r.z1))<i.r*0.7) return 'Da liegt etwas am Boden'; }
+    else if(k==='wall'&&i.y<m.h){
+      const G=geo(walls[i.baseSurf.i]), e=dimsOf(i);
+      for(const s of [-1,-0.5,0,0.5,1]){ const px=i.x+G.t.x*e.hx*s, pz=i.z+G.t.z*e.hx*s; if(Math.hypot(px-clamp(px,r.x0,r.x1),pz-clamp(pz,r.z0,r.z1))<0.55) return 'Da hängt etwas an der Wand'; }
+    }
+  }
+  return '';
+}
+function build(rec){
+  const m=MOBEL[rec.k], U=unit('mob'+rec.id,m.name,rec.x,rec.z,rec.face,m.w,m.d);
+  if(m.make){ m.make(U,rec.v||0); recolor(U.f.g,m.maps[rec.v||0]); } else buildItem(U.l,rec.k,rec.v||0);
+  for(const [y,x0,x1,z0,z1,clear,slots] of m.surf){ const s=surf(U,y,x0,x1,z0,z1,clear||99,'mobel'); if(slots) s.slots=true; }
+  U.f.g.userData.mobel=rec; rec.furn=U.f;
+}
+function unbuild(rec){
+  const f=rec.furn; world.remove(f.g);
+  furns.splice(furns.indexOf(f),1);
+  for(let i=surfs.length-1;i>=0;i--) if(surfs[i].furn===f) surfs.splice(i,1);
+  for(let i=conts.length-1;i>=0;i--) if(conts[i].f===f) conts.splice(i,1);
+  blocked.splice(blocked.indexOf(f.rect),1);
+  placed.splice(placed.indexOf(rec),1);
+}
+const restorePlaced=n=>{ placed=((S.levels[n]&&S.levels[n].mobel)||[]).filter(r=>MOBEL[r.k]).map(r=>Object.assign({},r)); for(const r of placed) build(r); };
+extraDone=()=>placed.length;
+function commit(key,v,x,z,face){
+  const rec={k:key,v,id:placed.length?Math.max(...placed.map(r=>r.id))+1:1,x,z,face}; placed.push(rec); build(rec); blockWalls();
+  for(const a of actors) if(isBlocked(a.x,a.z,a.rad)&&a.y<0.5){ const p=nearestFree(a.x,a.z,a.rad); a.x=p.x; a.z=p.z; }
+  puff(x,0.3,z,1.4); sfx.bump(); return rec;
+}
+const footMark=new T.Mesh(new T.PlaneGeometry(1,1),new T.MeshBasicMaterial({color:0x7dffa8,transparent:true,opacity:0.4,depthWrite:false}));
+footMark.rotation.x=-RX; footMark.visible=false; scene.add(footMark);
+const tip=document.createElement('div'); tip.textContent='R drehen · F andere Variante'; tip.hidden=true;
+tip.style.cssText='position:fixed;left:50%;bottom:18px;transform:translateX(-50%);padding:7px 14px;border-radius:10px;background:rgba(30,22,52,.85);color:#fff3d6;font:600 14px system-ui,sans-serif;pointer-events:none;z-index:6';
+document.body.appendChild(tip);
+function mobelHover(it_){
+  ray.setFromCamera(ndc,camera);
+  const o=ray.ray.origin, d=ray.ray.direction, t=-o.y/d.y; if(t<=0) return null;
+  const m=MOBEL[it_.type]; it_.face=it_.face||'S';
+  const r=footprint(m,0,0,it_.face);
+  let x=Math.round((o.x+d.x*t)*4)/4, z=Math.round((o.z+d.z*t)*4)/4;
+  x=clamp(x,ROOM.x0+r.hw,ROOM.x1-r.hw); z=clamp(z,ROOM.z0+r.hd,ROOM.z1-r.hd);
+  // nah an der Wand rückt es bündig heran
+  if(ROOM.edges){ for(const e of ROOM.edges){ const near=Math.min(...corners(footprint(m,x,z,it_.face)).map(([a,b])=>(a-e.x)*e.nx+(b-e.z)*e.nz)); if(near<0.5){ x-=e.nx*near; z-=e.nz*near; } } }
+  else {
+    if(x-r.hw-ROOM.x0<0.5) x=ROOM.x0+r.hw; if(ROOM.x1-x-r.hw<0.5) x=ROOM.x1-r.hw;
+    if(z-r.hd-ROOM.z0<0.5) z=ROOM.z0+r.hd; if(ROOM.z1-z-r.hd<0.5) z=ROOM.z1-r.hd;
+  }
+  const why=canPlace(it_.type,x,z,it_.face);
+  it_.yaw=YAW[it_.face];
+  return {mobel:true,valid:!why,reason:why,x,y:0,z,surf:floorSurf,t,hw:r.hw,hd:r.hd};
+}
+const turnMobel=(it_,dir)=>{ it_.face=FACE_ORDER[(FACE_ORDER.indexOf(it_.face||'S')+dir+4)%4]; sfx.pop(); };
+function nextVariant(it_){
+  it_.v=(it_.v+1)%MOBEL[it_.type].n;
+  const g=it_.group; for(let i=g.children.length-1;i>=0;i--) g.remove(g.children[i]);
+  buildItem(g,it_.type,it_.v); sfx.pop(); puff(g.position.x,g.position.y+0.5,g.position.z,0.6);
+}
+addEventListener('keydown',e=>{ if(dragging&&dragging.item.def.mobel&&e.code==='KeyF'){ e.stopImmediatePropagation(); if(!e.repeat) nextVariant(dragging.item); } },true);
+const _rotateSlot=rotateSlot;
+rotateSlot=function(dir){ if(dragging&&dragging.item.def.mobel){ turnMobel(dragging.item,dir); return; } _rotateSlot(dir); };
+const _updateHover=updateHover;
+updateHover=function(dt){
+  tip.hidden=!(dragging&&dragging.item.def.mobel);
+  if(!tip.hidden){
+    ray.setFromCamera(ndc,camera); wallMark.visible=false; marker.visible=false; showSlots([]); canvas.style.cursor='grabbing';
+    hover=mobelHover(dragging.item);
+    const bh=ray.intersectObjects(boxes.map(b=>b.g),true)[0];
+    overBox=bh&&hover&&bh.distance<hover.t?ownerOf(bh.object).box:null;
+    if(overBox&&(!overBox.open||overBox.toss)) overBox=null;
+    footMark.visible=!!hover&&!overBox;
+    if(footMark.visible){ footMark.position.set(hover.x,0.09,hover.z); footMark.scale.set(hover.hw*2,hover.hd*2,1); footMark.material.color.set(hover.valid?0x7dffa8:0xff6b7d); }
+    return;
+  }
+  footMark.visible=false; _updateHover(dt);
+  if(!dragging&&!petDrag){ const o=pickAtPointer(); if(o&&o.tap) canvas.style.cursor='pointer'; else if(o&&o.mobel) canvas.style.cursor='grab'; else if(!o) canvas.style.cursor='move'; }
+};
+const _endDrag=endDrag;
+endDrag=function(){
+  const it_=dragging&&dragging.item;
+  if(!it_||!it_.def.mobel){ _endDrag(); return; }
+  updateHover(0);
+  const h=hover, box=overBox; dragging=null; hover=null; marker.visible=false; footMark.visible=false; tip.hidden=true; overBox=null;
+  if(box){ it_.cat=box.cat; returnToBox(it_); saveGame(); return; }
+  if(h&&h.valid){
+    items.splice(items.indexOf(it_),1); scene.remove(it_.group);
+    commit(it_.type,it_.v,h.x,h.z,it_.face); popupAt(new T.Vector3(h.x,MOBEL[it_.type].h+0.6,h.z),'+10','plus'); saveGame(); return;
+  }
+  sfx.nope(); if(h&&h.reason) popupAt(new T.Vector3(h.x,1.5,h.z),h.reason,'info');
+  putBack(it_); saveGame();
+};
+function putBack(it_){
+  if(it_.home){ items.splice(items.indexOf(it_),1); scene.remove(it_.group); commit(it_.type,it_.home.v,it_.home.x,it_.home.z,it_.home.face); }
+  else returnToBox(it_);
+}
+const _cancelDrag=cancelDrag;
+cancelDrag=function(){
+  if(dragging&&dragging.item.def.mobel){ const it_=dragging.item; dragging=null; hover=null; footMark.visible=false; tip.hidden=true; putBack(it_); saveGame(); return; }
+  _cancelDrag();
+};
+function lift(rec){
+  if(items.some(i=>isOn(i)&&i.rootF===rec.furn)){ sfx.nope(); popupAt(new T.Vector3(rec.x,MOBEL[rec.k].h+0.4,rec.z),'Erst abräumen','info'); return; }
+  unbuild(rec); blockWalls();
+  const it_=createItem(rec.k+':'+(rec.v||0)); it_.group.position.set(rec.x,0.5,rec.z); it_.face=rec.face; it_.home=rec; it_.cat='moebel';
+  newDrag(it_);
+}
+const _ownerOf=ownerOf;
+ownerOf=function(obj){
+  const base=_ownerOf(obj); if(base) return base;
+  for(let o=obj;o;o=o.parent){ if(o.userData.tap) return {tap:o.userData.tap}; if(o.userData.mobel) return {mobel:o.userData.mobel}; }
+  return null;
+};
+
+/* ---------- Ansicht: ganzer Raum mittig, leeren Boden ziehen verschiebt ---------- */
+function fitView(){
+  const c=Math.SQRT1_2, se=Math.sin(EL), ce=Math.cos(EL);
+  const pts=ROOM.poly||[[ROOM.x0,ROOM.z0],[ROOM.x1,ROOM.z0],[ROOM.x1,ROOM.z1],[ROOM.x0,ROOM.z1]];
+  let x0=1e9,x1=-1e9,y0=1e9,y1=-1e9;
+  for(const [x,z] of pts){ const sx=(x-z)*c, back=x+z<0; for(const y of [-0.6,back?Math.min(ROOM.h,6.5)*0.92:2.5]){ const sy=y*ce-(x+z)*c*se; x0=Math.min(x0,sx); x1=Math.max(x1,sx); y0=Math.min(y0,sy); y1=Math.max(y1,sy); } }
+  VIEW_H=Math.max(y1-y0+1.0,(x1-x0+1.0)*innerHeight/innerWidth,16);
+  const mx=(x0+x1)/2, my=(y0+y1)/2, diff=mx/c, sum=(2.1*ce-my)/(c*se);
+  HOME.set((sum+diff)/2,2.1,(sum-diff)/2);
+}
+addEventListener('resize',()=>{ fitView(); });
+let pan=null;
+addEventListener('pointerdown',e=>{
+  if(e.target!==canvas||e.button!==0||dragging) return;
+  setNdc(e); const o=pickAtPointer();
+  if(o&&o.tap){ audioInit(); const d=ROOMS[levelIdx]; if(d&&d.tap) d.tap(o.tap,amb); e.stopImmediatePropagation(); return; }
+  if(o&&o.mobel&&!HSM_NAH.focus){ audioInit(); lift(o.mobel); e.stopImmediatePropagation(); return; }
+  if(!o&&!HSM_NAH.focus) pan={x:e.clientX,y:e.clientY};
+},true);
+addEventListener('pointermove',e=>{
+  if(!pan) return; if(!(e.buttons&1)){ pan=null; return; }
+  const k=VIEW_H/zoom/innerHeight, dx=(e.clientX-pan.x)*k, dy=(e.clientY-pan.y)*k/Math.sin(EL);
+  pan={x:e.clientX,y:e.clientY};
+  HOME.x=clamp(HOME.x-Math.sin(az)*dx-Math.cos(az)*dy,ROOM.x0,ROOM.x1);
+  HOME.z=clamp(HOME.z+Math.cos(az)*dx-Math.sin(az)*dy,ROOM.z0,ROOM.z1);
+  TARGET.copy(HOME);
+});
+addEventListener('pointerup',()=>{ pan=null; });
+
+/* ---------- Licht, Bewegung, Raumklang ---------- */
+const _applyNight=applyNight;
+applyNight=function(){ _applyNight(); const d=ROOMS[levelIdx]; if(d&&d.light) d.light(S.night); };
+const _updateGlows=updateGlows;
+updateGlows=function(){
+  _updateGlows();
+  const d=ROOMS[levelIdx]; if(!d||!amb) return;
+  const src=[];
+  for(const r of placed) if(d.lamps&&d.lamps[r.k]){ const [y,c,i]=d.lamps[r.k]; src.push([r.x,y,r.z,c,i]); }
+  if(d.glows) d.glows((x,y,z,c,i)=>src.push([x,y,z,c,i]),amb);
+  let i=glows.findIndex(g=>g.intensity===0); if(i<0) return;
+  for(const q of src){ if(i>=glows.length) break; const l=glows[i++]; l.position.set(q[0],q[1],q[2]); l.color.setHex(q[3]); l.intensity=q[4]*(1+0.07*Math.sin(time*9+i*2)); }
+};
+const _updateFurn=updateFurn;
+updateFurn=function(dt){
+  _updateFurn(dt);
+  const d=ROOMS[levelIdx]; if(!d||!amb) return;
+  amb.t+=dt; amb.frame+=dt;
+  if(amb.frame>0.09){ amb.frame=0; for(const w of amb.windows) w.draw(amb.t); }
+  if(!inBurg()) for(const f of flames){ const k=1+0.14*Math.sin(time*13+f.p); f.g.scale.set(1,k,1); }
+  if(d.update) d.update(dt,amb);
+};
+
+/* anklickbare Dinge, die nicht zu einem Möbel gehören (an Wänden, in der Luft) */
+const hot=(key,obj)=>{ obj.userData.tap=key; amb.hot.push(obj); return obj; };
+const seen=o=>{ for(;o;o=o.parent) if(!o.visible) return false; return true; };
+const _pick=pickAtPointer;
+pickAtPointer=function(){
+  const o=_pick(); if(o||!amb||!ROOMS[levelIdx]) return o;
+  const hit=ray.intersectObjects(amb.hot,true).find(h=>seen(h.object));
+  return hit?ownerOf(hit.object):null;
+};
+
+/* ---------- Räume anmelden, speichern, laden ---------- */
+function register(n,d){
+  ROOMS[n]=d;
+  BUILDERS[n]=()=>{ amb={t:0,frame:0,windows:[],hot:[]}; flames.length=0; torches.length=0; d.build(amb); restorePlaced(n); };
+  LEVELS[n].items=lst(d.items);
+  if(d.hint) LEVELS[n].hint=d.hint+' Möbel kommen aus der Möbel-Kiste (R dreht, F wechselt die Variante), leeren Boden ziehen verschiebt die Ansicht.';
+  if(d.bg) LEVELS[n].bg=d.bg;
+  if(d.actor) LEVELS[n].actor=d.actor;
+}
+const _saveGame=saveGame;
+saveGame=function(){
+  if(!loaded) return;
+  _saveGame();
+  if(ROOMS[levelIdx]){ S.levels[levelIdx].mobel=placed.map(r=>({k:r.k,v:r.v,id:r.id,x:r.x,z:r.z,face:r.face})); persist(); }
+};
+const _loadLevel=loadLevel;
+loadLevel=function(n){
+  pan=null; footMark.visible=false; tip.hidden=true; zoomT=zoom=1;
+  Object.assign(sun.shadow.camera,{left:-19,right:19,top:19,bottom:-19}); sun.shadow.camera.updateProjectionMatrix();
+  _loadLevel(n);
+  fitView(); TARGET.copy(HOME); setCam();
+  // Möbel landen immer in der Möbel-Kiste
+  queue=queue.map(k=>k.startsWith('m_')?k.split(':').slice(0,2).join(':'):k); applyNight();
+};
+/* einmal nach dem großen Umbau: alle Räume fangen neu an, der alte Stand bleibt als Sicherung */
+function start(){
+  if(S.muster===2) return;
+  if(Object.keys(S.levels).length) localStorage.setItem('hsm-save-1-vor-0.23',JSON.stringify(S));
+  S.levels={}; S.muster=2; persist();
+}
+return {ROOMS,MOBEL,register,start,mobel,kasten,hot,it,col,legs,ring,liveCanvas,screen,deco,block,quiet,floorFor,polyShell,inPoly,canPlace,commit,footprint,
+  get placed(){ return placed; },get amb(){ return amb; },get home(){ return HOME; }};
+})();
