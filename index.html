@@ -48,7 +48,7 @@
 </head>
 <body>
 <canvas id="c"></canvas>
-<div id="tl"><div id="tlhead"><b id="lvl"></b><span id="ver">v0.16 · 16.12.2026</span></div><p id="hint"></p></div>
+<div id="tl"><div id="tlhead"><b id="lvl"></b><span id="ver">v0.17 · 16.12.2026</span></div><p id="hint"></p></div>
 <div id="tr">
   <div id="head"><span id="score">0</span><span id="stat"></span></div>
   <div id="more">
@@ -227,12 +227,14 @@ function makeWall(nx,nz,paint,base,trim){
   walls.push({g,n:new T.Vector2(nx,nz),m:mats[idx]});
   return g;
 }
+// Boden in der Tiefe leicht nach hinten setzen, damit die unteren Umrandungen nicht mit ihm flackern
+const sunk=units=>({polygonOffset:true,polygonOffsetFactor:1,polygonOffsetUnits:units});
 function buildShell(o){
   const W=ROOM.x1, D=ROOM.z1;
   const floorTex=ctex(64,64,o.floor,o.floorRep[0],o.floorRep[1]);
-  const floorM=new T.Mesh(new T.PlaneGeometry(2*W,2*D),new T.MeshStandardMaterial({map:floorTex,roughness:0.9}));
+  const floorM=new T.Mesh(new T.PlaneGeometry(2*W,2*D),new T.MeshStandardMaterial(Object.assign({map:floorTex,roughness:0.9},sunk(4000))));
   floorM.rotation.x=-Math.PI/2; floorM.receiveShadow=true; world.add(floorM);
-  bx(world,2*W+0.8,0.6,2*D+0.8,o.slab,0,-0.31,0,{out:0.06});
+  bx(world,2*W+0.8,0.6,2*D+0.8,o.slab,0,-0.31,0,{out:0.06,m:sunk(8000)});
   const w={L:makeWall(1,0,o.wall,o.wallBase,o.trim),R:makeWall(-1,0,o.wall,o.wallBase,o.trim),
            B:makeWall(0,1,o.wall,o.wallBase,o.trim),F:makeWall(0,-1,o.wall,o.wallBase,o.trim)};
   floorSurf={id:'boden',furn:null,tag:'boden',kind:'floor',y:0,x0:ROOM.x0,x1:ROOM.x1,z0:ROOM.z0,z1:ROOM.z1,clear:99};
@@ -242,7 +244,7 @@ function buildRug(rect,paint,edge){
   RUG=rect;
   const tex=ctex(64,64,paint,1,1);
   const mats=[0,1,2,3,4,5].map(()=>mat(edge));
-  mats[2]=new T.MeshStandardMaterial({map:tex,roughness:1});
+  mats[2]=new T.MeshStandardMaterial(Object.assign({map:tex,roughness:1},sunk(3000)));
   const m=new T.Mesh(new T.BoxGeometry(RUG.x1-RUG.x0,RUG_Y,RUG.z1-RUG.z0),mats);
   m.position.set((RUG.x0+RUG.x1)/2,RUG_Y/2,(RUG.z0+RUG.z1)/2); m.receiveShadow=true; world.add(m);
   rugSurf={id:'teppich',furn:null,tag:'teppich',kind:'rug',y:RUG_Y,x0:RUG.x0,x1:RUG.x1,z0:RUG.z0,z1:RUG.z1,clear:99};
