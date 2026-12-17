@@ -14,6 +14,8 @@
 const $=id=>document.getElementById(id);
 const TABLET=navigator.maxTouchPoints>0&&!matchMedia('(hover:hover)').matches;
 let lastType='mouse';
+/* Eingaben zuerst ans Tutorial (menu.js setzt HSM_INPUTGATE): echte Klicks beenden die Vorführung */
+for(const ev of ['pointerdown','pointermove','keydown','wheel','touchstart','contextmenu']) addEventListener(ev,e=>{ if(window.HSM_INPUTGATE) window.HSM_INPUTGATE(e); },{capture:true,passive:true});
 window.HSM_PEN=TABLET;
 addEventListener('pointerdown',e=>{ lastType=e.pointerType||'mouse'; window.HSM_PEN=lastType!=='mouse'; },true);
 /* Tasten zuerst ans Hauptmenü (menu.js setzt HSM_KEYGATE) */
