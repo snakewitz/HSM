@@ -58,7 +58,9 @@ const palTintable=g=>palMeshes(g,true).some(([m,c])=>palInfo(m,c,false,true));
 function palette(n,list,leaf){
   const d=ROOMS[n]; d.palette=list; d.leaf=leaf||[];
   for(const key of new Set(lst(d.items).filter(k=>MOBEL[k]))){
-    const vs=VARIANTS[key], b=vs[0];
+    const vs=VARIANTS[key], b=vs[0], sig=v=>{ const g=new T.Group(); v.build(g); const a=[]; g.traverse(m=>{ if(m.isMesh) a.push([m.geometry.type,m.position.x,m.position.y,m.position.z,m.scale.x,m.scale.y,m.scale.z,m.rotation.x,m.rotation.y,m.rotation.z].map(x=>typeof x==='number'?Math.round(x*50):x).join(':')); }); return a.join('|'); }, s0=sig(b);
+    // reine Farbvarianten (gleiche Form) fallen aus der F-Reihenfolge, bleiben aber für alte Spielstände baubar
+    for(let i=1;i<vs.length;i++) if(sig(vs[i])===s0) vs[i].hide=true;
     for(const [name,hex] of list) vs.push({r:b.r,h:b.h,map:null,label:name,build:b.build,recolor:g=>palApply(g,hex,false,d.leaf.includes(key))});
     MOBEL[key].n=vs.length;
   }
@@ -251,7 +253,7 @@ function mobelHover(it_){
 }
 const turnMobel=(it_,dir)=>{ it_.face=FACE_ORDER[(FACE_ORDER.indexOf(it_.face||'S')+dir+4)%4]; sfx.pop(); };
 function nextVariant(it_){
-  it_.v=(it_.v+1)%MOBEL[it_.type].n;
+  { const vs=VARIANTS[it_.type]; let v=it_.v; do v=(v+1)%vs.length; while(vs[v].hide); it_.v=v; }
   const g=it_.group; for(let i=g.children.length-1;i>=0;i--) g.remove(g.children[i]);
   buildItem(g,it_.type,it_.v); sfx.pop(); puff(g.position.x,g.position.y+0.5,g.position.z,0.6);
 }

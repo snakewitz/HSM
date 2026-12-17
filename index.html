@@ -48,7 +48,7 @@
 </head>
 <body>
 <canvas id="c"></canvas>
-<div id="tl"><div id="tlhead"><b id="lvl"></b><span id="ver">v0.31 · 17.12.2026</span></div><p id="hint"></p></div>
+<div id="tl"><div id="tlhead"><b id="lvl"></b><span id="ver">v0.32 · 17.12.2026</span></div><p id="hint"></p></div>
 <div id="tr">
   <div id="head"><span id="score">0</span><span id="stat"></span></div>
   <div id="more">
@@ -2120,7 +2120,7 @@ function restoreItems(d){
   const got={}; for(const e of d.items) got[e.t]=(got[e.t]||0)+1;
   for(const k of queue){ const t=k.split(':')[0]; got[t]=(got[t]||0)+1; }
   for(const r of d.mobel||[]) got[r.k]=(got[r.k]||0)+1;
-  for(const t in want) for(let i=got[t]||0;i<want[t];i++){ queue.push(t+':'+Math.floor(Math.random()*(VARIANTS[t]||[{}]).length)); total++; }
+  for(const t in want) for(let i=got[t]||0;i<want[t];i++){ queue.push(t+':'+Math.floor(Math.random()*(VARIANTS[t]||[{}]).length)); /* versteckte Farbvarianten werden unten getauscht */ total++; }
 }
 
 /* ----- Sticker (ohne Bewertung, wo etwas liegt) ----- */
@@ -2249,7 +2249,7 @@ function loadLevel(n){
   document.body.style.background='radial-gradient(ellipse at 50% 40%,'+c[0]+' 0%,'+c[1]+' 70%,'+c[2]+' 100%)';
   const bags={};
   queue=lv.items.map(t=>{
-    if(!bags[t]||!bags[t].length) bags[t]=(VARIANTS[t]||[{}]).map((_,i)=>i).sort(()=>Math.random()-0.5);
+    if(!bags[t]||!bags[t].length) bags[t]=(VARIANTS[t]||[{}]).map((_,i)=>i).filter(i=>!(VARIANTS[t]&&VARIANTS[t][i]&&VARIANTS[t][i].hide)).sort(()=>Math.random()-0.5);
     const lost=Math.random()<0.1?':'+pick(boxes).cat:'';
     return t+':'+bags[t].pop()+lost;
   }); total=queue.length;
@@ -2453,7 +2453,7 @@ requestAnimationFrame(frame);
 </script>
 <script src="mittelalter.js?v=30"></script>
 <script src="raeume.js?v=24"></script>
-<script src="kit.js?v=31"></script>
+<script src="kit.js?v=32"></script>
 <script src="musterraeume.js?v=30"></script>
 <script src="raeume2000.js?v=30"></script>
 <script src="raeumeburg.js?v=30"></script>
