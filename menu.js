@@ -709,7 +709,7 @@ function openMenu(v){
   stopDemo(); if(dragging) cancelDrag(); if(petDrag) dropActor(); thumb();
   open=true; view=v||'main'; confirmDel=0; render(); menu.hidden=false; document.body.classList.add('menu');
 }
-function closeMenu(){ open=false; menu.hidden=true; document.body.classList.remove('menu');
+function closeMenu(){ open=false; menu.hidden=true; document.body.classList.remove('menu'); if(typeof levelButtons==='function') levelButtons();
   if(tut&&!tut.tried&&!tut.ok&&!tut.done) setTimeout(()=>{ if(!open&&tut&&!tut.tried&&!run) startDemo(); },500); }
 window.HSM_MENU={open:openMenu,close:closeMenu,tutorial:startTutorial,step:i=>{ if(tut) beginStep(i); },get demo(){ return !!run; },get isOpen(){ return open; },get tut(){ return tut; }};
 
