@@ -40,6 +40,7 @@ const ring=(g,r,t,c,x,y,z,flat,o)=>add(g,new T.TorusGeometry(r,t,6,22),c,x,y,z,O
 
 /* ---------- Kleidung hängend: Bügel oben bei y=0, Stoff flach quer zur Stange (dünn in x) ---------- */
 const hanger=(g,c)=>{ add(g,new T.TorusGeometry(0.06,0.014,5,12,Math.PI*1.3),c||0x8d96a8,0,0.0,0,{r:[0,RX,0],out:0}); stick(g,[0,-0.06,0],[0,-0.16,-0.26],0.022,0xc99a63); stick(g,[0,-0.06,0],[0,-0.16,0.26],0.022,0xc99a63); };
+window.HSM_HANGER=hanger;
 HANG.shirt=g=>{ hanger(g); bx(g,0.1,0.72,0.62,0x4da6ff,0,-0.54,0); [-1,1].forEach(k=>bx(g,0.09,0.32,0.2,0x4da6ff,0,-0.3,k*0.38,{r:[k*0.5,0,0]})); bx(g,0.11,0.04,0.22,0xffffff,0,-0.2,0,{out:0}); sp(g,0.13,0xffd86b,0,-0.5,0,{s:[0.42,1,1],out:0}); };
 HANG.jeans=g=>{ hanger(g,0xc99a63); bx(g,0.06,0.08,0.56,0x8c5a32,0,-0.2,0,{out:0.02}); [-0.15,0.15].forEach(z=>bx(g,0.1,1.0,0.25,0x4d74b0,0,-0.74,z)); bx(g,0.11,0.24,0.56,0x5a86c6,0,-0.35,0); };
 HANG.schal=g=>{ hanger(g); [-0.12,0.12].forEach((z,k)=>{ bx(g,0.06,0.9-k*0.2,0.22,0xc0553a,0.02*(k?1:-1),-0.6+k*0.1,z); [0.2,0.45].forEach(f=>bx(g,0.07,0.07,0.23,0xf4e2c0,0.02*(k?1:-1),-0.2-f*(0.9-k*0.2),z,{out:0})); }); };

@@ -275,7 +275,7 @@ function buildTower(a){
   buildBox(...P.box);
 }
 register(CH2,{build:buildTower,
-  items:'flakon*4,krone,diadem,gewand*3,pantoffel*2,stiefel*2,samtkissen*2,fell,schatulle,kette,spiegel,kamm,leuchter*2,puppe,nachttopf,laute,gemaelde*3,m_gewandschrank,m_putztisch,m_wappenkommode,m_kleidertruhe,m_gewandstaender,m_schemel,m_waschtisch_k,m_standbord,m_lehnstuhl,m_kandelaber,m_wiege,m_harfe',
+  items:'flakon*4,krone,diadem,gewand*3,pantoffel,stiefel*2,samtkissen,faecher,stickrahmen,fell,schatulle,kette,spiegel,kamm,leuchter*2,puppe,nachttopf,laute,gemaelde*3,m_gewandschrank,m_putztisch,m_wappenkommode,m_kleidertruhe,m_gewandstaender,m_schemel,m_waschtisch_k,m_standbord,m_lehnstuhl,m_kandelaber,m_wiege,m_harfe',
   hint:'Bettvorhänge, Kamin und Fenster kann man anklicken.', bg:'#2a2a5a,#191938,#0a0a1c',
   lamps:{m_kandelaber:[3.0,0xffb860,1.0]},
   light(){ hemi.intensity=0.5; hemi.color.set(0x9aa6e8); sun.intensity=0.34; sun.color.set(0xbcc8ff); },
@@ -342,7 +342,7 @@ function buildCellar(a){
   buildBox(...P.box);
 }
 register(CH2+1,{build:buildCellar,
-  items:'vorrat*5,kessel*2,holzschale*5,holzteller*8,krug*3,brotlaib*3,kaeserad*3,obstkorb*2,wurst*2,braten*2,mehlsack,fass*2,kraeuterbund*3,moerser*2,honigtopf,m_hackklotz,m_fassregal,m_kuechentafel,m_brotregal,m_speiseschrank,m_mehltruhe,m_regentonne,m_holzstapel,m_krugbank,m_gewuerzbord',
+  items:'vorrat*5,kessel*2,holzschale*4,holzteller*8,krug*2,brotlaib*2,kaeserad*2,obstkorb,wurst,braten,mehlsack,fass*2,kraeuterbund*2,moerser,honigtopf,zwiebelzopf,kohlkopf,rueben,eierkorb,fisch,pastete,kuerbis,m_hackklotz,m_fassregal,m_kuechentafel,m_brotregal,m_speiseschrank,m_mehltruhe,m_regentonne,m_holzstapel,m_krugbank,m_gewuerzbord',
   hint:'Der Kessel schürt das Feuer, die Würste lassen sich anstupsen.', bg:'#4a2f22,#2a1c16,#140d0a',
   light(night){ hemi.intensity=night?0.34:0.5; hemi.color.set(0xffd8b0); sun.intensity=night?0.2:0.36; sun.color.set(0xffc890); },
   layouts:[
@@ -410,7 +410,7 @@ function buildYard(a){
   buildBox(1.6,3.2);
 }
 register(CH2+3,{build:buildYard,
-  items:'meisterhammer*4,zange*4,hufeisen*6,barren*8,schwert*3,schild*3,axt*3,eimer*2,kohle*2,helm*3,kettenhemd*2,kreuzschwerter,blasebalg,schleifstein,naegel*3,m_werkbank,m_waffenstaender,m_ruestspind,m_helmbaum,m_ruststange,m_schleifbank,m_kohlenkiste,m_eisenregal,m_heuballen,m_handkarren',
+  items:'meisterhammer*4,zange*3,hufeisen*4,barren*5,schwert*3,schild*3,axt*2,eimer*2,kohle*2,helm*3,kettenhemd*2,kreuzschwerter,blasebalg,schleifstein,naegel*2,dolch,streitkolben,sporen,giesskelle,gussform,feile,armschiene,m_werkbank,m_waffenstaender,m_ruestspind,m_helmbaum,m_ruststange,m_schleifbank,m_kohlenkiste,m_eisenregal,m_heuballen,m_handkarren',
   hint:'Fünfmal auf den Amboss schmiedet ein Schwert. Blasebalg, Trog und Baum kann man anklicken.', bg:'#f0a060,#9a5a82,#2e2a5a',
   light(night){ if(!night){ hemi.intensity=0.6; hemi.color.set(0xffd0b8); sun.intensity=0.62; sun.color.set(0xffa870); } },
   layouts:[
@@ -483,7 +483,7 @@ function buildSpire(a){
   buildBox(-2.6,3.6);
 }
 register(CH2+4,{build:buildSpire,
-  items:'foliant*5,rolle*8,tintenfass*4,sanduhr*3,kristall,schaedel*3,trank*8,astrolab*2,fernrohr*2,lupe*2,karte*4,m_folianten,m_rollenregal,m_lesepult,m_alchemietisch,m_kartenschrank,m_trankschrank,m_ohrensessel,m_runentruhe,m_buecherleiter',
+  items:'foliant*5,rolle*5,tintenfass*2,sanduhr*2,kristall,schaedel*2,trank*5,astrolab,fernrohr*2,lupe,karte*3,zauberstab,federkiel,zauberhut,froschglas,mondglobus,eule,alraune,phiolen,kerzenbund,drachenei,runenstein,amulett,m_folianten,m_rollenregal,m_lesepult,m_alchemietisch,m_kartenschrank,m_trankschrank,m_ohrensessel,m_runentruhe,m_buecherleiter',
   hint:'Zünde die Kerzen an und fang die Zauberbücher. Die Kristallkugel sucht ihren Sockel …', bg:'#2a2a62,#171740,#08081c',
   layouts:[
     {geheim:[0,-7.0,'S'],regal:[-7.06,0,'E'],sockel:[5.7,1.4]},   // Geheimfach hinten, Bücherwand links

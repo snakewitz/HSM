@@ -3,7 +3,7 @@
    Wohnzimmer (2000er) und Thronsaal (Burg)
    ========================================================= */
 (()=>{
-const {register,mobel,it,col,legs,liveCanvas,quiet,at}=KIT;
+const {register,mobel,kasten,it,col,legs,liveCanvas,quiet,at}=KIT;
 const WOHN=2, THRON=CH2+2, RX=Math.PI/2;
 let amb=null;
 /* Wohnzimmer, Anfang der 2000er */
@@ -32,6 +32,33 @@ mobel('m_korb','Korbtruhe',2.0,1.2,0.8,g=>{ bx(g,2,0.6,1.2,0xb98650,0,0.3,0); fo
 mobel('m_stehlampe','Bogenlampe',1.0,1.0,3.6,g=>{ cy(g,0.42,0.46,0.1,0x30343f,0,0.05,0); cy(g,0.05,0.05,2.6,0xd8dee8,0,1.35,0); add(g,new T.TorusGeometry(0.55,0.05,6,16,Math.PI/2),0xd8dee8,0.55,2.65,0,{r:[0,Math.PI,-Math.PI/2],out:0});
   cy(g,0.2,0.42,0.5,0xfff0c0,0.5,2.95,0,{m:{emissive:0xffc860,emissiveIntensity:0.7}}); },[],[0xfff0c0,0xd8dee8],[[0xffc2d8,0x3a3446],[0xc8f0e0,0xd9a84a]]);
 mobel('m_palme','Zimmerpalme',1.2,1.2,2.8,g=>{ cy(g,0.4,0.3,0.6,0x4db8a8,0,0.3,0); cy(g,0.07,0.1,1.5,0x8c6238,0,1.3,0); for(let i=0;i<7;i++){ const a=i/7*TAU; sp(g,0.5,i%2?0x3f9a57:0x58b368,Math.cos(a)*0.45,2.1+(i%2)*0.18,Math.sin(a)*0.45,{s:[1.2,0.12,0.42],r:[0,-a,-0.45],out:0.02}); } },[],[0x4db8a8,0x58b368,0x3f9a57],[[0xe0526a,0x8fce5a,0x6aa83a],[0xf4ece0,0x3fa08a,0x2f7a6a]]);
+mobel('m_esstisch','Esstisch mit Stühlen',3.4,2.9,2.1,(g,i)=>{ const top=i===1?0xfff7ea:0xc99a63, leg=i===1?0xd8dee8:0x8c6238, seat=[0xe05a8a,0x4db8a8,0xf29a4a][i];
+  bx(g,2.6,0.12,1.5,top,0,1.3,0); if(i===2) cy(g,0.2,0.3,1.24,leg,0,0.62,0); else [[-1,-1],[1,-1],[-1,1],[1,1]].forEach(([a,b])=>bx(g,0.12,1.24,0.12,leg,a*1.15,0.62,b*0.6,{out:0.03}));
+  [[-0.65,1],[0.65,1],[-0.65,-1],[0.65,-1]].forEach(([x,k])=>{ const z=k*1.15; bx(g,0.8,0.1,0.75,seat,x,0.85,z); bx(g,0.8,0.9,0.1,leg,x,1.35,z+k*0.33); [[-1,-1],[1,-1],[-1,1],[1,1]].forEach(([a,b])=>bx(g,0.07,0.8,0.07,leg,x+a*0.33,0.4,z+b*0.3,{out:0.02})); }); },
+  [[1.36,-1.2,1.2,-0.66,0.66]],[0xc99a63],[[0xfff7ea],[0x8c6238]]);
+mobel('m_buecherregal','Bücherregal',2.8,0.95,4.2,(g,i)=>{ const c=0xb98650, d=0x8c6238;
+  bx(g,2.8,4.1,0.08,d,0,2.05,-0.44); [-1.35,1.35].forEach(x=>bx(g,0.1,4.2,0.95,c,x,2.1,0)); [0.12,1.12,2.12,3.12,4.12].forEach(y=>bx(g,2.8,0.1,0.95,c,0,y-0.05,0));
+  if(i===1) bx(g,2.9,0.16,1.0,d,0,4.25,0); if(i===2) [-0.45,0.45].forEach(x=>bx(g,0.06,4.0,0.9,c,x,2.05,0)); },
+  [0.12,1.12,2.12,3.12].map((y,k)=>[y,-1.25,1.25,-0.36,0.42,k<3?0.88:99,true]),[0xb98650,0x8c6238],[[0xfff7ea,0xe8e0d0],[0x3a3446,0x2a2634]]);
+kasten('m_sideboard','Sideboard',3.4,1.1,1.5,(U,i)=>{
+  drawers(U,{h:1.3,color:i===2?0x3a3446:0xfff7ea,front:[0xd8323c,0x4db8a8,0xd9a84a][i],topColor:i===2?0x2a2634:0xe8e0d0,rows:1,cols:3,top:'ablage'});
+  [-1.5,1.5].forEach(x=>[-0.4,0.4].forEach(z=>cy(U.l,0.05,0.04,0.2,0x30343f,x,-0.02,z)));
+});
+mobel('m_hifi','Stereoanlage',2.6,1.0,1.9,(g,i)=>{ const c=i===1?0x30343f:0xc8cdd8, sp_=i===2?0x6a4a30:0x30343f;
+  bx(g,1.2,0.06,0.9,0x30343f,0,0.2,0); [0.5,0.9,1.3].forEach((y,k)=>{ bx(g,1.1,0.34,0.8,c,0,y,0); bx(g,0.5,0.1,0.02,k===1?0x4dc8f0:0x22222c,-0.15,y+0.03,0.41,{out:0,m:k===1?{emissive:0x2a8ac0,emissiveIntensity:0.7}:{}}); cy(g,0.08,0.08,0.03,0x8d96a8,0.35,y,0.41,{r:[RX,0,0],out:0}); });
+  [-0.95,0.95].forEach(x=>{ bx(g,0.6,1.8,0.7,sp_,x,0.9,0); [0.55,1.15].forEach((y,k)=>cy(g,k?0.14:0.22,k?0.14:0.22,0.03,0x14101f,x,y,0.36,{r:[RX,0,0],out:0})); }); },
+  [[1.48,-0.5,0.5,-0.36,0.36]],[0xc8cdd8,0x30343f],[[0x30343f,0x22222c],[0xc0553a,0x30343f]]);
+mobel('m_fernsehsessel','Fernsehsessel',1.8,2.0,1.9,(g,i)=>{ const c=0x8c5a3a, c2=0xa86a46;
+  bx(g,1.5,0.6,1.3,c,0,0.45,-0.25); bx(g,1.5,1.3,0.35,c,0,1.2,-0.8,{r:[-0.12,0,0]}); [-0.68,0.68].forEach(x=>bx(g,0.3,0.55,1.3,c2,x,0.95,-0.25)); bx(g,1.3,0.25,0.6,c2,0,0.85,-0.1);
+  bx(g,1.3,0.22,0.6,c,0,0.55,0.65,{r:[0.25,0,0]}); bx(g,1.2,0.12,1.2,0x3a2416,0,0.06,-0.2); },
+  [[1.24,0.53,0.82,-0.8,0.3]],[0x8c5a3a,0xa86a46],[[0x3a3446,0x4a4458],[0x6a8a4a,0x7c9c58]]);
+mobel('m_kamin','Elektrokamin',2.6,0.9,2.3,(g,i)=>{ const c=[0xfff7ea,0x8a8494,0xc0553a][i];
+  bx(g,2.6,1.7,0.8,c,0,0.85,-0.05); bx(g,2.9,0.16,1.0,i===2?0x6a4a30:0xe8e0d0,0,1.78,0); bx(g,1.5,1.0,0.1,0x22222c,0,0.75,0.36,{out:0.02});
+  [-0.35,0,0.35].forEach((x,k)=>flame(g,x,0.38,0.33,k===1?1.4:1)); bx(g,1.2,0.12,0.2,0x4a3020,0,0.3,0.3,{out:0}); },
+  [[1.86,-1.35,1.35,-0.45,0.45]],[0xfff7ea],[[0x8a8494],[0xc0553a]]);
+mobel('m_gummibaum','Gummibaum',1.3,1.3,3.4,(g,i)=>{ const pot=[0xfff7ea,0xe05a8a,0x30343f][i];
+  cy(g,0.48,0.38,0.75,pot,0,0.38,0); cy(g,0.44,0.44,0.05,0x5a3b2a,0,0.74,0,{out:0}); cy(g,0.05,0.07,2.4,0x6a4a30,0,1.9,0);
+  for(let k=0;k<11;k++){ const a=k*2.4, y=1.2+k*0.2; sp(g,0.3,k%2?0x2f6a3e:0x3f8a52,Math.cos(a)*0.32,y,Math.sin(a)*0.32,{s:[0.55,0.12,1],r:[0.3,-a,0.6]}); } },[],[0xfff7ea],[[0xe05a8a],[0x30343f]]);
 /* Thronsaal */
 mobel('m_tafel','Ratstafel',3.8,1.5,1.35,g=>{ bx(g,3.8,0.18,1.5,0x4a2e20,0,1.26,0); [-1.4,1.4].forEach(x=>{ bx(g,0.4,1.1,1.3,0x5a5668,x,0.6,0); bx(g,0.7,0.14,1.5,0x46425a,x,0.07,0); }); bx(g,2.6,0.14,0.14,0x3a3a46,0,0.6,0); bx(g,3.82,0.06,0.45,0x6a1a26,0,1.36,0,{out:0}); },
   [[1.39,-1.8,1.8,-0.65,0.65]],[0x4a2e20,0x6a1a26],[[0x2f2a30,0x24427a],[0x6a4a30,0x1f5a4a]]);
@@ -180,10 +207,10 @@ function tap(k){
   else if(k==='gong'){ amb.gong=1.6; [73,110,147,196].forEach((f,i)=>tone('sine',f,f*0.99,3.2,0.45-i*0.08)); noise(0.6,0.3,'bandpass',500); }
 }
 register(WOHN,{build:buildWohnzimmer,tap,
-  items:'dvd*5,sofakissen*3,fernbedienung,controller*2,konsole,plattenspieler,platten*2,zeitschrift*2,chips,spiel*4,kamera,globus,aquarium,ukulele,vase*2,kerze,kaktus,wolle,radio,cds*5,vhs*3,klapphandy,mp3,tamagotchi,discman,lavalampe,gameboy,fotoalbum*2,zauberwuerfel,walkman,kassette*2,telefon,popcorn,wandbild*6,'+
-  'm_sofa,m_sessel,m_sitzsack,m_couchtisch,m_cdturm,m_wuerfel,m_beistell,m_korb,m_stehlampe,m_palme',
+  items:'dvd*5,sofakissen*4,fernbedienung,controller*2,konsole,plattenspieler,platten*3,zeitschrift*3,chips,spiel*2,kamera,globus,aquarium,ukulele,vase*2,kerze*2,kaktus,wolle,radio,cds*3,vhs*3,klapphandy,mp3,tamagotchi,discman,lavalampe,gameboy,fotoalbum*2,zauberwuerfel,walkman,kassette*2,telefon,popcorn,buch*4,pflanze,uhr,bonsai,salzlampe,salzstangen,disketten,webcam,pcboxen,knabberschale,brettspiel*2,wandbild*6,'+
+  'm_sofa,m_sessel,m_sitzsack,m_couchtisch,m_cdturm,m_wuerfel,m_beistell,m_korb,m_stehlampe,m_palme,m_esstisch,m_buecherregal,m_sideboard,m_hifi,m_fernsehsessel,m_kamin,m_gummibaum',
   hint:'Fernseher, Uhr und Lichterkette kann man anklicken.', bg:'#3a3050,#201a36,#120e22',
-  lamps:{m_stehlampe:[3.0,0xffd28a,0.9]},
+  lamps:{m_stehlampe:[3.0,0xffd28a,0.9],m_kamin:[0.8,0xff9a40,0.8]},
   light(night){ if(!night){ hemi.intensity=0.68; hemi.color.set(0xffe4d0); sun.intensity=0.6; sun.color.set(0xffd2a8); } },
   layouts:[
     {tv:[1.7,-6.8,'S'],schrank:[-1.95,-6.9,'S'],pc:[8.7,-6.8,'S'],kommode:[-7.1,-1.3,'S'],rug:{x0:-4.5,x1:4.5,z0:-1.6,z1:4.6},box:[-7.5,4.2]},   // Fernsehecke in der Mitte der Rückwand
@@ -201,7 +228,7 @@ register(WOHN,{build:buildWohnzimmer,tap,
       if(amb.tick<=0){ amb.tick=1.02; tone('square',amb.odd?1150:900,null,0.015,0.018); amb.odd=!amb.odd; } }
   }});
 register(THRON,{build:buildThronsaal,tap,
-  items:'wappenbecher*4,banner*4,wappen*2,geweih,zepter,reichsapfel,pokal*2,kelch*3,juwel*2,muenzen*4,fanfare,schachfigur*3,trinkhorn*2,goldbarren*4,siegel,urkunde*2,amphore*2,zinnritter*2,'+
+  items:'wappenbecher*4,banner*3,wappen*2,geweih,zepter,reichsapfel,pokal*2,kelch*2,juwel*2,muenzen*2,fanfare,schachfigur*3,trinkhorn*2,goldbarren*2,siegel,urkunde*2,amphore*2,zinnritter*2,lorbeerkranz,glocke,karaffe,prunkteller,pfauenfedern,'+
   'm_tafel,m_bank*2,m_feuer*4,m_sockel*3,m_steinregal,m_schatztruhe,m_ruestung',
   hint:'Gong und Teppichrolle kann man anklicken. Der Hofnarr klaut, wenn ihm langweilig ist.', bg:'#2a1a30,#160e1e,#08050c',
   lamps:{m_feuer:[2.6,0xff8a3c,1.5]},

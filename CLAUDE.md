@@ -35,9 +35,13 @@ Die Skripte überschreiben nacheinander globale Funktionen; die Reihenfolge in `
 | `musterraeume.js` | Wohnzimmer und Thronsaal |
 | `raeume2000.js` | Dachzimmer, Retro-Diner, Spa-Bad, Baumhaus |
 | `raeumeburg.js` | Turmzimmer, Gewölbeküche, Schmiede, Zauberturm |
+| `vielfalt.js` | zusätzliche Gegenstände für alle Räume (je Raum eigene) |
 | `fotos.js` | verschlüsselte Fotos |
 
 Level-Reihenfolge: 0–4 Schlafzimmer, Küche, Wohnzimmer, Bad, Kinderzimmer; 5–9 Königsgemach, Burgküche, Thronsaal, Schmiede, Bibliothek.
+
+## Kleidung aufhängen
+Kleidung mit einem Eintrag in `HANG` (kit.js, vielfalt.js) hängt sich an Stangen (`rail()` bzw. `MOBEL[key].rails`). Neue Kleidung braucht einen `HANG`-Eintrag, neue Kleiderständer eine Stange.
 
 ## Testen
 Mit einem lokalen Webserver ausliefern und im Browser alle zehn Level laden (Konsole auf Fehler prüfen). Spielstand liegt in `localStorage` unter `hsm-save-1`.

@@ -190,6 +190,7 @@ const MAT={
   papier:'buch,reihe,dvd,foliant,tagebuch,zeitschrift,platten,malbuch,puzzle,spiel,rolle,karte,poster,kuechenbild,badbild,kinderbild,wandbild,bild,foto,gemaelde,wappen'
 };
 const matOf={}; for(const m in MAT) for(const t of MAT[m].split(',')) matOf[t]=m;
+window.HSM_MAT=o=>{ for(const m in o) for(const t of o[m].split(',')) matOf[t]=m; };
 const CLACK={
   glas(){ tone('sine',2100,1900,0.18,0.2); tone('sine',3150,null,0.12,0.1,0.03); },
   holz(){ tone('triangle',340,190,0.09,0.4); noise(0.04,0.25,'bandpass',900); },
