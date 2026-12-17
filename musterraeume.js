@@ -73,6 +73,36 @@ mobel('m_schatztruhe','Offene Schatztruhe',2.4,1.4,1.5,g=>{ bx(g,2.4,0.7,1.4,0x5
   [[0.76,-1.05,1.05,-0.52,0.56]],[0x5a3a20,0x3a3a46],[[0x6a1a26,0xd9a84a],[0x2f2a30,0x8d96a8]]);
 mobel('m_ruestung','Rüstungsständer',1.2,1.0,2.9,g=>{ cy(g,0.45,0.55,0.16,0x46425a,0,0.08,0); [-0.2,0.2].forEach(x=>cy(g,0.13,0.11,1.1,0x8d96a8,x,0.72,0)); cy(g,0.42,0.3,0.85,0xb8c2d0,0,1.7,0,{s:[1,1,0.7]}); [-0.5,0.5].forEach(x=>{ sp(g,0.22,0x8d96a8,x,2.0,0); cy(g,0.1,0.09,0.7,0x8d96a8,x*1.12,1.6,0); }); sp(g,0.26,0xb8c2d0,0,2.4,0); bx(g,0.3,0.05,0.06,0x14101f,0,2.4,0.24,{out:0}); sp(g,0.11,0x8a1f2a,0,2.72,-0.05,{s:[0.6,1,1.6]}); stick(g,[0.66,0.1,0.1],[0.66,2.9,0.1],0.035,0x6a4128); cy(g,0.001,0.09,0.3,0xd8dee8,0.66,3.0,0.1); },[],[0xb8c2d0,0x8d96a8,0x8a1f2a],[[0x4a4e60,0x34384a,0x24427a],[0xd9a84a,0xb0843a,0x2f6a3a]]);
 
+// weitere eigene Möbel für den großen Thronsaal
+mobel('m_fahnen','Fahnenständer',1.4,1.0,3.6,g=>{ bx(g,1.2,0.3,0.8,0x46425a,0,0.15,0); [-0.3,0.3].forEach((x,i)=>{ stick(g,[x,0.3,0],[x*1.6,3.5,0],0.05,0x4a2e20); sp(g,0.08,0xd9a84a,x*1.62,3.55,0);
+  bx(g,0.62,1.3,0.04,i?0x24427a:0x8a1f2a,x*1.6+(i?0.32:-0.32),2.75,0.02,{r:[0,0,i?-0.08:0.08]}); bx(g,0.62,0.08,0.05,0xd9a84a,x*1.6+(i?0.32:-0.32),2.1,0.02,{out:0}); sp(g,0.13,0xd9a84a,x*1.6+(i?0.32:-0.32),2.8,0.05,{s:[1,1,0.3],out:0}); }); },[]);
+mobel('m_podest','Spielmannspodest',3.0,2.4,1.9,g=>{ bx(g,3.0,0.5,2.0,0x5a3a20,0,0.25,-0.2); for(let k=0;k<6;k++) bx(g,3.02,0.02,0.05,0x4a2e20,0,0.5,-1.1+k*0.36,{out:0});
+  [0.17,0.34].forEach((y,n)=>bx(g,1.2,0.17,0.2,0x6a4a30,0,y-0.085,1.0-n*0.2)); bx(g,2.4,0.05,0.05,0xd9a84a,0,0.48,0.81,{out:0});
+  stick(g,[-1.0,0.5,-0.9],[-1.0,1.55,-0.9],0.04,0x4a2e20); bx(g,0.6,0.42,0.04,0x4a2e20,-1.0,1.62,-0.84,{r:[-0.5,0,0]}); bx(g,0.5,0.32,0.01,0xf2e2b8,-1.0,1.64,-0.82,{r:[-0.5,0,0],out:0});
+  cy(g,0.22,0.22,0.06,0x8a1f2a,1.05,0.92,-0.8); [[0.9,-0.95],[1.2,-0.95],[1.05,-0.6]].forEach(([x,z])=>stick(g,[x,0.5,z],[1.05,0.9,-0.8],0.025,0x4a2e20)); },
+  [[0.5,-1.3,0.55,-1.1,0.75]]);
+mobel('m_wandteppich','Wandteppich-Gestell',3.4,0.9,3.5,g=>{ [-1.55,1.55].forEach(x=>{ bx(g,0.18,3.4,0.18,0x4a2e20,x,1.7,0); bx(g,0.3,0.12,0.85,0x4a2e20,x,0.06,0); sp(g,0.11,0xd9a84a,x,3.48,0); });
+  bx(g,3.3,0.1,0.1,0x4a2e20,0,3.25,0); bx(g,2.8,2.6,0.05,0xd9a84a,0,1.92,0.02); bx(g,2.6,2.4,0.06,0x24427a,0,1.92,0.03,{out:0});
+  bx(g,0.5,1.0,0.07,0xd9a84a,0,2.0,0.04,{out:0}); sp(g,0.28,0xd9a84a,0,2.7,0.05,{s:[1,1,0.2],out:0}); [-0.85,0.85].forEach(x=>bx(g,0.4,0.4,0.07,0x8a1f2a,x,2.6,0.04,{r:[0,0,0.785],out:0}));
+  for(let k=0;k<7;k++) cy(g,0.03,0.001,0.16,0xd9a84a,-1.2+k*0.4,0.56,0.03,{out:0}); },[]);
+mobel('m_schachtisch','Schachtisch',2.6,2.6,1.1,g=>{ bx(g,1.3,0.12,1.3,0x4a2e20,0,0.9,0); cy(g,0.12,0.16,0.84,0x5a3a20,0,0.42,0); bx(g,0.8,0.08,0.8,0x46425a,0,0.04,0);
+  for(let a=0;a<4;a++) for(let b=0;b<4;b++) bx(g,0.25,0.012,0.25,(a+b)%2?0xf4ece0:0x2a2230,-0.375+a*0.25,0.966,-0.375+b*0.25,{out:0});
+  [-1,1].forEach(k=>{ cy(g,0.3,0.3,0.12,0x8a1f2a,k*1.0,0.62,0); [0,TAU/3,TAU*2/3].forEach(q=>stick(g,[k*1.0+Math.cos(q)*0.25,0,Math.sin(q)*0.25],[k*1.0+Math.cos(q)*0.12,0.56,Math.sin(q)*0.12],0.04,0x4a2e20)); }); },
+  [[0.97,-0.55,0.55,-0.55,0.55]]);
+mobel('m_prunkbuffet','Prunkbuffet',4.0,1.2,2.7,g=>{ bx(g,4.0,1.0,1.2,0x4a2e20,0,0.5,0); [-1.3,0,1.3].forEach(x=>{ bx(g,1.1,0.7,0.04,0x5a3a20,x,0.5,0.61,{out:0.02}); sp(g,0.05,0xd9a84a,x,0.5,0.65,{out:0}); });
+  bx(g,4.1,0.1,1.25,0x5a3a20,0,1.02,0); bx(g,3.9,1.6,0.08,0x5a3a20,0,1.85,-0.56); [-1.9,1.9].forEach(x=>bx(g,0.12,1.7,0.5,0x4a2e20,x,1.9,-0.35));
+  [1.65,2.35].forEach(y=>bx(g,3.7,0.07,0.48,0x5a3a20,0,y-0.035,-0.33)); bx(g,4.0,0.14,0.55,0x4a2e20,0,2.72,-0.33); sp(g,0.12,0xd9a84a,0,2.86,-0.4); },
+  [[1.07,-1.9,1.9,-0.05,0.55],[1.65,-1.75,1.75,-0.55,-0.1,0.62,true],[2.35,-1.75,1.75,-0.55,-0.1,0.3,true]]);
+mobel('m_ehrenbank','Ehrenbank mit Baldachin',3.4,1.4,3.3,g=>{ bx(g,3.2,0.5,1.0,0x4a2e20,0,0.25,-0.1); bx(g,3.1,0.14,0.9,0x8a1f2a,0,0.57,-0.08,{out:0.02}); bx(g,3.2,2.0,0.16,0x4a2e20,0,1.55,-0.55);
+  bx(g,2.9,1.4,0.04,0x8a1f2a,0,1.5,-0.46,{out:0}); [-1.62,1.62].forEach(x=>bx(g,0.16,3.2,0.16,0x4a2e20,x,1.6,0.58)); bx(g,3.4,0.16,1.3,0x5a3a20,0,3.2,0.02);
+  for(let k=0;k<8;k++) bx(g,0.42,0.3,0.04,k%2?0xd9a84a:0x8a1f2a,-1.47+k*0.42,2.98,0.66,{out:0}); },
+  [[0.64,-1.45,1.45,-0.45,0.3,2.3]]);
+mobel('m_gabentisch','Gabentisch',3.0,1.6,1.2,g=>{ bx(g,3.0,0.1,1.6,0x4a2e20,0,1.0,0); [-1.35,1.35].forEach(x=>[-0.65,0.65].forEach(z=>bx(g,0.12,0.95,0.12,0x4a2e20,x,0.48,z)));
+  bx(g,3.06,0.04,1.66,0x8a1f2a,0,1.07,0,{out:0.02}); [-1,1].forEach(k=>{ bx(g,3.06,0.5,0.03,0x8a1f2a,0,0.82,k*0.83,{out:0.02}); bx(g,3.06,0.05,0.035,0xd9a84a,0,0.58,k*0.83,{out:0}); }); },
+  [[1.09,-1.4,1.4,-0.7,0.7]]);
+mobel('m_brunnen','Zierbrunnen',2.4,2.4,2.3,g=>{ cy(g,1.15,1.2,0.55,0x8a84a4,0,0.28,0,{},8); cy(g,1.0,1.0,0.06,0x5aa8d0,0,0.5,0,{m:{transparent:true,opacity:0.8,roughness:0.1}},8);
+  cy(g,0.16,0.22,1.2,0x6e6880,0,1.05,0,{},8); cy(g,0.5,0.25,0.2,0x8a84a4,0,1.7,0,{},8); cy(g,0.42,0.42,0.04,0x5aa8d0,0,1.79,0,{m:{transparent:true,opacity:0.8,roughness:0.1}},8);
+  cy(g,0.05,0.07,0.45,0xbfe8f4,0,2.05,0,{m:{transparent:true,opacity:0.55,roughness:0.1}}); sp(g,0.09,0xd9a84a,0,2.32,0); },[]);
 /* ---------- Neue Gegenstände ---------- */
 it('zauberwuerfel','Zauberwürfel',0.2,0.32,g=>{ bx(g,0.3,0.3,0.3,0x22222c,0,0.15,0); [[0xe0526a,0,0.15,0.152,0,0],[0x4d8fe0,0.152,0.15,0,0,RX],[0xf2cf4e,0,0.302,0,-RX,0]].forEach(([c,x,y,z,rx,ry])=>{ const f=new T.Group(); f.position.set(x,y,z); f.rotation.set(rx,ry,0); g.add(f); for(let i=0;i<9;i++) bx(f,0.078,0.078,0.004,c,(i%3-1)*0.092,(Math.floor(i/3)-1)*0.092,0,{out:0}); }); });
 it('walkman','Walkman',0.24,0.14,g=>{ bx(g,0.3,0.12,0.42,0x2f6fb0,0,0.06,0); bx(g,0.22,0.012,0.17,0xcfeaff,0,0.126,-0.05,{out:0}); [-0.05,0.05].forEach(x=>cy(g,0.03,0.03,0.006,0x30343f,x,0.134,-0.05,{out:0})); [-0.08,0,0.08].forEach(x=>bx(g,0.055,0.03,0.04,0xd8dee8,x,0.13,0.15,{out:0})); },{flat:true});
@@ -228,8 +258,8 @@ register(WOHN,{build:buildWohnzimmer,tap,
       if(amb.tick<=0){ amb.tick=1.2; tone('sine',amb.odd?330:262,amb.odd?300:240,0.09,0.07); noise(0.03,0.05,'bandpass',900); amb.odd=!amb.odd; } }
   }});
 register(THRON,{build:buildThronsaal,tap,
-  items:'wappenbecher*4,banner*3,wappen*2,geweih,zepter,reichsapfel,pokal*2,kelch*2,juwel*2,muenzen*2,fanfare,schachfigur*3,trinkhorn*2,goldbarren*2,siegel,urkunde*2,amphore*2,zinnritter*2,lorbeerkranz,glocke,karaffe,prunkteller,pfauenfedern,'+
-  'm_tafel,m_bank*2,m_feuer*4,m_sockel*3,m_steinregal,m_schatztruhe,m_ruestung',
+  items:'wappenbecher*4,banner*3,wappen*2,geweih,zepter,reichsapfel,pokal*2,kelch*2,juwel*2,muenzen*2,fanfare,schachfigur*3,trinkhorn*2,goldbarren*2,siegel,urkunde*2,amphore*2,zinnritter*2,lorbeerkranz,glocke,karaffe,prunkteller,pfauenfedern,schachbrett,schalmei,tamburin,kroenungskissen,silberkanne,brokatballen,'+
+  'm_tafel,m_bank*2,m_feuer*2,m_sockel*2,m_steinregal,m_schatztruhe,m_ruestung,m_fahnen*2,m_podest,m_wandteppich,m_schachtisch,m_prunkbuffet,m_ehrenbank,m_gabentisch,m_brunnen',
   hint:'Gong und Teppichrolle kann man anklicken. Der Hofnarr klaut, wenn ihm langweilig ist.', bg:'#2a1a30,#160e1e,#08050c',
   lamps:{m_feuer:[2.6,0xff8a3c,1.5]},
   light(night){ hemi.intensity=night?0.3:0.5; hemi.color.set(0x9c94cc); sun.intensity=night?0.18:0.42; sun.color.set(0xc4ccff); },

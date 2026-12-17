@@ -45,7 +45,7 @@ it('disketten','Diskettenbox',0.24,0.28,g=>{ bx(g,0.4,0.2,0.36,0x9fd0ff,0,0.1,0,
 it('webcam','Webcam',0.14,0.34,g=>{ cy(g,0.11,0.12,0.04,0x30343f,0,0.02,0); stick(g,[0,0.04,0],[0,0.14,0],0.02,0x30343f); sp(g,0.11,0xf4f4f8,0,0.22,0); cy(g,0.05,0.05,0.04,0x30343f,0,0.22,0.1,{r:[RX,0,0],out:0}); sp(g,0.025,0x4d8fe0,0,0.22,0.12,{out:0}); });
 it('pcboxen','PC-Lautsprecher',0.28,0.42,g=>{ [-0.15,0.15].forEach(x=>{ bx(g,0.22,0.38,0.2,0xd9d2bc,x,0.19,0); cy(g,0.07,0.07,0.02,0x30343f,x,0.24,0.1,{r:[RX,0,0],out:0}); cy(g,0.035,0.035,0.02,0x30343f,x,0.1,0.1,{r:[RX,0,0],out:0}); }); });
 it('knabberschale','Nussschale',0.26,0.24,g=>{ cy(g,0.24,0.14,0.14,0x6a4a30,0,0.07,0,{},16); for(let i=0;i<8;i++) sp(g,0.055,i%2?0xc99a63:0x8c5a32,Math.cos(i*2.1)*0.12,0.15+(i%3)*0.02,Math.sin(i*2.1)*0.12,{s:[1,0.7,1.3],out:0}); });
-it('brettspiel','Brettspiel',0.42,0.14,g=>{ bx(g,0.74,0.1,0.52,0x2f6fb0,0,0.05,0); bx(g,0.6,0.012,0.4,0xfff7ea,0,0.105,0,{out:0}); bx(g,0.2,0.012,0.2,0xe0526a,-0.15,0.112,0.05,{out:0}); },{flat:true});
+it('brettspiel','Kartenspiel',0.42,0.14,g=>{ bx(g,0.36,0.16,0.5,0xe0526a,-0.18,0.08,0,{}); bx(g,0.3,0.012,0.4,0xfff7ea,-0.18,0.166,0,{out:0}); [-0.35,0,0.35].forEach((r,i)=>bx(g,0.26,0.02,0.38,0xfff7ea,0.2+i*0.06,0.02+i*0.022,0.02,{r:[0,r,0]})); sp(g,0.05,0xe0526a,0.32,0.09,0.02,{s:[1,0.3,1],out:0}); },{flat:true});
 col('brettspiel',[0x2f6fb0,0xe0526a],[[0x3f8a52,0xf2cf4e],[0xd8323c,0x4d8fe0]]);
 Object.assign(STACK,{brettspiel:{step:0,max:4}});
 more('deko','bonsai,salzlampe,knabberschale'); more('medien','disketten,webcam,pcboxen,brettspiel'); more('vorraete','salzstangen');
@@ -96,6 +96,13 @@ it('karaffe','Weinkaraffe',0.18,0.74,g=>{ sp(g,0.17,0x8a1f3a,0,0.2,0,{s:[1,1.1,1
 it('prunkteller','Prunkteller',0.36,0.5,g=>{ cy(g,0.3,0.3,0.04,0xd9a84a,0,0.42,-0.05,{r:[1.3,0,0],m:{metalness:0.4,roughness:0.35}},22); cy(g,0.2,0.2,0.01,0x6a1a26,0,0.43,-0.02,{r:[1.3,0,0],out:0},18); bx(g,0.3,0.06,0.2,0x3a2416,0,0.03,0); stick(g,[0,0.06,0.06],[0,0.3,-0.1],0.02,0x3a2416); });
 it('pfauenfedern','Pfauenfedern',0.18,1.1,g=>{ cy(g,0.13,0.1,0.34,0x24427a,0,0.17,0); for(let i=0;i<4;i++){ const a=(i-1.5)*0.25; stick(g,[0,0.3,0],[Math.sin(a)*0.3,1.0,0],0.01,0xd8c8a0); sp(g,0.08,0x1f6a7a,Math.sin(a)*0.3,1.0,0,{s:[0.7,1.2,0.2]}); sp(g,0.035,0x24427a,Math.sin(a)*0.3,1.0,0.015,{s:[0.7,1.1,0.3],out:0}); } });
 more('schatz','lorbeerkranz,prunkteller'); more('zierde','glocke,karaffe,pfauenfedern');
+it('schachbrett','Schachbrett',0.4,0.12,g=>{ bx(g,0.72,0.08,0.72,0x4a2e20,0,0.04,0); for(let a=0;a<4;a++) for(let b=0;b<4;b++) bx(g,0.15,0.012,0.15,(a+b)%2?0xf4ece0:0x2a2230,-0.225+a*0.15,0.085,-0.225+b*0.15,{out:0}); },{flat:true});
+it('schalmei','Schalmei',0.36,0.14,g=>{ cy(g,0.035,0.06,0.6,0x8c5a32,0,0.07,0,{r:[0,0,RX]}); cy(g,0.06,0.13,0.14,0x6a4128,0.36,0.07,0,{r:[0,0,-RX]}); [-0.12,0,0.12].forEach(x=>sp(g,0.018,0x2a1f3d,x,0.115,0,{out:0})); cy(g,0.015,0.015,0.1,0xd9a84a,-0.34,0.07,0,{r:[0,0,RX]}); },{flat:true});
+it('tamburin','Schellentrommel',0.3,0.12,g=>{ cy(g,0.27,0.27,0.1,0x8c5a32,0,0.05,0,{},20); cy(g,0.25,0.25,0.01,0xf2e2b8,0,0.1,0,{out:0},20); for(let i=0;i<6;i++){ const a=i/6*TAU; cy(g,0.05,0.05,0.02,0xd9a84a,Math.cos(a)*0.28,0.05,Math.sin(a)*0.28,{r:[RX,0,a],out:0}); } },{flat:true});
+it('kroenungskissen','Krönungskissen',0.36,0.22,g=>{ bx(g,0.62,0.16,0.62,0x8a1f2a,0,0.09,0,{s:[1,1,1]}); sp(g,0.3,0x8a1f2a,0,0.12,0,{s:[1.05,0.32,1.05],out:0.02}); [[-1,-1],[1,-1],[-1,1],[1,1]].forEach(([a,b])=>sp(g,0.05,0xd9a84a,a*0.31,0.1,b*0.31,{s:[1,1.6,1]})); });
+it('silberkanne','Silberkanne',0.2,0.62,g=>{ cy(g,0.12,0.15,0.08,0xc8cdd8,0,0.04,0); sp(g,0.16,0xd8dee8,0,0.24,0,{s:[1,1.2,1],m:{metalness:0.5,roughness:0.3}}); cy(g,0.06,0.1,0.2,0xd8dee8,0,0.48,0); stick(g,[0.12,0.3,0],[0.26,0.52,0],0.03,0xc8cdd8); add(g,new T.TorusGeometry(0.1,0.025,6,12,Math.PI),0xc8cdd8,-0.16,0.32,0,{r:[0,0,RX]}); });
+it('brokatballen','Brokatballen',0.38,0.3,g=>{ cy(g,0.14,0.14,0.7,0x24427a,0,0.14,0,{r:[0,0,RX]}); for(let k=0;k<4;k++) cy(g,0.145,0.145,0.04,0xd9a84a,-0.24+k*0.16,0.14,0,{r:[0,0,RX],out:0}); cy(g,0.03,0.03,0.78,0x4a2e20,0,0.14,0,{r:[0,0,RX]}); },{flat:true});
+more('zierde','schachbrett,schalmei,tamburin,kroenungskissen,brokatballen'); more('schatz','silberkanne');
 
 /* ---------- Schmiede ---------- */
 it('dolch','Dolch',0.26,0.1,g=>{ add(g,new T.ConeGeometry(0.05,0.36,4),0xc8d0dc,0.14,0.04,0,{r:[0,0,-RX],s:[1,1,0.35]}); bx(g,0.04,0.04,0.2,0x6a4128,-0.06,0.04,0); bx(g,0.18,0.05,0.05,0x6a4128,-0.17,0.04,0); sp(g,0.035,0xd9a84a,-0.27,0.04,0,{out:0}); },{flat:true});

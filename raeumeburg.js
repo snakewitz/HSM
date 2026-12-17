@@ -274,7 +274,7 @@ function buildTower(a){
   motes(a,16,[0xffb040,0xff7a2a,0xffd86b],0.06,(p,first)=>{ const q=at(P.kamin,rnd(-0.5,0.5),rnd(0,0.5)); p.m.position.set(q.x,first?rnd(0.6,2.0):0.6,q.z); });
   buildBox(...P.box);
 }
-register(CH2,{build:buildTower,
+register(CH2,{build:buildTower, actor:'hermelin',
   items:'flakon*4,krone,diadem,gewand*3,pantoffel,stiefel*2,samtkissen,faecher,stickrahmen,fell,schatulle,kette,spiegel,kamm,leuchter*2,puppe,nachttopf,laute,gemaelde*3,m_gewandschrank,m_putztisch,m_wappenkommode,m_kleidertruhe,m_gewandstaender,m_schemel,m_waschtisch_k,m_standbord,m_lehnstuhl,m_kandelaber,m_wiege,m_harfe',
   hint:'Bettvorhänge, Kamin und Fenster kann man anklicken.', bg:'#2a2a5a,#191938,#0a0a1c',
   lamps:{m_kandelaber:[3.0,0xffb860,1.0]},
@@ -341,7 +341,7 @@ function buildCellar(a){
   motes(a,10,[0xffffff],0.14,(p,first)=>{ const q=at(P.kamin,-1.2+rnd(-0.3,0.3),0.2+rnd(-0.2,0.2)); p.m.position.set(q.x,first?rnd(2.2,3.4):2.2,q.z); });
   buildBox(...P.box);
 }
-register(CH2+1,{build:buildCellar,
+register(CH2+1,{build:buildCellar, actor:'gans',
   items:'vorrat*5,kessel*2,holzschale*4,holzteller*8,krug*2,brotlaib*2,kaeserad*2,obstkorb,wurst,braten,mehlsack,fass*2,kraeuterbund*2,moerser,honigtopf,zwiebelzopf,kohlkopf,rueben,eierkorb,fisch,pastete,kuerbis,m_hackklotz,m_fassregal,m_kuechentafel,m_brotregal,m_speiseschrank,m_mehltruhe,m_regentonne,m_holzstapel,m_krugbank,m_gewuerzbord',
   hint:'Der Kessel schürt das Feuer, die Würste lassen sich anstupsen.', bg:'#4a2f22,#2a1c16,#140d0a',
   light(night){ hemi.intensity=night?0.34:0.5; hemi.color.set(0xffd8b0); sun.intensity=night?0.2:0.36; sun.color.set(0xffc890); },
@@ -504,18 +504,54 @@ register(CH2+4,{build:buildSpire,
   }});
 
 /* =========================================================
-   Burgkatze und Jagdhund sehen anders aus als Hauskatze und Dackel
+   Eigene Burg-Tiere: Hermelin im Königsgemach (klettert wie eine Katze),
+   Gans in der Burgküche (rempelt wie ein Hund an Möbel)
    ========================================================= */
-const COATS={
-  cat:{name:'Burgkatze',size:[1.08,1.08,1.08],map:{0xe8913a:0xf4f2f0,0xb4631d:0x9a94a8,0xf7d9b0:0xffffff,0x4fb3ff:0xb8323c,0x6fe08a:0x6ac8ff}},
-  dog:{name:'Jagdhund',size:[1.12,1.28,1.05],map:{0x9c5a2e:0xe8ddc8,0x6b3a1c:0x8a4a22,0xc88a54:0xfff6e8,0xe0425a:0x2f6a4a}}
-};
+function makeErmine(){
+  const g=new T.Group(), inner=new T.Group(); g.add(inner);
+  const body=new T.Group(); body.position.y=0.44; inner.add(body);
+  const fur=0xfaf8f4, belly=0xfff6e8, dark=0x2a1f3d;
+  sp(body,0.2,fur,0,-0.14,0,{s:[0.8,0.75,2.1]}); sp(body,0.15,belly,0,-0.2,0.12,{s:[0.8,0.6,1.6],out:0});
+  const head=new T.Group(); head.position.set(0,-0.06,0.42); body.add(head);
+  sp(head,0.15,fur,0,0,0,{s:[0.95,0.9,1.15]}); sp(head,0.03,0xff9ab0,0,-0.02,0.17,{out:0.01});
+  [-0.065,0.065].forEach(x=>{ sp(head,0.03,dark,x,0.04,0.12,{out:0.01}); sp(head,0.055,fur,x*1.6,0.12,-0.02,{s:[1,1,0.5]}); sp(head,0.03,0xffd0d8,x*1.6,0.12,0.0,{s:[1,1,0.4],out:0}); });
+  const tail=new T.Group(); tail.position.set(0,-0.1,-0.4); body.add(tail);
+  stick(tail,[0,0,0],[0,0.12,-0.36],0.06,fur); sp(tail,0.08,dark,0,0.15,-0.42,{s:[1,1,1.5]});
+  const legs_=[]; [[-1,1],[1,1],[-1,-1],[1,-1]].forEach(([x,z])=>{ const l=new T.Group(); l.position.set(x*0.1,-0.2,z*0.24); body.add(l); cy(l,0.05,0.055,0.24,fur,0,-0.1,0,{out:0.02}); sp(l,0.06,fur,0,-0.22,0.03,{s:[1,0.6,1.4]}); legs_.push(l); });
+  return {g,inner,body,head,tail,legs:legs_};
+}
+function makeGoose(){
+  const g=new T.Group(), inner=new T.Group(); g.add(inner);
+  const body=new T.Group(); body.position.y=0.48; inner.add(body);
+  const white=0xf4f2ee, grey=0xc8c4c0, orange=0xf29a3a;
+  sp(body,0.3,white,0,0.02,0,{s:[0.95,0.85,1.35]}); [-1,1].forEach(k=>sp(body,0.2,grey,k*0.2,0.06,-0.05,{s:[0.35,0.7,1.3],out:0.015}));
+  const head=new T.Group(); head.position.set(0,0.16,0.3); body.add(head);
+  stick(head,[0,0,0],[0,0.48,0.08],0.085,white); sp(head,0.13,white,0,0.55,0.12,{s:[0.9,0.95,1.15]});
+  cy(head,0.03,0.06,0.2,orange,0,0.52,0.3,{r:[RX,0,0]}); [-0.065,0.065].forEach(x=>sp(head,0.026,0x2a1f3d,x,0.6,0.2,{out:0.01}));
+  const tail=new T.Group(); tail.position.set(0,0.12,-0.38); body.add(tail); cy(tail,0.001,0.14,0.26,white,0,0.06,-0.04,{r:[-RX-0.6,0,0]});
+  const legs_=[];
+  [[-0.12,0.04],[0.12,-0.04],[0.12,0.04],[-0.12,-0.04]].forEach(([x,z],i)=>{ const l=new T.Group(); l.position.set(x,-0.2,z); body.add(l); if(i<2){ cy(l,0.03,0.03,0.28,orange,0,-0.14,0,{out:0.015}); bx(l,0.16,0.03,0.18,orange,0,-0.27,0.06,{out:0.015}); } legs_.push(l); });
+  return {g,inner,body,head,tail,legs:legs_};
+}
+Object.assign(sfx,{
+  hermelin(){ tone('sine',1700,2300,0.07,0.12); tone('sine',1900,2500,0.07,0.1,0.1); },
+  gans(){ tone('sawtooth',420,370,0.16,0.1); tone('sawtooth',400,350,0.22,0.1,0.2); }
+});
+// Hermelin spielt die Katze, die Gans den Hund – mit eigener Stimme, eigenem Ruf und eigenem Aussehen
+const SPECIES={hermelin:{base:'cat',make:makeErmine,name:'Hermelin',rad:0.26,drain:1.0,call:'Fiep!',snd:'meow'},
+               gans:{base:'dog',make:makeGoose,name:'Gans',rad:0.36,drain:1.1,call:'Schnatter!',snd:'bark'}};
+const CALLS={'Miau!':1,'Wuff!':1};
+let speaking=null;
+const _popupAt=popupAt;
+popupAt=function(p,text,cls){ return _popupAt(p,speaking&&CALLS[text]?SPECIES[speaking].call:text,cls); };
+const asSpecies=(a,fn)=>{ const sp_=a&&a.species&&SPECIES[a.species]; if(!sp_) return fn(); const k=sp_.snd, keep=sfx[k], was=speaking; sfx[k]=sfx[a.species]; speaking=a.species; try{ return fn(); } finally{ sfx[k]=keep; speaking=was; } };
 const _spawnActor=spawnActor;
 spawnActor=function(kind){
-  _spawnActor(kind);
-  const c=COATS[kind]; if(!inBurg()||!c) return;
-  const a=actors[actors.length-1]; a.name=c.name; a.inner.scale.set(...c.size);
-  a.g.traverse(m=>{ if(m.isMesh&&m.material!==OUT_MAT&&m.material.color){ const n=c.map[m.material.color.getHex()]; if(n!==undefined) m.material.color.setHex(n); } });
+  const sp_=SPECIES[kind]; if(!sp_){ _spawnActor(kind); return; }
+  _spawnActor(sp_.base); const a=actors[actors.length-1]; scene.remove(a.g);
+  Object.assign(a,sp_.make(),{species:kind,name:sp_.name,rad:sp_.rad,drain:sp_.drain});
+  a.g.userData.actor=a; placeActor(a); scene.add(a.g);
 };
+for(const fn of ['updatePet','petActor','liftActor','dogHit']){ const old=window[fn]; window[fn]=function(a,...r){ return asSpecies(a,()=>old(a,...r)); }; }
 KIT.start();
 })();
