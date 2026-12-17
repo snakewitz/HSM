@@ -63,4 +63,4 @@ Mit einem lokalen Webserver ausliefern und im Browser alle elf Level laden (Kons
 Unverschlüsselte Fotos, das Foto-Passwort, der geheime Link sowie lokale Dateien aus der Fehlersuche.
 
 ## Offen
-Der vorübergehende Knopf „Kapitel 2 freischalten (Test)“ im Kapitel-Menü wird entfernt, sobald der Besitzer mit dem Testen fertig ist. Spielstände vielleicht später online.
+Die vorübergehenden Knöpfe „Kapitel 2 freischalten (Test)“ im Kapitel-Menü und „Alles zurücksetzen (Test)“ im Hauptmenü (löscht alle `hsm-`-Einträge) werden entfernt, sobald der Besitzer mit dem Testen fertig ist. Spielstände vielleicht später online.
