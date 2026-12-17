@@ -27,7 +27,8 @@ Live: https://snakewitz.github.io/HSM/ (GitHub Pages, gebaut aus `main`).
 - Eigene Items und eigene Möbel (nichts aus anderen Räumen wiederholen).
 - Einheitliche Farben: Palette des Raums in `farben.js` eintragen (`KIT.palette`), jedes Möbel kann jede Palettenfarbe annehmen. Paletten dürfen sich zwischen Räumen unterscheiden.
 - Raumgröße und Grundrissform variabel und individuell.
-- Alles bisher Gewünschte: R dreht in 8 Schritten, F wechselt Variante und Farbe, weiche beruhigende Klänge, passende Item-Anzahl.
+- Alles bisher Gewünschte: R dreht in 8 Schritten, F wechselt Variante und Farbe (bleibt auch nach Fehlplatzierung), weiche beruhigende Klänge, passende Item-Anzahl.
+- Eigene Raum-Themen in `themen.js`. Fenster sitzen ganz in der Wand (nicht im Dach), nichts verdeckt sie.
 - Beispiele des Besitzers aus einem Level gelten immer für alle Level; per Skript über alle Level prüfen.
 
 ## Aufbau
@@ -44,6 +45,7 @@ Die Skripte überschreiben nacheinander globale Funktionen; die Reihenfolge in `
 | `raeumeburg.js` | Turmzimmer, Gewölbeküche, Schmiede, Zauberturm |
 | `vielfalt.js` | zusätzliche Gegenstände für alle Räume (je Raum eigene) |
 | `farben.js` | Farbpaletten je Raum (`KIT.palette`) |
+| `themen.js` | Raum-Themen (🎨/C): färbt Wände, Rahmen, Boden, Leisten, Balken, Deko je Raum um (4 Themen + Original je Level, `THEMEN`); Möbel, Items, Kisten, Tiere bleiben. Neue Level brauchen einen Eintrag |
 | `fertig.js` | Fertig-Moment mit Erinnerungsfoto im Album, zufriedene Tiere im fertigen Raum, Rückgängig (Strg+Z), ruhige Musik |
 | `menu.js` | Hauptmenü (Esc/☰), 💾 von Hand speichern (Knopf, Menü, Strg+S): drei Spielstände, Einstellungen (stufenlos drehen, `hsm-glatt`), Kapitelkarten mit Schloss, Tutorial-Level „Umzugstag“ mit Welpe. Im Tutorial macht ein Pixel-Zeiger (iPad: Stift + Finger) jeden Schritt mit echten, danach zurückgesetzten Eingaben vor; echte Eingaben beenden die Vorführung (`HSM_INPUTGATE` in ipad.js) |
 | `ipad.js` | iPad: Apple Pencil greift, Finger schieben/zoomen/drehen, Leiste unten links |

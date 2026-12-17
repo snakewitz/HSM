@@ -58,7 +58,7 @@
 </head>
 <body>
 <canvas id="c"></canvas>
-<div id="tl"><div id="tlhead"><b id="lvl"></b><span id="ver">v0.47 · 17.12.2026</span></div><p id="hint"></p></div>
+<div id="tl"><div id="tlhead"><b id="lvl"></b><span id="ver">v0.48 · 17.12.2026</span></div><p id="hint"></p></div>
 <div id="tr">
   <div id="head"><span id="score">0</span><span id="stat"></span></div>
   <div id="more">
@@ -72,13 +72,13 @@
   </div>
   <div class="btns">
     <button id="bNight" title="Tag / Nacht (N)">☀️</button>
-    <button id="bStyle" title="Wandfarbe (C)">🎨</button>
+    <button id="bStyle" title="Raum-Thema (C)">🎨</button>
     <button id="bMusic" title="Musik an/aus">🎵</button>
     <button id="bPhoto" title="Foto speichern (O)">📷</button>
     <button id="bAlbum" title="Sticker-Album">⭐</button>
     <button id="bUI" title="Anzeige ausblenden (H)">👁</button>
   </div>
-  <div id="help">Ziehen oder Klick-Klick<br>Schrank/Schublade anklicken: öffnen<br>Ins Innere klicken: Ansicht<br>R: drehen (8 Stufen, stufenlos im Menü)<br>F: Buch / Variante<br>WASD / Pfeile: bewegen<br>N: Nacht<br>C: Wandfarbe<br>O: Foto<br>Tier: klicken = streicheln, ziehen = tragen<br>Rechtsklick: Leckerli<br>Q/E halten: Raum drehen<br>Mausrad</div>
+  <div id="help">Ziehen oder Klick-Klick<br>Schrank/Schublade anklicken: öffnen<br>Ins Innere klicken: Ansicht<br>R: drehen (8 Stufen, stufenlos im Menü)<br>F: Buch / Variante<br>WASD / Pfeile: bewegen<br>N: Nacht<br>C: Raum-Thema<br>O: Foto<br>Tier: klicken = streicheln, ziehen = tragen<br>Rechtsklick: Leckerli<br>Q/E halten: Raum drehen<br>Mausrad</div>
   </div>
 </div>
 <div id="album" class="panel" hidden></div>
@@ -2265,7 +2265,7 @@ function updateGlows(){
   });
 }
 
-/* ----- Wandfarbe ----- */
+/* ----- Raum-Thema (Grundform, themen.js ersetzt applyStyle) ----- */
 const TINTS=[0xffffff,0xffd4dc,0xd3f5d8,0xd2e3ff,0xfff0bd,0xe6d2ff,0x9aa0c8];
 function applyStyle(){ for(const w of walls) w.m.color.setHex(TINTS[style%TINTS.length]); }
 
@@ -2531,15 +2531,16 @@ function frame(now){
 
 requestAnimationFrame(frame);
 </script>
-<script src="ipad.js?v=44"></script>
+<script src="ipad.js?v=48"></script>
 <script src="mittelalter.js?v=40"></script>
 <script src="raeume.js?v=44"></script>
-<script src="kit.js?v=45"></script>
+<script src="kit.js?v=48"></script>
 <script src="musterraeume.js?v=36"></script>
-<script src="raeume2000.js?v=36"></script>
+<script src="raeume2000.js?v=48"></script>
 <script src="raeumeburg.js?v=36"></script>
 <script src="vielfalt.js?v=36"></script>
 <script src="farben.js?v=31"></script>
+<script src="themen.js?v=48"></script>
 <script src="fertig.js?v=40"></script>
 <script src="menu.js?v=47"></script>
 <script>resize(); loadLevel(LEVELS[S.level]?S.level:0);</script>
