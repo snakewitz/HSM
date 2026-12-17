@@ -54,6 +54,11 @@ addEventListener('pointerup',e=>{
   if(dragging&&dragging.resumed&&performance.now()-dragging.t0<300&&Math.hypot(e.clientX-dragging.px,e.clientY-dragging.py)<8){
     e.stopImmediatePropagation(); endDrag(); return;   // kurzer Tipp: genau dort ablegen
   }
+  // frisch aus der Kiste gezogen: beim Abheben bleibt es in der Hand, damit die Leiste (drehen, Variante) erreichbar ist.
+  // Während der Stift aufliegt, nimmt das iPad keine Finger an. Nochmal tippen legt ab.
+  if(dragging&&dragging.item.fromBox&&!dragging.resumed&&!dragging.sticky&&!petDrag){
+    e.stopImmediatePropagation(); dragging.sticky=true; return;
+  }
   if(pd&&!pd.had&&e.target===canvas&&performance.now()-pd.t<450&&Math.hypot(e.clientX-pd.x,e.clientY-pd.y)<8){
     const x=e.clientX, y=e.clientY; setTimeout(()=>pickFixed(x,y),0);
   }
