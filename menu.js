@@ -367,8 +367,10 @@ async function carry(r,spots){
   }
   return false;
 }
+// Stift: frisch aus der Kiste bleibt es nach dem Abheben in der Hand, ein Tipp legt es ab
+async function release(r){ await pup(r); if(r.pen&&dragging&&dragging.sticky){ await wait(r,350); await click(r); } }
 async function drop(r,it){
-  await pup(r);
+  await release(r);
   if(it&&items.includes(it)) r.undo.push(()=>unplaceItem(it));
 }
 async function dBox(r){
@@ -405,7 +407,7 @@ async function dMobel(r){
   if(r.pen){ await fingerTap(r,handBtn('🎨')); for(let k=0;k<8&&(k<1||dragging&&dragging.item.face!==want.face);k++) await fingerTap(r,handBtn('⟳')); }
   else { await key(r,'KeyF','f','F'); await key(r,'KeyR','r','R'); await key(r,'KeyR','R','R',160,{shift:true}); for(let k=0;k<8&&dragging&&dragging.item.face!==want.face;k++) await key(r,'KeyR','r','R',120); }
   await carry(r,want.at);
-  const n=KIT.placed.length; await pup(r);
+  const n=KIT.placed.length; await release(r);
   if(KIT.placed.length>n){ const rec=KIT.placed[KIT.placed.length-1]; r.undo.push(()=>KIT.unplace(rec)); }
   await wait(r,700);
 }
