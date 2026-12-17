@@ -187,9 +187,10 @@ wallPlacement=function(item){
 };
 
 /* ---------- Möbel aufstellen, drehen, wechseln, wieder aufnehmen ---------- */
+const yawOf=f=>typeof f==='number'?f:YAW[f]||0;
 function footprint(m,x,z,face){
-  if(face&&face.length===2){   // schräg: echte Ecken, Rechteck = umschließender Kasten
-    const q=YAW[face], c=Math.cos(q), s=Math.sin(q), pts=[[-1,-1],[1,-1],[-1,1],[1,1]].map(([a,b])=>[x+a*m.w/2*c+b*m.d/2*s,z-a*m.w/2*s+b*m.d/2*c]);
+  if(typeof face==='number'||(face&&face.length===2)){   // schräg: echte Ecken, Rechteck = umschließender Kasten
+    const q=yawOf(face), c=Math.cos(q), s=Math.sin(q), pts=[[-1,-1],[1,-1],[-1,1],[1,1]].map(([a,b])=>[x+a*m.w/2*c+b*m.d/2*s,z-a*m.w/2*s+b*m.d/2*c]);
     const xs=pts.map(p=>p[0]), zs=pts.map(p=>p[1]), x0=Math.min(...xs), x1=Math.max(...xs), z0=Math.min(...zs), z1=Math.max(...zs);
     return {x0,x1,z0,z1,hw:(x1-x0)/2,hd:(z1-z0)/2,pts};
   }
@@ -257,11 +258,21 @@ function mobelHover(it_){
     if(z-r.hd-ROOM.z0<0.5) z=ROOM.z0+r.hd; if(ROOM.z1-z-r.hd<0.5) z=ROOM.z1-r.hd;
   }
   const why=canPlace(it_.type,x,z,it_.face);
-  it_.yaw=YAW[it_.face];
+  it_.yaw=yawOf(it_.face);
   return {mobel:true,valid:!why,reason:why,x,y:0,z,surf:floorSurf,t,hw:r.hw,hd:r.hd};
 }
-// 8 Einrastpunkte (alle 45°); Schränke mit Türen/Schubladen und Kleiderstangen bleiben bei den vier Himmelsrichtungen
-const turnMobel=(it_,dir)=>{ const m=MOBEL[it_.type], step=(m.make||m.rails)?2:1; const i=FACE_ORDER.indexOf(it_.face||'S'); it_.face=FACE_ORDER[(i+dir*step+8)%8]; sfx.pop(); };
+// 8 Einrastpunkte (alle 45°) für alle Möbel; stufenlos (Menü): R gedrückt halten
+const turnMobel=(it_,dir)=>{
+  if(smoothTurn()) return;
+  const i=((Math.round(yawOf(it_.face||'S')/(Math.PI/4))+dir)%8+8)%8; it_.face=FACE_ORDER[i]; sfx.pop();
+};
+const _updateTurning=updateTurning;
+updateTurning=function(dt){
+  _updateTurning(dt);
+  if(held.has('KeyR')&&smoothTurn()&&dragging&&dragging.item.def.mobel){
+    const it_=dragging.item; it_.face=yawOf(it_.face||'S')+(held.has('ShiftLeft')||held.has('ShiftRight')?-1:1)*ROT_ITEM*0.6*dt;
+  }
+};
 function nextVariant(it_){
   { const vs=VARIANTS[it_.type]; let v=it_.v; do v=(v+1)%vs.length; while(vs[v].hide); it_.v=v; }
   const g=it_.group; for(let i=g.children.length-1;i>=0;i--) g.remove(g.children[i]);
@@ -276,7 +287,7 @@ const _rotateSlot=rotateSlot;
 rotateSlot=function(dir){ if(dragging&&dragging.item.def.mobel){ turnMobel(dragging.item,dir); return; } _rotateSlot(dir); };
 const _updateHover=updateHover;
 updateHover=function(dt){
-  tip.hidden=!(dragging&&dragging.item.def.mobel); { const d_=dragging&&dragging.item, vl=d_&&d_.def.mobel&&(VARIANTS[d_.type][d_.v]||{}).label; tip.textContent=(d_?'✋ '+d_.def.name:'')+(window.HSM_PEN?'':' · R drehen (45°) · F andere Variante')+(vl?' · '+vl:''); }
+  tip.hidden=!(dragging&&dragging.item.def.mobel); { const d_=dragging&&dragging.item, vl=d_&&d_.def.mobel&&(VARIANTS[d_.type][d_.v]||{}).label; tip.textContent=(d_?'✋ '+d_.def.name:'')+(window.HSM_PEN?'':(smoothTurn()?' · R halten: drehen':' · R drehen (45°)')+' · F andere Variante')+(vl?' · '+vl:''); }
   if(!tip.hidden){
     ray.setFromCamera(ndc,camera); wallMark.visible=false; marker.visible=false; showSlots([]); canvas.style.cursor='grabbing';
     hover=mobelHover(dragging.item);
@@ -296,31 +307,50 @@ updateHover=function(dt){
 const _endDrag=endDrag;
 endDrag=function(){
   const it_=dragging&&dragging.item;
-  if(!it_||!it_.def.mobel){ _endDrag(); return; }
+  if(!it_||!it_.def.mobel){ _endDrag(); if(it_&&it_.ride) settleRiders(it_); return; }
   updateHover(0);
   const h=hover, box=overBox; dragging=null; hover=null; marker.visible=false; footMark.visible=false; tip.hidden=true; overBox=null;
-  if(box){ it_.cat=box.cat; returnToBox(it_); saveGame(); return; }
+  if(box){ it_.cat=box.cat; returnToBox(it_); unload(it_); saveGame(); return; }
   if(h&&h.valid){
     items.splice(items.indexOf(it_),1); scene.remove(it_.group);
-    commit(it_.type,it_.v,h.x,h.z,it_.face); popupAt(new T.Vector3(h.x,MOBEL[it_.type].h+0.6,h.z),'+10','plus'); saveGame(); return;
+    settleLoad(commit(it_.type,it_.v,h.x,h.z,it_.face),it_); popupAt(new T.Vector3(h.x,MOBEL[it_.type].h+0.6,h.z),'+10','plus'); saveGame(); return;
   }
   sfx.nope(); if(h&&h.reason) popupAt(new T.Vector3(h.x,1.5,h.z),h.reason,'info');
   putBack(it_); saveGame();
 };
 function putBack(it_){
-  if(it_.home){ items.splice(items.indexOf(it_),1); scene.remove(it_.group); commit(it_.type,it_.home.v,it_.home.x,it_.home.z,it_.home.face); }
-  else returnToBox(it_);
+  if(it_.home){ items.splice(items.indexOf(it_),1); scene.remove(it_.group); settleLoad(commit(it_.type,it_.home.v,it_.home.x,it_.home.z,it_.home.face),it_); }
+  else { returnToBox(it_); unload(it_); }
 }
 const _cancelDrag=cancelDrag;
 cancelDrag=function(){
   if(dragging&&dragging.item.def.mobel){ const it_=dragging.item; dragging=null; hover=null; footMark.visible=false; tip.hidden=true; putBack(it_); saveGame(); return; }
-  _cancelDrag();
+  const it_=dragging&&dragging.item; _cancelDrag(); if(it_&&it_.ride) settleRiders(it_);
 };
+/* Möbel mit allem darauf und darin aufnehmen: Lage jedes Dings auf seiner Fläche merken (u, v), danach genauso wieder hinlegen */
 function lift(rec){
-  if(items.some(i=>isOn(i)&&i.rootF===rec.furn)){ sfx.nope(); popupAt(new T.Vector3(rec.x,MOBEL[rec.k].h+0.4,rec.z),'Erst abräumen','info'); return; }
+  const f=rec.furn, own=surfs.filter(s=>s.furn===f), list=items.filter(i=>isOn(i)&&i.rootF===f&&i.sup).sort((a,b)=>depthOf(a)-depthOf(b));
+  const load=list.map(i=>{ const s=i.baseSurf, l=toLocal(s,i.x,i.z); return {it:i,idx:own.indexOf(s),u:l.u,v:l.v,dy:i.sup.kind==='surf'?i.y-s.y:0,on:i.sup.kind==='item'?list.indexOf(i.sup.item):-1,turn:i.turn}; });
   unbuild(rec); blockWalls();
   const it_=createItem(rec.k+':'+(rec.v||0)); it_.group.position.set(rec.x,0.5,rec.z); it_.face=rec.face; it_.home=rec; it_.cat='moebel';
   newDrag(it_);
+  if(list.length){ carryAlong(it_,list,{x:rec.x,y:0,z:rec.z,yaw:yawOf(rec.face)}); it_.load=load; it_.stackH=0; }
+}
+function unload(it_){ if(!it_.load) return; for(const q of it_.load){ q.it.cat=q.it.cat||boxOf(keyOf(q.it)); returnToBox(q.it); } it_.load=null; it_.ride=null; }
+function settleLoad(rec,it_){
+  const load=it_.load; it_.load=null; it_.ride=null; if(!load) return;
+  const own=surfs.filter(s=>s.furn===rec.furn), made=[];
+  for(const q of load){
+    const r=q.it, s=own[q.idx], sup=q.on>=0?made[q.on]:null;
+    if(s&&(q.on<0||sup)){
+      const w=toWorldS(s,q.u,q.v), y=sup?sup.y+(sameStack(r,sup)&&stackOf(sup.type).step||sup.h):s.y+q.dy;
+      if(y+r.h<=s.y+s.clear+0.3){
+        attach(r,sup?{kind:'item',item:sup}:{kind:'surf',surf:s},w.x,w.z,y);
+        r.turn=q.turn; r.yaw=(s.yaw||0)+q.turn; r.state='placed'; r.group.rotation.set(0,r.yaw,0); r.sqT=0; rescore(r,false); made.push(r); continue;
+      }
+    }
+    made.push(null); r.prev=null; r.state='held'; dropOnFloorNear(r,r.group.position.x,r.group.position.z);
+  }
 }
 const _ownerOf=ownerOf;
 ownerOf=function(obj){
@@ -344,6 +374,8 @@ let pan=null;
 addEventListener('pointerdown',e=>{
   if(e.target!==canvas||e.button!==0||dragging) return;
   setNdc(e); const o=pickAtPointer();
+  // Klick ins Innere eines offenen Schranks oder einer Schublade: Nahansicht bzw. Draufsicht
+  if(!(o&&(o.item||o.actor||o.box))){ const c=HSM_NAH.inside(); if(c){ audioInit(); if(!HSM_NAH.focus||HSM_NAH.focus.c!==c) HSM_NAH.enter(c); e.stopImmediatePropagation(); return; } }
   if(o&&o.tap){ audioInit(); const d=ROOMS[levelIdx]; if(d&&d.tap) d.tap(o.tap,amb); e.stopImmediatePropagation(); return; }
   if(o&&o.mobel&&!HSM_NAH.focus){ audioInit(); lift(o.mobel); e.stopImmediatePropagation(); return; }
   if(!o&&!HSM_NAH.focus) pan={x:e.clientX,y:e.clientY};
@@ -357,6 +389,19 @@ addEventListener('pointermove',e=>{
   TARGET.copy(HOME);
 });
 addEventListener('pointerup',()=>{ pan=null; });
+/* PC: mit WASD oder den Pfeiltasten durch den Raum gleiten (relativ zur Blickrichtung) */
+const walk={x:0,z:0}, KEYS={KeyW:[0,1],ArrowUp:[0,1],KeyS:[0,-1],ArrowDown:[0,-1],KeyA:[-1,0],ArrowLeft:[-1,0],KeyD:[1,0],ArrowRight:[1,0]};
+addEventListener('keydown',e=>{ if(KEYS[e.code]&&!e.ctrlKey&&!e.metaKey&&!document.body.classList.contains('menu')) e.preventDefault(); });
+function updateWalk(dt){
+  let r=0,f=0;
+  if(!document.body.classList.contains('menu')&&!HSM_NAH.focus) for(const c in KEYS) if(held.has(c)){ r+=KEYS[c][0]; f+=KEYS[c][1]; }
+  const n=Math.hypot(r,f)||1, sp=7/Math.max(0.75,zoom);
+  // Blickrichtung: vorwärts = vom Betrachter weg, rechts = Bildschirm-rechts
+  const tx=(Math.sin(az)*r-Math.cos(az)*f)/n*sp, tz=(-Math.cos(az)*r-Math.sin(az)*f)/n*sp, k=1-Math.exp(-dt*(r||f?8:12));
+  walk.x+=(tx-walk.x)*k; walk.z+=(tz-walk.z)*k;
+  if(Math.abs(walk.x)+Math.abs(walk.z)<0.01) return;
+  HOME.x=clamp(HOME.x+walk.x*dt,ROOM.x0,ROOM.x1); HOME.z=clamp(HOME.z+walk.z*dt,ROOM.z0,ROOM.z1);
+}
 
 /* ---------- Licht, Bewegung, Raumklang ---------- */
 const _applyNight=applyNight;
@@ -373,7 +418,7 @@ updateGlows=function(){
 };
 const _updateFurn=updateFurn;
 updateFurn=function(dt){
-  _updateFurn(dt);
+  _updateFurn(dt); updateWalk(dt);
   const d=ROOMS[levelIdx]; if(!d||!amb) return;
   amb.t+=dt; amb.frame+=dt;
   if(amb.frame>0.09){ amb.frame=0; for(const w of amb.windows) w.draw(amb.t); }
@@ -444,7 +489,7 @@ function register(n,d){
     restorePlaced(n);
   };
   LEVELS[n].items=lst(d.items);
-  if(d.hint) LEVELS[n].hint=d.hint+' Möbel kommen aus der Möbel-Kiste (R dreht, F wechselt die Variante), F über einem festen Möbel wechselt seine Farbe, leeren Boden ziehen verschiebt die Ansicht, eine Kiste gedrückt halten und ziehen verschiebt sie.';
+  if(d.hint) LEVELS[n].hint=d.hint+' Möbel kommen aus der Möbel-Kiste (R dreht, F wechselt die Variante), F über einem festen Möbel wechselt seine Farbe, leeren Boden ziehen oder WASD verschiebt die Ansicht, eine Kiste gedrückt halten und ziehen verschiebt sie.';
   if(d.bg) LEVELS[n].bg=d.bg;
   if(d.actor) LEVELS[n].actor=d.actor;
 }
@@ -471,6 +516,6 @@ function start(){
 }
 /* Punkt lx/lz im Möbel-Raster einer Anordnung [x,z,Richtung] in Weltkoordinaten */
 const at=(p,lx,lz)=>{ const q=FACES[p[2]||'S'][2], c=Math.cos(q), s=Math.sin(q); return {x:p[0]+lx*c+lz*s,z:p[1]-lx*s+lz*c,ry:q}; };
-return {ROOMS,MOBEL,palette,register,at,start,mobel,kasten,hot,it,col,legs,ring,liveCanvas,screen,deco,block,quiet,floorFor,polyShell,inPoly,canPlace,commit,footprint,fixedAt,recolorFixed,unplace,
+return {yawOf,ROOMS,MOBEL,palette,register,at,start,mobel,kasten,hot,it,col,legs,ring,liveCanvas,screen,deco,block,quiet,floorFor,polyShell,inPoly,canPlace,commit,footprint,fixedAt,recolorFixed,unplace,
   get placed(){ return placed; },get amb(){ return amb; },get home(){ return HOME; }};
 })();

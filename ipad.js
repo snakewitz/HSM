@@ -152,8 +152,9 @@ document.head.appendChild(css);
 for(const ev of ['pointerdown','pointerup']) bar.addEventListener(ev,e=>e.stopPropagation());
 function handTurn(dir){
   if(!dragging) return; const it=dragging.item;
-  if(it.def.mobel||overSlot()){ rotateSlot(dir); return; }
-  const t=stepTurn(it.turn,dir); it.yaw+=t-it.turn; it.turn=t; sfx.pop();
+  // stufenlos (Menü): jeder Tipp dreht ein kleines Stück (15°)
+  if(smoothTurn()){ const d=dir*Math.PI/12; if(it.def.mobel) it.face=KIT.yawOf(it.face||'S')+d; else { it.yaw+=d; it.turn+=d; } sfx.pop(); return; }
+  rotateSlot(dir);
 }
 function pressF(){
   dispatchEvent(new KeyboardEvent('keydown',{key:'f',code:'KeyF'}));
@@ -198,7 +199,7 @@ requestAnimationFrame(ui);
 
 /* ---------- Hilfe für Stift und Finger ---------- */
 if(TABLET){
-  $('help').innerHTML='✏️ Stift: Dinge nehmen, ziehen, loslassen<br>✏️ Kurz antippen: Ding in die Hand, nochmal tippen legt ab<br>Leiste unten links: drehen, 🎨 Variante, ↩ zurücklegen<br>✏️ Festes Möbel antippen: andere Farbe<br>✏️ Schrank/Schublade antippen: öffnen<br>✏️ Tier antippen: streicheln, ziehen: tragen<br>☝️ Ein Finger: Ansicht verschieben<br>✌️ Zwei Finger: zoomen und Raum drehen<br>☝️ Lange auf den Boden drücken: Leckerli';
+  $('help').innerHTML='✏️ Stift: Dinge nehmen, ziehen, loslassen<br>✏️ Kurz antippen: Ding in die Hand, nochmal tippen legt ab<br>Leiste unten links: drehen, 🎨 Variante, ↩ zurücklegen<br>✏️ Möbel mit allem darauf/darin verschieben<br>✏️ Festes Möbel antippen: andere Farbe<br>✏️ Schrank/Schublade antippen: öffnen<br>✏️ Ins Innere tippen: Ansicht, Tür/Front tippen: zu<br>✏️ Tier antippen: streicheln, ziehen: tragen<br>☝️ Ein Finger: Ansicht verschieben<br>✌️ Zwei Finger: zoomen und Raum drehen<br>☝️ Lange auf den Boden drücken: Leckerli';
   for(const [id,t] of [['bL','Raum drehen'],['bR','Raum drehen'],['bPix','Pixel-Look'],['bMute','Ton an/aus'],['bNight','Tag / Nacht'],['bStyle','Wandfarbe'],['bPhoto','Foto speichern'],['bUI','Anzeige ausblenden']]) if($(id)) $(id).title=t;
 }
 })();

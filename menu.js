@@ -139,7 +139,7 @@ const STEPS=[
   {t:'Kiste öffnen',chk:[[null,()=>ev.box]],demo:dBox},
   {t:'Auspacken',chk:[[null,()=>ev.place]],demo:dUnpack},
   {t:'Drehen',chk:[[null,()=>ev.turn]],demo:dTurn},
-  {t:'Schrank öffnen',chk:[['auf',()=>ev.open],['zurück',()=>ev.open&&!HSM_NAH.focus]],demo:dCabinet},
+  {t:'Schrank öffnen',chk:[['auf',()=>ev.open],['reinschauen',()=>ev.look],['zu',()=>ev.look&&!HSM_NAH.focus]],demo:dCabinet},
   {t:'Möbel aufstellen',chk:[['Variante',()=>ev.variant],['aufgestellt',()=>KIT.placed.length>base.placed]],demo:dMobel},
   {t:'Neue Farbe',chk:[[null,()=>ev.tint]],demo:dTint},
   {t:'Umschauen',chk:[['zoomen',()=>ev.zoom],['drehen',()=>ev.rot],['schieben',()=>ev.pan]],demo:dCam},
@@ -191,6 +191,7 @@ function trackTutorial(){
   if(Math.abs(Math.log(zoomT/base.zoom))>0.09) ev.zoom=true;
   if(Math.abs(azT-base.az)>0.35) ev.rot=true;
   if(KIT.home.distanceTo(base.home)>0.8) ev.pan=true;
+  if(HSM_NAH.focus) ev.look=true;
   if(S.pets>base.pets) ev.pet=true;
   if(petDrag) ev.carry=true;
   if(S.treats>base.treats) ev.treat=true;
@@ -391,12 +392,31 @@ async function dTurn(r){
   else await key(r,'KeyR','r','R',1100);
   await wait(r,200); await drop(r,it); await wait(r,400);
 }
+// ein Bildschirmpunkt, an dem man ins Innere des offenen Schranks klickt (nicht auf eine Tür)
+function insidePoint(c){
+  const keep=ndc.clone(), sh=surfs.filter(q=>q.cont===c);
+  try{
+    for(const s of [sh[1],sh[0],sh[2]].filter(Boolean)) for(const v of [0.2,0.5,0.8]) for(const u of [0,-0.4,0.4,-0.7,0.7]){
+      const w=toWorldS(s,u*s.hw,0), p=scr(w.x,s.y+v,w.z);
+      ndc.set(p.x/innerWidth*2-1,-(p.y/innerHeight)*2+1);
+      const o=pickAtPointer(); if(!(o&&(o.cont||o.item))&&HSM_NAH.inside()===c) return p;
+    }
+  } finally { ndc.copy(keep); }
+  return null;
+}
 async function dCabinet(r){
-  await go(r,()=>scr(-4.05,1.7,0.6),1000); await click(r);
-  r.undo.push(()=>{ if(HSM_NAH.focus) HSM_NAH.leave(true); });
-  await until(r,()=>HSM_NAH.focus,1500); await wait(r,1500);
-  const back=[...document.querySelectorAll('#nah button')].find(b=>/Zurück/.test(b.textContent));
-  if(r.pen) await tapEl(r,back); else { await tapEl(r,back); }
+  const c=conts.find(c=>c.f.id==='flurschrank'); if(!c) return;
+  r.undo.push(()=>{ if(HSM_NAH.focus) HSM_NAH.leave(true); c.target=0; });
+  // 1. Tür anklicken: geht nur auf
+  await go(r,()=>scr(-4.05,1.7,0.6),1000); await click(r); await wait(r,900);
+  // 2. ins Innere klicken: Nahansicht
+  const pt=insidePoint(c); if(!pt) return;
+  await go(r,pt,900); await click(r);
+  await until(r,()=>HSM_NAH.focus,1500); await wait(r,1600);
+  // 3. Tür nochmal anklicken: geht zu, Ansicht weg
+  const door=()=>{ const b=new T.Box3().setFromObject(c.pivots[c.pivots.length-1].g.children[0]), m=b.getCenter(new T.Vector3()); return scr(m.x,m.y,m.z); };
+  await go(r,door,900); await click(r); await wait(r,300);
+  if(HSM_NAH.focus){ const back=[...document.querySelectorAll('#nah button')].find(b=>/Zurück/.test(b.textContent)); if(back) await tapEl(r,back); }
   await wait(r,900);
 }
 async function dMobel(r){
@@ -593,6 +613,7 @@ function render(){
   menu.innerHTML='';
   if(view==='kapitel') return renderChapters();
   if(view==='slots') return renderSlots();
+  if(view==='optionen') return renderOptions();
   const box=el('div','mbox',undefined,menu);
   el('h1','','Home Sweet Mess',box);
   const cur=levelIdx===TUT?(tut?tut.back:S.level):levelIdx;
@@ -602,6 +623,7 @@ function render(){
   btn('📖 Kapitel',()=>{ view='kapitel'; render(); },box);
   btn('💾 Spielstände',()=>{ view='slots'; confirmDel=0; render(); },box);
   btn('🎓 Tutorial',startTutorial,box);
+  btn('⚙ Einstellungen',()=>{ view='optionen'; render(); },box);
   const row=el('div','row',undefined,box);
   const ton=btn(muted?'🔇 Ton aus':'🔊 Ton an',()=>{ setMuted(!muted); ton.textContent=muted?'🔇 Ton aus':'🔊 Ton an'; },row);
   const mus=btn(S.music?'🎵 Musik an':'🎵 Musik aus',()=>{ $('bMusic').click(); mus.textContent=S.music?'🎵 Musik an':'🎵 Musik aus'; },row);
@@ -613,6 +635,17 @@ function render(){
   el('div','ver',$('ver').textContent,box);
 }
 function head(box,title){ const t=el('div','top',undefined,box); btn('← Zurück',()=>{ view='main'; render(); },t); el('h2','',title,t); }
+/* Einstellungen (gelten für das ganze Gerät) */
+function renderOptions(){
+  const box=el('div','mbox',undefined,menu); head(box,'⚙ Einstellungen');
+  const on=smoothTurn();
+  const b=btn(on?'🔄 Stufenlos drehen: an':'🔄 Stufenlos drehen: aus',()=>{
+    try{ localStorage.setItem('hsm-glatt',smoothTurn()?'0':'1'); }catch(e){}
+    render();
+  },box,'big');
+  el('p','sub',on?(window.HSM_PEN?'Die Drehknöpfe drehen in kleinen Schritten, für Dinge und Möbel.':'R gedrückt halten dreht stufenlos, Shift+R andersherum. Gilt für Dinge und Möbel.')
+    :(window.HSM_PEN?'Die Drehknöpfe drehen in 8 Stufen (45°), für Dinge und Möbel.':'R dreht in 8 Stufen (45°), Shift+R andersherum. Gilt für Dinge und Möbel.'),box);
+}
 function renderChapters(){
   const box=el('div','mbox wide',undefined,menu); head(box,'Kapitel');
   const cards=el('div','cards',undefined,box);

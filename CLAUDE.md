@@ -37,20 +37,23 @@ Die Skripte überschreiben nacheinander globale Funktionen; die Reihenfolge in `
 |---|---|
 | `index.html` | Grundspiel: Darstellung, Eingabe, Tiere, Speichern, Klänge |
 | `mittelalter.js` | Kapitel 2: Burg-Aktionen, Geheimfach, fliegende Bücher |
-| `raeume.js` | Gegenstände, Sets, Nahansicht |
-| `kit.js` | Baukasten für Räume: Vieleck-Wände, aufstellbare Möbel, Stimmung, Anklickdinge |
+| `raeume.js` | Gegenstände, Sets, Schrankansichten: erster Klick öffnet nur, Klick ins Innere gibt die Ansicht (Schubladen und niedrige Schränke von oben, hohe von vorn), Klick auf Tür/Front schließt |
+| `kit.js` | Baukasten für Räume: Vieleck-Wände, aufstellbare Möbel (wandern mit allem darauf/darin), WASD/Pfeile, Stimmung, Anklickdinge |
 | `musterraeume.js` | Wohnzimmer und Thronsaal |
 | `raeume2000.js` | Dachzimmer, Retro-Diner, Spa-Bad, Baumhaus |
 | `raeumeburg.js` | Turmzimmer, Gewölbeküche, Schmiede, Zauberturm |
 | `vielfalt.js` | zusätzliche Gegenstände für alle Räume (je Raum eigene) |
 | `farben.js` | Farbpaletten je Raum (`KIT.palette`) |
 | `fertig.js` | Fertig-Moment mit Erinnerungsfoto im Album, zufriedene Tiere im fertigen Raum, Rückgängig (Strg+Z), ruhige Musik |
-| `menu.js` | Hauptmenü (Esc/☰): drei Spielstände, Kapitelkarten mit Schloss, Tutorial-Level „Umzugstag“ mit Welpe. Im Tutorial macht ein Pixel-Zeiger (iPad: Stift + Finger) jeden Schritt mit echten, danach zurückgesetzten Eingaben vor; echte Eingaben beenden die Vorführung (`HSM_INPUTGATE` in ipad.js) |
+| `menu.js` | Hauptmenü (Esc/☰): drei Spielstände, Einstellungen (stufenlos drehen, `hsm-glatt`), Kapitelkarten mit Schloss, Tutorial-Level „Umzugstag“ mit Welpe. Im Tutorial macht ein Pixel-Zeiger (iPad: Stift + Finger) jeden Schritt mit echten, danach zurückgesetzten Eingaben vor; echte Eingaben beenden die Vorführung (`HSM_INPUTGATE` in ipad.js) |
 | `ipad.js` | iPad: Apple Pencil greift, Finger schieben/zoomen/drehen, Leiste unten links |
 | `fotos.js` | verschlüsselte Fotos |
 
 Level-Reihenfolge: 0–4 Dachzimmer, Retro-Diner, Wohnzimmer, Spa-Bad, Baumhaus; 5–9 Turmgemach, Gewölbeküche, Thronsaal, Schmiede, Zauberturm; 10 Tutorial (nur übers Menü, zählt nicht als Fortschritt, keine Sticker).
 Tiere: Hund, Katze, Saugroboter, Schildkröte, Hase; in der Burg Hermelin (5), Gans (6), Narr, Eule, Drache. Erinnerungsfotos liegen in `localStorage` unter `hsm-fotos-N` (N = Spielstand).
+
+## Ablegen und Drehen
+Alle Möbelflächen haben Einrastplätze im Raster 0,25 (Lage der Fläche: `o`, `t`, `n`, `hw`, `hd`, `yaw`; `toLocal`/`toWorldS`). Gleiche Items (jede Variante) bekommen bündige Plätze daneben, flache/niedrige stapeln sich (`stackOf`). R dreht alles in 8 Stufen, außer stufenlos ist an. Nichts geht kaputt; Tiere werfen nur herunter.
 
 ## Kleidung aufhängen
 Kleidung mit einem Eintrag in `HANG` (kit.js, vielfalt.js) hängt sich an Stangen (`rail()` bzw. `MOBEL[key].rails`). Neue Kleidung braucht einen `HANG`-Eintrag, neue Kleiderständer eine Stange.

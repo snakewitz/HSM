@@ -235,8 +235,8 @@ function checkFull(it){
 /* ---------- Sauberes Einrasten auf Tischen und Ablagen ---------- */
 function tidy(it){
   const s=it.sup&&it.sup.kind==='surf'&&it.sup.surf; if(!s||it.def.wall) return;
-  const q=Math.round(it.yaw/RX)*RX;
-  if(Math.abs(q-it.yaw)<0.42){ it.turn+=q-it.yaw; it.yaw=q; it.group.rotation.set(0,q,0); }
+  // 8 Stufen: auf Boden und Teppich auf den nächsten 45°-Winkel (auf Möbeln richtet die Fläche aus)
+  if(!s.slots&&!smoothTurn()){ const q=Math.round(it.yaw/SNAP)*SNAP; it.turn+=q-it.yaw; it.yaw=q; }
   if(!s.furn||s.slots) return;
   const others=onSurf(s).filter(o=>o!==it);
   const free=(x,z)=>x>=s.x0+0.05&&x<=s.x1-0.05&&z>=s.z0+0.05&&z<=s.z1-0.05&&others.every(o=>Math.hypot(o.x-x,o.z-z)>=(o.r+it.r)*0.82);
@@ -264,19 +264,38 @@ const bar=document.createElement('div'); bar.id='nah'; bar.hidden=true; document
 const css=document.createElement('style');
 css.textContent='#nah{position:fixed;left:50%;bottom:calc(16px + env(safe-area-inset-bottom));transform:translateX(-50%);display:flex;gap:8px;flex-wrap:wrap;justify-content:center;z-index:5;max-width:92vw}#nah[hidden]{display:none}';
 document.head.appendChild(css);
-function doorsSee(c,through){
-  for(const p of c.pivots) p.g.children.forEach((m,i)=>{
-    if(!m.isMesh) return;
-    if(through){
-      if(m.userData.orig) return; m.userData.orig=m.material; m.userData.ray=m.raycast;
-      if(m.material===OUT_MAT){ m.visible=false; return; }
-      m.material=m.material.clone(); m.material.transparent=true; m.material.opacity=0.2; m.material.depthWrite=false; m.castShadow=false; m.raycast=()=>{};
-      m.children.forEach(k=>{ k.visible=false; });
-    } else if(m.userData.orig){
-      m.material=m.userData.orig; m.raycast=m.userData.ray; delete m.userData.orig; m.visible=true; m.castShadow=true;
-      m.children.forEach(k=>{ k.visible=true; });
-    }
-  });
+/* Türen/Schubladenfronten und was von oben die Sicht verdeckt: durchscheinend.
+   Türen und Fronten bleiben anklickbar (Klick schließt), Verdeckendes lässt Klicks durch. */
+let ghosts=[];
+function ghost(m,click){
+  if(!m.isMesh||m.userData.orig) return;
+  m.userData.orig=m.material; m.userData.ray=m.raycast; ghosts.push(m);
+  if(m.material===OUT_MAT){ m.visible=false; return; }
+  m.material=m.material.clone(); m.material.transparent=true; m.material.opacity=0.2; m.material.depthWrite=false; m.castShadow=false;
+  if(!click) m.raycast=()=>{};
+}
+function unghost(){
+  for(const m of ghosts){ m.material=m.userData.orig; m.raycast=m.userData.ray; delete m.userData.orig; m.visible=true; m.castShadow=true; }
+  ghosts=[];
+}
+function doorsSee(c,through,top){
+  if(!through){ unghost(); return; }
+  for(const p of c.pivots) p.g.traverse(m=>ghost(m,true));
+  if(!top) return;
+  // Draufsicht: alles über dem Fach (Arbeitsplatte, obere Böden, Hängeschränke) wird durchsichtig
+  const sh=surfs.filter(s=>s.cont===c), y0=Math.max(...sh.map(s=>s.y))+0.05, r=c.f.rect, M=1.2, bb=new T.Box3();
+  world.updateMatrixWorld(true);
+  for(const f of furns){
+    if(!f.g.visible) continue;
+    const own=f===c.f, m_=own?M:0.15;   // Nachbarmöbel nur, wenn sie wirklich darüber hängen
+    f.g.traverse(m=>{
+      if(!m.isMesh||m.userData.orig) return;
+      for(let q=m;q;q=q.parent) if(q===c.tray) return;
+      bb.setFromObject(m);
+      if(bb.min.y>=y0&&bb.max.x>r.x0-m_&&bb.min.x<r.x1+m_&&bb.max.z>r.z0-m_&&bb.min.z<r.z1+m_) ghost(m,false);
+    });
+  }
+  for(const it of items) if(isOn(it)&&it.y>=y0&&it.x>r.x0-M&&it.x<r.x1+M&&it.z>r.z0-M&&it.z<r.z1+M&&!(it.baseSurf&&it.baseSurf.cont===c)) it.group.traverse(m=>ghost(m,false));
 }
 function fillBar(){
   const list=boxes.filter(b=>!b.toss&&queue.some(k=>boxOf(k)===b.cat));
@@ -286,32 +305,61 @@ function fillBar(){
   btn('✕ Zurück',()=>leave(true));
   for(const b of list) btn((b.open?'📦 ':'🔒 ')+CATS[b.cat].label+' ('+queue.filter(k=>boxOf(k)===b.cat).length+')',e=>{ if(dragging) return; if(!b.open){ openBox(b); return; } setNdc(e); pickFromBox(b); });
 }
+// Schubladen und niedrige Türschränke: Draufsicht (steil von vorn oben), hohe Schränke: Nahansicht von vorn
+const TOP_EL=T.MathUtils.degToRad(75);
+function wantsTop(c){
+  if(c.type==='drawer') return true;
+  const sh=surfs.filter(s=>s.cont===c); return Math.max(...sh.map(s=>s.y+Math.min(s.clear,1.3)))<=2.1;
+}
 function enter(c){
   if(focus&&focus.c===c) return;
   const shelves=surfs.filter(s=>s.cont===c); if(!shelves.length) return;
-  const s0=shelves[0], F=c.f.facing;
+  const s0=shelves[0], F=c.f.facing, top=wantsTop(c);
   const lo=Math.min(...shelves.map(s=>s.y)), hi=Math.max(...shelves.map(s=>s.y+Math.min(s.clear,1.3)));
   const wide=Math.max(s0.x1-s0.x0,s0.z1-s0.z0);
   const prev=focus?focus.prev:{az:azT,zoom:zoomT};
-  if(focus){ doorsSee(focus.c,false); focus.c.target=0; }
-  // gleiche Kamerahöhe, nur von vorn und näher heran
+  if(focus){ doorsSee(focus.c,false); if(focus.c!==c) focus.c.target=0; }
+  // gleiche Blickrichtung wie vorn, von vorn auf den Schrank
   let a=Math.atan2(F.y,F.x)+0.22; a+=Math.round((az-a)/TAU)*TAU;
-  const vh=Math.max((hi-lo)*1.55+1.6,(wide+2.4)*innerHeight/innerWidth,6);
-  focus={c,prev,to:new T.Vector3((s0.x0+s0.x1)/2,(lo+hi)/2,(s0.z0+s0.z1)/2)};
-  azT=a; zoomT=clamp(VIEW_H/vh,1,3.4);
-  lamp.position.set(focus.to.x+F.x*1.5,focus.to.y+0.8,focus.to.z+F.y*1.5);
-  doorsSee(c,true); bar.hidden=false; bar.dataset.key=''; fillBar();
+  if(top){
+    const ys=shelves.map(s=>s.y), mid=shelves.reduce((m,s)=>({x:m.x+(s.x0+s.x1)/2/shelves.length,z:m.z+(s.z0+s.z1)/2/shelves.length}),{x:0,z:0});
+    focus={c,prev,top:true,to:new T.Vector3(mid.x,Math.min(...ys),mid.z)};
+    azT=a; zoomT=clamp(VIEW_H/Math.max(wide+5,9),1,2.6);   // nicht zu nah: ganze Schublade samt Umgebung
+  } else {
+    const vh=Math.max((hi-lo)*1.55+1.6,(wide+2.4)*innerHeight/innerWidth,6);
+    focus={c,prev,top:false,to:new T.Vector3((s0.x0+s0.x1)/2,(lo+hi)/2,(s0.z0+s0.z1)/2)};
+    azT=a; zoomT=clamp(VIEW_H/vh,1,3.4);
+  }
+  lamp.position.set(focus.to.x+F.x*1.5,focus.to.y+(top?2:0.8),focus.to.z+F.y*1.5);
+  doorsSee(c,true,top); bar.hidden=false; bar.dataset.key=''; fillBar();
 }
 function leave(close){
   if(!focus) return;
   const f=focus; focus=null; doorsSee(f.c,false); if(close) f.c.target=0;
   azT=f.prev.az; zoomT=f.prev.zoom; bar.hidden=true;
 }
+// Klick ins Innere eines offenen Schranks / einer offenen Schublade (nicht auf Tür oder Front)
+function inside(){
+  ray.setFromCamera(ndc,camera);
+  const hit=ray.intersectObjects(furns.filter(f=>f.g.visible).map(f=>f.g),true).find(h=>h.object.visible&&h.object.material!==OUT_MAT);
+  if(!hit) return null;
+  for(let q=hit.object;q;q=q.parent){ if(q.userData.front) return null; if(q.userData.cont&&q.userData.cont.type==='door') return null; }
+  const p=hit.point;
+  for(const c of conts){
+    if(c.target!==1) continue;
+    for(const s of surfs){
+      if(s.cont!==c||!s.o) continue;
+      const off=c.type==='drawer'?c.off:{x:0,z:0}, l=toLocal(s,p.x-off.x,p.z-off.z);
+      if(Math.abs(l.u)<=s.hw+0.25&&Math.abs(l.v)<=s.hd+0.3&&p.y>=s.y-0.25&&p.y<=s.y+Math.min(s.clear,1.6)+0.1) return c;
+    }
+  }
+  return null;
+}
+// Erster Klick öffnet nur; die Ansicht kommt erst mit einem Klick ins Innere. Schließen beendet sie.
 const _setOpen=setOpen;
 setOpen=function(c,v){
   const was=c.target; _setOpen(c,v);
-  if(c.type!=='door'||was===c.target) return;
-  if(c.target===1&&!dragging) enter(c); else if(!c.target&&focus&&focus.c===c) leave(false);
+  if(was!==c.target&&!c.target&&focus&&focus.c===c) leave(false);
 };
 addEventListener('keydown',e=>{ if(e.key==='Escape'&&focus&&!dragging) leave(true); },true);
 const _updateFurn=updateFurn;
@@ -319,13 +367,14 @@ updateFurn=function(dt){
   _updateFurn(dt);
   const k=1-Math.exp(-dt*6);
   TARGET.lerp(focus?focus.to:HOME,k);
+  { const e=focus&&focus.top?TOP_EL:EL0; EL+=(e-EL)*k; if(Math.abs(e-EL)<0.002) EL=e; }
   lamp.intensity+=((focus?0.75:0)-lamp.intensity)*k;
   if(focus){ if(!focus.c.target) leave(false); else fillBar(); }
 };
 
 const _loadLevel=loadLevel;
 loadLevel=function(n){
-  leave(false); TARGET.copy(HOME); lamp.intensity=0; celebrated.clear();
+  leave(false); ghosts=[]; EL=EL0; TARGET.copy(HOME); lamp.intensity=0; celebrated.clear();
   _loadLevel(n);
 };
 
@@ -334,5 +383,5 @@ if(S.rev!==19){
   if(Object.keys(S.levels).length) localStorage.setItem('hsm-save-1-vor-0.19',JSON.stringify(S));
   S.levels={}; S.rev=19; persist();
 }
-window.HSM_NAH={HOME,enter,leave,get focus(){ return focus; },SETS};
+window.HSM_NAH={HOME,enter,leave,inside,get focus(){ return focus; },SETS};
 })();
