@@ -44,6 +44,7 @@ Die Skripte überschreiben nacheinander globale Funktionen; die Reihenfolge in `
 | `raeume2000.js` | Dachzimmer, Retro-Diner, Spa-Bad, Baumhaus |
 | `raeumeburg.js` | Turmzimmer, Gewölbeküche, Schmiede, Zauberturm |
 | `vielfalt.js` | zusätzliche Gegenstände für alle Räume (je Raum eigene) |
+| `nachschub.js` | Nachschub je Raum: weitere eigene Gegenstände und Möbel, damit Stauraum fast voll wird (Puffer 1–2 Plätze je Stauraum-Möbel); alte Spielstände bekommen fehlende Dinge in die Kisten |
 | `farben.js` | Farbpaletten je Raum (`KIT.palette`) |
 | `themen.js` | Raum-Themen (🎨/C): färbt Wände, Rahmen, Boden, Leisten, Balken, Deko je Raum um (4 Themen + Original je Level, `THEMEN`); Möbel, Items, Kisten, Tiere bleiben. Neue Level brauchen einen Eintrag |
 | `fertig.js` | Fertig-Moment mit Erinnerungsfoto im Album, zufriedene Tiere im fertigen Raum, Rückgängig (Strg+Z), ruhige Musik |
