@@ -23,6 +23,13 @@ Live: https://snakewitz.github.io/HSM/ (GitHub Pages, gebaut aus `main`).
 - Große Räume beim Start ganz sichtbar; Mausrad zoomt, leeren Boden ziehen verschiebt. Die Kamerahöhe bleibt fest.
 - Schlichte Oberfläche. Bisher nur für den PC.
 
+## Voraussetzungen für jedes neue Level
+- Eigene Items und eigene Möbel (nichts aus anderen Räumen wiederholen).
+- Einheitliche Farben: Palette des Raums in `farben.js` eintragen (`KIT.palette`), jedes Möbel kann jede Palettenfarbe annehmen. Paletten dürfen sich zwischen Räumen unterscheiden.
+- Raumgröße und Grundrissform variabel und individuell.
+- Alles bisher Gewünschte: R dreht in 8 Schritten, F wechselt Variante und Farbe, weiche beruhigende Klänge, passende Item-Anzahl.
+- Beispiele des Besitzers aus einem Level gelten immer für alle Level; per Skript über alle Level prüfen.
+
 ## Aufbau
 Die Skripte überschreiben nacheinander globale Funktionen; die Reihenfolge in `index.html` ist wichtig.
 
