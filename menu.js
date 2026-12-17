@@ -552,7 +552,7 @@ css.textContent=`
 #menu .test{align-self:center;font-size:13px;padding:7px 12px;opacity:.85}
 #menu .reset{margin-top:4px;font-size:12px;padding:6px 11px;opacity:.7} #menu .reset.sure{opacity:1;background:#e0425a;color:#fff;box-shadow:0 3px 0 #8a1f33}
 body.menu #tl,body.menu #tr,body.menu #hand,body.menu #tip,body.menu .mood,body.menu #nah,body.menu #tut,body.menu .toast,body.menu #album{display:none!important}
-#bMenu{font-size:15px;padding:3px 9px;margin-right:4px;align-self:center}
+#bMenu,#bSave{font-size:15px;padding:3px 9px;margin-right:4px;align-self:center}
 #tut{left:50%;top:calc(12px + env(safe-area-inset-top));transform:translateX(-50%);z-index:8;min-width:260px;max-width:calc(100vw - 32px);box-sizing:border-box;padding:9px 104px 11px;border-color:#ffd86b;text-align:center}
 #tut .dots{display:flex;gap:5px;justify-content:center;margin:0 0 6px}
 #tut .d{width:8px;height:8px;background:#4a3f70;box-shadow:inset 0 0 0 1px #8f7ccf} #tut .d.done{background:#8dffb0;box-shadow:none} #tut .d.cur{background:#ffd86b;box-shadow:none}
@@ -624,6 +624,7 @@ function render(){
   btn('💾 Spielstände',()=>{ view='slots'; confirmDel=0; render(); },box);
   btn('🎓 Tutorial',startTutorial,box);
   btn('⚙ Einstellungen',()=>{ view='optionen'; render(); },box);
+  btn('💾 Jetzt speichern',b=>{ saveNow(false); b.textContent='✓ Gespeichert'; b.disabled=true; setTimeout(()=>{ if(b.isConnected){ b.textContent='💾 Jetzt speichern'; b.disabled=false; } },1600); },box);
   const row=el('div','row',undefined,box);
   const ton=btn(muted?'🔇 Ton aus':'🔊 Ton an',()=>{ setMuted(!muted); ton.textContent=muted?'🔇 Ton aus':'🔊 Ton an'; },row);
   const mus=btn(S.music?'🎵 Musik an':'🎵 Musik aus',()=>{ $('bMusic').click(); mus.textContent=S.music?'🎵 Musik an':'🎵 Musik aus'; },row);
@@ -715,6 +716,16 @@ window.HSM_MENU={open:openMenu,close:closeMenu,tutorial:startTutorial,step:i=>{ 
 // ☰ im Spiel
 { const b=document.createElement('button'); b.id='bMenu'; b.textContent='☰'; b.title='Hauptmenü'+(TABLET?'':' (Esc)');
   b.addEventListener('click',e=>{ e.stopPropagation(); audioInit(); openMenu(); }); $('tlhead').insertBefore(b,$('tlhead').firstChild); }
+// 💾 von Hand speichern (Knopf neben ☰, im Hauptmenü und Strg+S)
+function saveNow(show){
+  saveGame(); persist(); thumb(); if(!show) return;
+  document.querySelectorAll('.toast.saved').forEach(t=>t.remove());
+  const t=document.createElement('div'); t.className='panel toast saved'; t.textContent='💾 Gespeichert'; document.body.appendChild(t);
+  setTimeout(()=>t.remove(),1600); try{ sfx.chime(); }catch(e){}
+}
+{ const b=document.createElement('button'); b.id='bSave'; b.textContent='💾'; b.title='Speichern'+(TABLET?'':' (Strg+S)');
+  b.addEventListener('click',e=>{ e.stopPropagation(); audioInit(); saveNow(true); }); $('tlhead').insertBefore(b,$('bMenu').nextSibling); }
+addEventListener('keydown',e=>{ if((e.ctrlKey||e.metaKey)&&e.code==='KeyS'){ e.preventDefault(); e.stopImmediatePropagation(); if(!open) saveNow(true); } },true);
 // Esc öffnet und schließt das Menü (wenn gerade nichts getragen wird)
 window.HSM_KEYGATE=e=>{
   if(open){ if(e.key==='Escape'){ if(view!=='main'){ view='main'; render(); } else closeMenu(); } return true; }
