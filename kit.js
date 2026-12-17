@@ -35,6 +35,34 @@ function kasten(key,name,w,d,h,make,base,alts){
   MOBEL[key].make=make; MOBEL[key].maps=[null,...(base?pairs(base,alts).map(p=>p.map):[])];
 }
 const recolor=(g,map)=>{ if(map) g.traverse(m=>{ if(m.isMesh&&m.material!==OUT_MAT&&m.material.color){ const n=map[m.material.color.getHex()]; if(n!==undefined) m.material.color.setHex(n); } }); };
+/* Raumpalette: dieselben Farben für ALLE Möbel eines Raums (feste wie aufgestellte).
+   Nur kräftige Farben werden getauscht, Grau, Schwarz, Creme, Glühen und (bei Pflanzen) Grün bleiben. Helligkeitsunterschiede bleiben erhalten. */
+const palInfo=(m,hex,leaf,relax)=>{
+  const c=new T.Color(hex), h={}; c.getHSL(h);
+  if(relax?h.l<0.1:(Math.max(c.r,c.g,c.b)-Math.min(c.r,c.g,c.b)<0.14||h.l<0.2)) return null;
+  if(m.material.emissive&&m.material.emissive.getHex()) return null;
+  if(leaf&&h.h>0.2&&h.h<0.47) return null;
+  return h;
+};
+const palMeshes=(g,useC0)=>{ const out=[]; g.traverse(m=>{ if(!m.isMesh||m.material===OUT_MAT||!m.material.color||m.material.map) return; const u=m.userData; if(useC0&&u.c0===undefined) u.c0=m.material.color.getHex(); out.push([m,useC0?u.c0:m.material.color.getHex()]); }); return out; };
+function palApply(g,hex,useC0,leaf){
+  const list=palMeshes(g,useC0); let ref=null, relax=false;
+  for(const rx of [false,true]){ const cnt={}; let best=0;
+    for(const [m,c] of list){ if(palInfo(m,c,leaf,rx)){ cnt[c]=(cnt[c]||0)+1; if(cnt[c]>best){ best=cnt[c]; ref=c; } } }
+    if(ref!==null){ relax=rx; break; } }   // rein graue/dunkle Möbel (Chrom, Eisen) werden notfalls ganz eingefärbt
+  if(ref===null) return;
+  const rl={}; new T.Color(ref).getHSL(rl); const P={}; new T.Color(hex).getHSL(P);
+  for(const [m,c] of list){ const h=palInfo(m,c,leaf,relax); if(!h) continue; m.material.color.setHSL(P.h,P.s,Math.min(0.93,Math.max(0.1,P.l+(h.l-rl.l)*0.9))); }
+}
+const palTintable=g=>palMeshes(g,true).some(([m,c])=>palInfo(m,c,false,true));
+function palette(n,list,leaf){
+  const d=ROOMS[n]; d.palette=list; d.leaf=leaf||[];
+  for(const key of new Set(lst(d.items).filter(k=>MOBEL[k]))){
+    const vs=VARIANTS[key], b=vs[0];
+    for(const [name,hex] of list) vs.push({r:b.r,h:b.h,map:null,label:name,build:b.build,recolor:g=>palApply(g,hex,false,d.leaf.includes(key))});
+    MOBEL[key].n=vs.length;
+  }
+}
 const legs=(g,w,d,h,c,t)=>[[-1,-1],[1,-1],[-1,1],[1,1]].forEach(([a,b])=>bx(g,t||0.12,h,t||0.12,c,a*(w/2-0.12),h/2,b*(d/2-0.12),{out:0.03}));
 const ring=(g,r,t,c,x,y,z,flat,o)=>add(g,new T.TorusGeometry(r,t,6,22),c,x,y,z,Object.assign({r:flat?[RX,0,0]:[0,0,0],out:0.02},o||{}));
 
@@ -178,7 +206,8 @@ function canPlace(key,x,z,face){
 }
 function build(rec){
   const m=MOBEL[rec.k], U=unit('mob'+rec.id,m.name,rec.x,rec.z,rec.face,m.w,m.d);
-  if(m.make){ m.make(U,rec.v||0); recolor(U.f.g,m.maps[rec.v||0]); } else buildItem(U.l,rec.k,rec.v||0);
+  const vr=VARIANTS[rec.k][rec.v||0]||{};
+  if(m.make){ if(vr.recolor){ m.make(U,0); vr.recolor(U.f.g); } else { m.make(U,rec.v||0); recolor(U.f.g,m.maps[rec.v||0]); } } else buildItem(U.l,rec.k,rec.v||0);
   for(const [y,x0,x1,z0,z1,clear,slots] of m.surf){ const s=surf(U,y,x0,x1,z0,z1,clear||99,'mobel'); if(slots) s.slots=true; }
   for(const [y,x0,x1,z] of m.rails||[]) rail(U,y,x0,x1,z);
   U.f.g.userData.mobel=rec; rec.furn=U.f;
@@ -235,7 +264,7 @@ const _rotateSlot=rotateSlot;
 rotateSlot=function(dir){ if(dragging&&dragging.item.def.mobel){ turnMobel(dragging.item,dir); return; } _rotateSlot(dir); };
 const _updateHover=updateHover;
 updateHover=function(dt){
-  tip.hidden=!(dragging&&dragging.item.def.mobel); tip.textContent='R drehen · F andere Variante';
+  tip.hidden=!(dragging&&dragging.item.def.mobel); { const d_=dragging&&dragging.item, vl=d_&&d_.def.mobel&&(VARIANTS[d_.type][d_.v]||{}).label; tip.textContent='R drehen · F andere Variante'+(vl?' · '+vl:''); }
   if(!tip.hidden){
     ray.setFromCamera(ndc,camera); wallMark.visible=false; marker.visible=false; showSlots([]); canvas.style.cursor='grabbing';
     hover=mobelHover(dragging.item);
@@ -362,6 +391,7 @@ function chooseLayout(n,d){
 }
 function paint(f){
   const d=ROOMS[levelIdx], v=tint[f.id]||0, map=v&&d.tints?d.tints[v-1]:null;
+  if(d.palette){ for(const [m] of palMeshes(f.g,true)) m.material.color.setHex(m.userData.c0); if(v) palApply(f.g,d.palette[v-1][1],true,false); return; }
   f.g.traverse(m=>{
     if(!m.isMesh||m.material===OUT_MAT||!m.material.color||m.material.map) return;
     const u=m.userData; if(u.c0===undefined) u.c0=m.material.color.getHex();
@@ -371,6 +401,7 @@ function paint(f){
 function tintable(f){
   if(f.canTint!==undefined) return f.canTint;
   const d=ROOMS[levelIdx]; let ok=false;
+  if(d.palette) return f.canTint=!(d.tintSkip||[]).includes(f.id)&&palTintable(f.g);
   if(d.tints&&!(d.tintSkip||[]).includes(f.id)) f.g.traverse(m=>{ if(m.isMesh&&m.material.color&&!m.material.map&&d.tints.some(t=>t[m.userData.c0??m.material.color.getHex()]!==undefined)) ok=true; });
   return f.canTint=ok;
 }
@@ -381,7 +412,7 @@ function fixedAt(){
   return null;
 }
 function recolorFixed(f){
-  const n=ROOMS[levelIdx].tints.length+1; tint[f.id]=((tint[f.id]||0)+1)%n; if(!tint[f.id]) delete tint[f.id];
+  const n=(ROOMS[levelIdx].palette||ROOMS[levelIdx].tints).length+1; tint[f.id]=((tint[f.id]||0)+1)%n; if(!tint[f.id]) delete tint[f.id];
   paint(f); sfx.pop(); const r=f.rect; puff((r.x0+r.x1)/2,1.2,(r.z0+r.z1)/2,0.9); saveGame();
 }
 function register(n,d){
@@ -421,6 +452,6 @@ function start(){
 }
 /* Punkt lx/lz im Möbel-Raster einer Anordnung [x,z,Richtung] in Weltkoordinaten */
 const at=(p,lx,lz)=>{ const q=FACES[p[2]||'S'][2], c=Math.cos(q), s=Math.sin(q); return {x:p[0]+lx*c+lz*s,z:p[1]-lx*s+lz*c,ry:q}; };
-return {ROOMS,MOBEL,register,at,start,mobel,kasten,hot,it,col,legs,ring,liveCanvas,screen,deco,block,quiet,floorFor,polyShell,inPoly,canPlace,commit,footprint,
+return {ROOMS,MOBEL,palette,register,at,start,mobel,kasten,hot,it,col,legs,ring,liveCanvas,screen,deco,block,quiet,floorFor,polyShell,inPoly,canPlace,commit,footprint,
   get placed(){ return placed; },get amb(){ return amb; },get home(){ return HOME; }};
 })();
