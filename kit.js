@@ -425,6 +425,11 @@ function fixedAt(){
   for(let q=hit.object;q;q=q.parent) if(q.userData.fixed) return tintable(q.userData.fixed)?q.userData.fixed:null;
   return null;
 }
+// ein aufgestelltes Möbel wieder in die Möbel-Kiste (Tutorial-Vorführung)
+function unplace(rec){
+  if(!placed.includes(rec)||items.some(i=>isOn(i)&&i.rootF===rec.furn)) return false;
+  unbuild(rec); blockWalls(); queue.push(rec.k+':'+(rec.v||0)); puff(rec.x,0.3,rec.z,1.2); saveGame(); return true;
+}
 function recolorFixed(f){
   const n=(ROOMS[levelIdx].palette||ROOMS[levelIdx].tints).length+1; tint[f.id]=((tint[f.id]||0)+1)%n; if(!tint[f.id]) delete tint[f.id];
   paint(f); sfx.pop(); const r=f.rect; puff((r.x0+r.x1)/2,1.2,(r.z0+r.z1)/2,0.9); saveGame();
@@ -466,6 +471,6 @@ function start(){
 }
 /* Punkt lx/lz im Möbel-Raster einer Anordnung [x,z,Richtung] in Weltkoordinaten */
 const at=(p,lx,lz)=>{ const q=FACES[p[2]||'S'][2], c=Math.cos(q), s=Math.sin(q); return {x:p[0]+lx*c+lz*s,z:p[1]-lx*s+lz*c,ry:q}; };
-return {ROOMS,MOBEL,palette,register,at,start,mobel,kasten,hot,it,col,legs,ring,liveCanvas,screen,deco,block,quiet,floorFor,polyShell,inPoly,canPlace,commit,footprint,fixedAt,recolorFixed,
+return {ROOMS,MOBEL,palette,register,at,start,mobel,kasten,hot,it,col,legs,ring,liveCanvas,screen,deco,block,quiet,floorFor,polyShell,inPoly,canPlace,commit,footprint,fixedAt,recolorFixed,unplace,
   get placed(){ return placed; },get amb(){ return amb; },get home(){ return HOME; }};
 })();

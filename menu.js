@@ -129,53 +129,51 @@ const _award=award;
 award=function(id){ if(levelIdx===TUT) return; _award(id); };
 
 /* =========================================================
-   Tutorial-Ablauf
+   Tutorial-Ablauf: ein Zeiger (am iPad ein Stift) macht jeden Schritt
+   kurz im Raum vor, dann probiert man es selbst
+   - die Vorführung schickt echte Klicks/Tasten ans Spiel und setzt danach alles zurück
+   - sie wiederholt sich, bis man selbst klickt oder tippt; ▶ zeigt sie nochmal
    ========================================================= */
-let tut=null, ev={}, base={};
+let tut=null, ev={}, base={}, run=null;
 const STEPS=[
-  {t:'Öffne die Kiste',pc:'Klick auf die Umzugskiste.',tab:'Tippe mit dem Stift auf die Umzugskiste.',chk:[[null,()=>ev.box]]},
-  {t:'Pack etwas aus',pc:'Zieh ein Ding aus der Kiste und lass es los – auf dem Boden, im Schrank oder auf der Kommode. Oder: einmal klicken nimmt es in die Hand, nochmal klicken legt es ab.',
-   tab:'Zieh ein Ding mit dem Stift heraus und heb den Stift ab. Oder: kurz antippen nimmt es in die Hand, nochmal tippen legt es ab.',chk:[[null,()=>ev.place]]},
-  {t:'Dreh etwas',pc:'Heb ein Ding auf und halte R gedrückt. Über einem Fach dreht R in Stufen.',tab:'Heb ein Ding auf und tippe unten links auf ⟲ oder ⟳.',chk:[[null,()=>ev.turn]]},
-  {t:'Schau in den Flurschrank',pc:'Klick auf den Flurschrank oder die Kommode: sie kommen nah heran und gehen auf. Unten bringt dich „✕ Zurück“ (oder Esc) wieder raus.',
-   tab:'Tippe mit dem Stift auf den Flurschrank oder die Kommode: sie kommen nah heran und gehen auf. Unten bringt dich „✕ Zurück“ wieder raus.',chk:[['öffnen',()=>ev.open],['zurück',()=>ev.open&&!HSM_NAH.focus]]},
-  {t:'Stell ein Möbel auf',pc:'Öffne die Möbel-Kiste und hol ein Möbel heraus. Beim Tragen dreht R, F wechselt Form und Farbe. Dann abstellen.',
-   tab:'Öffne die Möbel-Kiste und hol ein Möbel heraus. Beim Tragen: ⟲ ⟳ drehen, 🎨 wechselt Form und Farbe. Dann abstellen.',chk:[['Form/Farbe gewechselt',()=>ev.variant],['aufgestellt',()=>KIT.placed.length>base.placed]]},
-  {t:'Gib einem Möbel eine neue Farbe',pc:'Zeig mit der Maus auf den Flurschrank oder die Kommode und drück F.',tab:'Tippe mit dem Stift auf den Flurschrank oder die Kommode, dann auf 🎨.',chk:[[null,()=>ev.tint]]},
-  {t:'Schau dich um',pc:'Mausrad zoomt, leeren Boden ziehen verschiebt die Ansicht, Q oder E gedrückt halten dreht den Raum.',
-   tab:'Zwei Finger spreizen zoomt, zwei Finger drehen den Raum, ein Finger verschiebt die Ansicht.',chk:[['zoomen',()=>ev.zoom],['drehen',()=>ev.rot],['verschieben',()=>ev.pan]]},
-  {t:'Begrüß den Welpen',pc:'Klick auf den Welpen, um ihn zu streicheln. Halt ihn gedrückt und zieh, um ihn zu tragen.',
-   tab:'Tippe den Welpen an, um ihn zu streicheln. Halte den Stift auf ihm und zieh, um ihn zu tragen.',chk:[['streicheln',()=>ev.pet],['tragen',()=>ev.carry]]},
-  {t:'Gib ihm ein Leckerli',pc:'Rechtsklick auf den Boden legt ein Leckerli hin.',tab:'Drück mit einem Finger lange auf den Boden.',chk:[[null,()=>ev.treat]]},
-  {t:'Mach etwas rückgängig',pc:'Leg ein Ding ab und drück dann Strg+Z – es geht zurück.',tab:'Leg ein Ding ab und tippe dann unten links auf ↶ – es geht zurück.',chk:[[null,()=>ev.undo]]},
-  {t:'Räum alles ein',pc:'Pack den Rest aus und räum alles ein. Am Ende fliegen die leeren Kisten von allein weg.',tab:'Pack den Rest aus und räum alles ein. Am Ende fliegen die leeren Kisten von allein weg.',chk:[[null,()=>ev.fertig]]},
+  {t:'Kiste öffnen',chk:[[null,()=>ev.box]],demo:dBox},
+  {t:'Auspacken',chk:[[null,()=>ev.place]],demo:dUnpack},
+  {t:'Drehen',chk:[[null,()=>ev.turn]],demo:dTurn},
+  {t:'Schrank öffnen',chk:[['auf',()=>ev.open],['zurück',()=>ev.open&&!HSM_NAH.focus]],demo:dCabinet},
+  {t:'Möbel aufstellen',chk:[['Variante',()=>ev.variant],['aufgestellt',()=>KIT.placed.length>base.placed]],demo:dMobel},
+  {t:'Neue Farbe',chk:[[null,()=>ev.tint]],demo:dTint},
+  {t:'Umschauen',chk:[['zoomen',()=>ev.zoom],['drehen',()=>ev.rot],['schieben',()=>ev.pan]],demo:dCam},
+  {t:'Welpe begrüßen',chk:[['streicheln',()=>ev.pet],['tragen',()=>ev.carry]],demo:dPet},
+  {t:'Leckerli geben',chk:[[null,()=>ev.treat]],demo:dTreat},
+  {t:'Rückgängig',chk:[[null,()=>ev.undo]],demo:dUndo},
+  {t:'Alles einräumen',chk:[[null,()=>ev.fertig]],demo:null},
 ];
 const card=document.createElement('div'); card.id='tut'; card.className='panel'; card.hidden=true; document.body.appendChild(card);
+const snap=()=>({zoom:zoomT,az:azT,home:KIT.home.clone(),pets:S.pets,treats:S.treats,placed:KIT.placed.length,on:items.filter(i=>isOn(i)&&i.baseSurf).length,undo:window.HSM_UNDONE||0,
+  tint:JSON.stringify((S.levels[TUT]&&S.levels[TUT].tint)||{}),drag:null});
 function beginStep(i){
-  tut.i=i; tut.ok=false; ev={};
-  base={zoom:zoomT,az:azT,home:KIT.home.clone(),pets:S.pets,treats:S.treats,placed:KIT.placed.length,on:items.filter(i=>isOn(i)&&i.baseSurf).length,undo:window.HSM_UNDONE||0,
-        tint:JSON.stringify((S.levels[TUT]&&S.levels[TUT].tint)||{}),drag:null,dragTurn:0,dragV:0};
-  drawCard();
+  stopDemo(); tut.i=i; tut.ok=false; tut.tried=false; ev={}; base=snap(); drawCard();
+  setTimeout(()=>{ if(tut&&tut.i===i&&!tut.tried&&!tut.ok) startDemo(); },700);
 }
 function drawCard(){
   const s=STEPS[tut.i];
   card.innerHTML=''; card.hidden=false; card.classList.toggle('ok',tut.ok);
-  const h=(cls,txt,tag)=>{ const e=document.createElement(tag||'div'); e.className=cls; e.textContent=txt; card.appendChild(e); return e; };
-  h('tk','Tutorial · Schritt '+(tut.i+1)+' von '+STEPS.length);
-  h('tt',s.t); h('tx',touchy()?s.tab:s.pc);
-  if(s.chk.some(c=>c[0])){ const row=h('tc',''); for(const [name,f] of s.chk) if(name){ const e=document.createElement('span'); e.textContent=(f()?'✅ ':'⬜ ')+name; e.className=f()?'ok':''; row.appendChild(e); } }
-  const skip=h('skip','Tutorial überspringen','button'); skip.onclick=()=>endTutorial(false);
-  tut.key=s.chk.map(c=>!!c[1]()).join()+touchy();
+  const h=(cls,txt,tag,parent)=>{ const e=document.createElement(tag||'div'); e.className=cls; if(txt) e.textContent=txt; (parent||card).appendChild(e); return e; };
+  const dots=h('dots'); STEPS.forEach((_,k)=>h(k<tut.i?'d done':k===tut.i?'d cur':'d','','span',dots));
+  const row=h('row'); h('tt',s.t,'div',row);
+  if(s.demo&&!tut.ok){ const b=h('again','▶','button',row); b.title='Nochmal zeigen'; b.onclick=e=>{ e.stopPropagation(); audioInit(); startDemo(); }; }
+  if(s.chk.some(c=>c[0])){ const r=h('tc'); for(const [name,f] of s.chk) if(name) h(f()?'ok':'',(f()?'✓ ':'')+name,'span',r); }
+  const skip=h('skip','Überspringen','button'); skip.onclick=()=>endTutorial(false);
+  tut.key=s.chk.map(c=>!!c[1]()).join();
 }
 function finishCard(){
-  card.innerHTML=''; card.hidden=false; card.classList.add('ok');
+  stopDemo(); card.innerHTML=''; card.hidden=false; card.classList.add('ok');
   const e=(cls,txt,tag)=>{ const x=document.createElement(tag||'div'); x.className=cls; x.textContent=txt; card.appendChild(x); return x; };
-  e('tk','Tutorial geschafft'); e('tt','🎉 Willkommen zuhause!');
-  e('tx','Du kennst jetzt alles. Im Menü (☰'+(touchy()?'':' oder Esc')+') findest du Kapitel, Spielstände und dieses Tutorial.');
+  e('tt','🎉 Willkommen zuhause!');
   const go=e('go',"Los geht's",'button'); go.onclick=()=>endTutorial(true);
 }
 function startTutorial(){
-  closeMenu();
+  closeMenu(); stopDemo();
   const back=tut?tut.back:(levelIdx===TUT?0:levelIdx);
   tut={i:0,back,done:false};
   delete S.levels[TUT]; if(window.HSM_FERTIG) HSM_FERTIG.reset(TUT);
@@ -183,13 +181,13 @@ function startTutorial(){
   loadLevel(TUT); beginStep(0);
 }
 function endTutorial(done){
-  ls.set(TDONE,'1');
+  stopDemo(); ls.set(TDONE,'1');
   const back=tut?tut.back:0; tut=null; card.hidden=true; document.body.classList.remove('tut');
   if(levelIdx===TUT) loadLevel(back);
   delete S.levels[TUT]; persist();
 }
 function trackTutorial(){
-  if(!tut||tut.done||levelIdx!==TUT) return;
+  if(!tut||tut.done||levelIdx!==TUT||run) return;
   if(Math.abs(Math.log(zoomT/base.zoom))>0.09) ev.zoom=true;
   if(Math.abs(azT-base.az)>0.35) ev.rot=true;
   if(KIT.home.distanceTo(base.home)>0.8) ev.pan=true;
@@ -210,19 +208,288 @@ function trackTutorial(){
   if(ok&&!tut.ok){
     tut.ok=true; drawCard(); [784,988,1175].forEach((f,i)=>tone('sine',f,null,0.5,0.06,i*0.09));
     const i=tut.i; setTimeout(()=>{ if(!tut||tut.i!==i) return; if(i+1<STEPS.length) beginStep(i+1); else { tut.done=true; finishCard(); } },i+1<STEPS.length?1100:2600);
-  } else if(!tut.ok){ const k=s.chk.map(c=>!!c[1]()).join()+touchy(); if(k!==tut.key) drawCard(); }
+  } else if(!tut.ok){ const k=s.chk.map(c=>!!c[1]()).join(); if(k!==tut.key) drawCard(); }
 }
-const _openBox=openBox; openBox=function(b){ if(tut) ev.box=true; return _openBox(b); };
-const _rotateSlot=rotateSlot; rotateSlot=function(d){ if(tut&&(dragging||true)) ev.turn=true; return _rotateSlot(d); };
-const _setOpen=setOpen; setOpen=function(c,v){ if(tut&&v) ev.open=true; return _setOpen(c,v); };
+const _openBox=openBox; openBox=function(b){ if(tut&&!run) ev.box=true; return _openBox(b); };
+const _rotateSlot=rotateSlot; rotateSlot=function(d){ if(tut&&!run) ev.turn=true; return _rotateSlot(d); };
+const _setOpen=setOpen; setOpen=function(c,v){ if(tut&&!run&&v) ev.open=true; return _setOpen(c,v); };
 // das Tutorial verändert den eigentlichen Spielstand nicht: der zuletzt gespielte Raum bleibt gemerkt
 const _saveGame=saveGame;
 saveGame=function(){ _saveGame(); if(levelIdx===TUT&&loaded){ S.level=tut?tut.back:0; persist(); } };
 const _loadLevel=loadLevel;
 loadLevel=function(n){
-  if(tut&&n!==TUT){ ls.set(TDONE,'1'); tut=null; card.hidden=true; document.body.classList.remove('tut'); }
+  if(tut&&n!==TUT){ stopDemo(); ls.set(TDONE,'1'); tut=null; card.hidden=true; document.body.classList.remove('tut'); }
   _loadLevel(n);
 };
+
+/* ---------- Vorführ-Zeiger im Pixel-Stil ---------- */
+function pix(rows,cols,s){
+  let r=''; const w=Math.max(...rows.map(x=>x.length));
+  rows.forEach((row,y)=>[...row].forEach((c,x)=>{ if(cols[c]) r+=`<rect x="${x}" y="${y}" width="1.04" height="1.04" fill="${cols[c]}"/>`; }));
+  return `<svg width="${w*s}" height="${rows.length*s}" viewBox="0 0 ${w} ${rows.length}" shape-rendering="crispEdges">${r}</svg>`;
+}
+const INK='#2a1f3d', CREAM='#fff3d6', GOLD='#ffd86b';
+const ARROW=pix(['X','XX','XWX','XWWX','XWWWX','XWWWWX','XWWWWWX','XWWWWWWX','XWWWWWWWX','XWWWWWWWWX','XWWWWWXXXXX','XWWXWWX','XWX.XWWX','XX..XWWX','X....XWWX','.....XWWX','......XX'],{X:INK,W:CREAM},2);
+const PEN=pix([...Array(19)].map((_,y)=>[...Array(19)].map((_,x)=>{ const d=x-y, s=x+y;
+  if(s>34||Math.abs(d)>2) return '.'; if(s<=3) return Math.abs(d)<=1?'G':'.'; if(Math.abs(d)===2||s>=33) return 'X'; return s<=7?'S':s>=28?'C':'W'; }).join('')),{X:INK,W:'#f7f4ef',S:'#b9b2c8',G:'#5a5468',C:'#d8d2e4'},2.4);
+const MOUSE=w=>pix(['..XXXXXXX..','.XLLLXRRRX.','XLLLLXRRRRX','XLLLLWRRRRX','XLLLLWRRRRX','XXXXXXXXXXX','XBBBBBBBBBX','XBBBBBBBBBX','XBBBBBBBBBX','XBBBBBBBBBX','.XBBBBBBBX.','..XXXXXXX..'],
+  {X:INK,B:CREAM,L:w==='L'?GOLD:CREAM,R:w==='R'?GOLD:CREAM,W:w==='W'?GOLD:'#9d8bd6'},2.6);
+const layer=document.createElement('div'); layer.id='demo';
+layer.innerHTML='<div class="ring"></div><div class="fg"></div><div class="fg"></div><div class="cur"></div><div class="badge"></div>';
+document.body.appendChild(layer);
+const curEl=layer.querySelector('.cur'), ringEl=layer.querySelector('.ring'), badgeEl=layer.querySelector('.badge'), fgs=[...layer.querySelectorAll('.fg')];
+const cur={x:innerWidth*0.5,y:innerHeight*0.75};
+function setCur(x,y){ cur.x=x; cur.y=y; curEl.style.transform=`translate(${x}px,${y}px)`; badgeEl.style.transform=`translate(${x+(run&&run.pen?34:22)}px,${y+(run&&run.pen?30:30)}px)`; }
+function badge(html){ if(html==null){ badgeEl.classList.remove('show'); return; } badgeEl.innerHTML=html; badgeEl.classList.add('show'); }
+function ripple(x,y){ ringEl.style.left=x+'px'; ringEl.style.top=y+'px'; ringEl.classList.remove('go'); void ringEl.offsetWidth; ringEl.classList.add('go'); }
+function finger(i,x,y,on){ const f=fgs[i]; if(!on){ f.classList.remove('show','hold'); return; } f.style.transform=`translate(${x}px,${y}px)`; f.classList.add('show'); }
+
+/* ---------- Vorführ-Ablauf ---------- */
+const ABORT={}, OFF=64;
+const frameP=()=>new Promise(res=>requestAnimationFrame(res));
+function alive(r){ if(run!==r||r.dead) throw ABORT; }
+async function wait(r,ms){ const t=performance.now()+ms; do{ await frameP(); alive(r); }while(performance.now()<t); }
+async function until(r,cond,ms){ const t=performance.now()+ms; while(!cond()&&performance.now()<t){ await frameP(); alive(r); } }
+const v3=new T.Vector3();
+const scr=(x,y,z)=>{ v3.set(x,y,z).project(camera); return {x:(v3.x*0.5+0.5)*innerWidth,y:(-v3.y*0.5+0.5)*innerHeight}; };
+const mid=el=>{ const b=el.getBoundingClientRect(); return {x:b.left+b.width/2,y:b.top+b.height/2}; };
+function pe(r,type,o={}){
+  const init={clientX:o.x??cur.x,clientY:o.y??cur.y,bubbles:true,cancelable:true,composed:true,isPrimary:true,
+    pointerId:o.pt==='touch'?9:r.pen?7:1,pointerType:o.pt||(r.pen?'pen':'mouse'),button:type==='pointermove'?-1:0,buttons:type==='pointerup'?0:(o.buttons??r.btn)};
+  (o.el||canvas).dispatchEvent(new PointerEvent(type,init));
+}
+// beim Tragen mit dem Stift schwebt das Ding über der Spitze: der Stift zielt darunter
+const aim=(r,f)=>()=>{ const p=f(); return r.pen&&r.btn&&(dragging||petDrag)?{x:p.x,y:p.y+OFF}:p; };
+async function go(r,to,ms){
+  const sx=cur.x, sy=cur.y, t0=performance.now();
+  for(;;){
+    await frameP(); alive(r);
+    const u=Math.min(1,(performance.now()-t0)/ms), e=u<0.5?2*u*u:1-Math.pow(-2*u+2,2)/2, p=typeof to==='function'?to():to;
+    setCur(sx+(p.x-sx)*e,sy+(p.y-sy)*e); pe(r,'pointermove');
+    if(u>=1) return;
+  }
+}
+async function pdown(r){ r.btn=1; if(!r.pen) badge(MOUSE('L')); ripple(cur.x,cur.y); pe(r,'pointerdown',{buttons:1}); await wait(r,120); }
+async function pup(r){ r.btn=0; pe(r,'pointerup'); await wait(r,160); if(!r.pen) badge(null); }
+async function click(r){ await pdown(r); await wait(r,60); await pup(r); await wait(r,250); }
+async function key(r,code,k,label,ms,mods={}){
+  badge((mods.ctrl?'<kbd>Strg</kbd><b>+</b>':'')+(mods.shift?'<kbd>⇧</kbd><b>+</b>':'')+`<kbd>${label}</kbd>`); await wait(r,380);
+  const kb=[...badgeEl.querySelectorAll('kbd')]; kb.forEach(x=>x.classList.add('down'));
+  const init={code,key:k,shiftKey:!!mods.shift,ctrlKey:!!mods.ctrl,bubbles:true,cancelable:true};
+  dispatchEvent(new KeyboardEvent('keydown',init)); r.keys.set(code,init);
+  await wait(r,ms||160);
+  dispatchEvent(new KeyboardEvent('keyup',init)); r.keys.delete(code);
+  kb.forEach(x=>x.classList.remove('down')); await wait(r,300); badge(null);
+}
+// iPad: die andere Hand tippt mit dem Finger auf einen Knopf (Stift bleibt, wo er ist)
+async function fingerTap(r,el){
+  if(!el) return; const p=mid(el); el.classList.add('hl-demo'); finger(1,p.x,p.y,true); await wait(r,450);
+  ripple(p.x,p.y); pe(r,'pointerdown',{el,x:p.x,y:p.y,pt:'touch',buttons:1}); pe(r,'pointerup',{el,x:p.x,y:p.y,pt:'touch'});
+  await wait(r,380); finger(1,0,0,false); el.classList.remove('hl-demo'); await wait(r,200);
+}
+const handBtn=t=>[...document.querySelectorAll('#hand button')].find(b=>b.textContent===t);
+async function tapEl(r,el){ if(!el) return; el.classList.add('hl-demo'); await go(r,()=>mid(el),700); ripple(cur.x,cur.y);
+  pe(r,'pointerdown',{el,buttons:1}); pe(r,'pointerup',{el}); await wait(r,300); el.classList.remove('hl-demo'); }
+
+/* ---------- was die Vorführung verändert, wird wieder zurückgesetzt ---------- */
+function closeBox(b){
+  if(!boxes.includes(b)||b.toss||!(b.open||b.anim)) return;
+  b.open=false; b.anim=null; setFlaps(b,0); b.strip.visible=b.tabL.visible=b.tabR.visible=true; b.strip.scale.x=1; b.strip.position.x=0;
+  b.torn.visible=false; b.torn.scale.setScalar(1); b.stuff.visible=false; b.g.position.x=b.x; b.g.scale.setScalar(BOX_S); puff(b.x,1.0,b.z,0.9); saveGame();
+}
+function unplaceItem(it){
+  if(!items.includes(it)||!isOn(it)||it.above) return;
+  rescore(it,false); detach(it); it.cat=it.cat||boxOf(keyOf(it)); puff(it.x,it.y+0.3,it.z,0.7); returnToBox(it); saveGame();
+}
+function camBack(c){ zoomT=c.zoom; azT=c.az; KIT.home.copy(c.home); TARGET.copy(c.home); }
+function revert(r){
+  for(const [code,init] of r.keys) dispatchEvent(new KeyboardEvent('keyup',init)); r.keys.clear();
+  boxPress=null; press=null;
+  if(petDrag) dropActor();
+  if(dragging) cancelDrag();
+  if(r.btn){ r.btn=0; pe(r,'pointerup'); }
+  for(const f of r.undo.splice(0).reverse()){ try{ f(); }catch(e){} }
+  badge(null); finger(0,0,0,false); finger(1,0,0,false); document.querySelectorAll('.hl-demo').forEach(e=>e.classList.remove('hl-demo'));
+}
+function startDemo(){
+  stopDemo();
+  if(!tut||tut.done||tut.ok||open||levelIdx!==TUT||!STEPS[tut.i].demo) return;
+  const r=run={dead:false,keys:new Map(),undo:[],btn:0,pen:touchy(),i:tut.i};
+  const shut=new Map(conts.map(c=>[c,c.target])); r.undo.push(()=>{ for(const [c,t] of shut) if(conts.includes(c)&&c.target!==t) _setOpen(c,!!t); });
+  curEl.innerHTML=r.pen?PEN:ARROW; layer.classList.toggle('pen',r.pen);
+  if(cur.x<0||cur.y<0||cur.x>innerWidth||cur.y>innerHeight) setCur(innerWidth*0.5,innerHeight*0.75); else setCur(cur.x,cur.y);
+  layer.classList.add('on');
+  (async()=>{
+    try{
+      for(;;){
+        await STEPS[r.i].demo(r);
+        await wait(r,900); revert(r); r.undo.push(()=>{ for(const [c,t] of shut) if(conts.includes(c)&&c.target!==t) _setOpen(c,!!t); }); base=snap(); await wait(r,1500);
+      }
+    }catch(e){ if(e!==ABORT) console.error(e); if(run===r) stopDemo(); }
+  })();
+}
+function stopDemo(){
+  const r=run; if(!r) return; r.dead=true; run=null;
+  revert(r); layer.classList.remove('on');
+  if(tut) base=Object.assign(snap(),{drag:null});
+}
+// echte Eingaben beenden die Vorführung sofort, bevor das Spiel sie sieht; Mausbewegungen stören sie nicht
+let realPtr=null;
+window.HSM_INPUTGATE=e=>{
+  if(!e.isTrusted) return;
+  if(e.clientX!=null&&e.type!=='keydown') realPtr={clientX:e.clientX,clientY:e.clientY,pointerType:e.pointerType,type:'pointerdown'};
+  if(!tut) return;
+  if(e.type==='pointermove'){ if(run) e.stopImmediatePropagation(); return; }
+  tut.tried=true;
+  if(run){ stopDemo(); if(realPtr) setNdc(realPtr); }   // das Spiel kennt wieder die echte Zeigerposition
+};
+
+/* ---------- die einzelnen Vorführungen ---------- */
+const kiste=c=>boxes.find(b=>b.cat===c&&!b.toss);
+const onBox=b=>()=>scr(b.x,1.05,b.z);
+const KOMMODE=[[1.7,1.3,-3.25],[2.5,1.3,-3.3],[3.2,1.3,-3.2]], DOOR=[[-0.6,0,-3.1],[-0.4,0,-2.3],[0.4,0,-2.4]], WINDOW=[[-4.5,0,-2.6],[-4.5,0,-1.9]];
+const BIG=['u_schirm','u_stiefel','u_korb'];
+const spotsFor=it=>BIG.includes(it.type)?[...DOOR,...WINDOW]:[...KOMMODE,...DOOR];
+async function openIfShut(r,b){
+  if(b.open||b.anim) return;
+  await go(r,onBox(b),900); await click(r); r.undo.push(()=>closeBox(b)); await until(r,()=>!b.anim,4000); await wait(r,300);
+}
+// Ding aus der Kiste ziehen und an einen sinnvollen Platz tragen (Taste/Knopf bleibt gedrückt)
+async function grab(r,b){
+  await go(r,onBox(b),800); await pdown(r);
+  await go(r,()=>{ const p=onBox(b)(); return {x:p.x+30,y:p.y-40}; },300);
+  await until(r,()=>dragging,800); return dragging&&dragging.item;
+}
+async function carry(r,spots){
+  for(const [x,y,z] of spots){
+    await go(r,aim(r,()=>scr(x,y,z)),900); await wait(r,250);
+    if(hover&&hover.valid&&!overBox) return true;
+  }
+  return false;
+}
+async function drop(r,it){
+  await pup(r);
+  if(it&&items.includes(it)) r.undo.push(()=>unplaceItem(it));
+}
+async function dBox(r){
+  const b=kiste('umzug'); if(!b) return;
+  if(b.open){ await go(r,onBox(b),900); await wait(r,600); return; }
+  await openIfShut(r,b); await wait(r,500);
+}
+async function dUnpack(r){
+  const b=kiste('umzug'); if(!b) return; await openIfShut(r,b);
+  const it=await grab(r,b); if(!it) return;
+  await carry(r,spotsFor(it)); await drop(r,it); await wait(r,500);
+}
+async function dTurn(r){
+  const b=kiste('umzug'); if(!b) return; await openIfShut(r,b);
+  const it=await grab(r,b); if(!it) return;
+  await carry(r,[...DOOR,...KOMMODE]);
+  if(r.pen){ await wait(r,200); await fingerTap(r,handBtn('⟳')); await fingerTap(r,handBtn('⟳')); }
+  else await key(r,'KeyR','r','R',1100);
+  await wait(r,200); await drop(r,it); await wait(r,400);
+}
+async function dCabinet(r){
+  await go(r,()=>scr(-4.05,1.7,0.6),1000); await click(r);
+  r.undo.push(()=>{ if(HSM_NAH.focus) HSM_NAH.leave(true); });
+  await until(r,()=>HSM_NAH.focus,1500); await wait(r,1500);
+  const back=[...document.querySelectorAll('#nah button')].find(b=>/Zurück/.test(b.textContent));
+  if(r.pen) await tapEl(r,back); else { await tapEl(r,back); }
+  await wait(r,900);
+}
+async function dMobel(r){
+  const b=kiste('moebel'); if(!b) return; await openIfShut(r,b);
+  const it=await grab(r,b); if(!it||!it.def.mobel) return;
+  const want=it.type==='m_schuhbank'?{face:'E',at:[[-4.7,0,-2.4],[-0.4,0,-3.3]]}:{face:'S',at:[[0.1,0,-3.4],[-4.8,0,-2.4]]};
+  await carry(r,want.at);
+  if(r.pen){ await fingerTap(r,handBtn('🎨')); for(let k=0;k<8&&(k<1||dragging&&dragging.item.face!==want.face);k++) await fingerTap(r,handBtn('⟳')); }
+  else { await key(r,'KeyF','f','F'); await key(r,'KeyR','r','R'); await key(r,'KeyR','R','R',160,{shift:true}); for(let k=0;k<8&&dragging&&dragging.item.face!==want.face;k++) await key(r,'KeyR','r','R',120); }
+  await carry(r,want.at);
+  const n=KIT.placed.length; await pup(r);
+  if(KIT.placed.length>n){ const rec=KIT.placed[KIT.placed.length-1]; r.undo.push(()=>KIT.unplace(rec)); }
+  await wait(r,700);
+}
+async function dTint(r){
+  if(r.pen){
+    await go(r,()=>scr(3.62,0.7,-3.25),1000); await click(r); await wait(r,350);
+    await fingerTap(r,handBtn('🎨')); await wait(r,500); await fingerTap(r,handBtn('✕'));
+  } else {
+    await go(r,()=>scr(2.4,0.7,-2.72),1000); await wait(r,300); await key(r,'KeyF','f','F'); await wait(r,500);
+  }
+}
+async function dCam(r){
+  const c={zoom:zoomT,az:azT,home:KIT.home.clone()}; r.undo.push(()=>camBack(c));
+  const C=()=>({x:innerWidth*0.5,y:innerHeight*0.55});
+  if(!r.pen){
+    await go(r,C,800); badge(MOUSE('W')+'<b>▲</b>');
+    for(let k=0;k<3;k++){ canvas.dispatchEvent(new WheelEvent('wheel',{deltaY:-100,clientX:cur.x,clientY:cur.y,bubbles:true,cancelable:true})); await wait(r,260); }
+    await wait(r,500); badge(MOUSE('W')+'<b>▼</b>');
+    for(let k=0;k<3;k++){ canvas.dispatchEvent(new WheelEvent('wheel',{deltaY:100,clientX:cur.x,clientY:cur.y,bubbles:true,cancelable:true})); await wait(r,260); }
+    badge(null); await wait(r,400);
+    // leeren Boden ziehen
+    const free=freeFloor(); if(free){ await go(r,()=>scr(free.x,0,free.z),700); const s={x:cur.x,y:cur.y};
+      await pdown(r); await go(r,{x:s.x+170,y:s.y-60},800); await pup(r); await wait(r,300);
+      await pdown(r); await go(r,s,800); await pup(r); }
+    await wait(r,300); await key(r,'KeyQ','q','Q',900); await key(r,'KeyE','e','E',900);
+  } else {
+    curEl.style.opacity=0;
+    const p=C(); let d=60;
+    const two=(a,dd)=>{ finger(0,p.x-Math.cos(a)*dd,p.y-Math.sin(a)*dd,true); finger(1,p.x+Math.cos(a)*dd,p.y+Math.sin(a)*dd,true); };
+    two(0.4,d); await wait(r,450);
+    const z0=zoomT; for(let t=0;t<=1;t+=0.04){ d=60+70*t; two(0.4,d); zoomT=clamp(z0*(1+0.5*t),0.75,3); await frameP(); alive(r); }
+    await wait(r,300);
+    for(let t=0;t<=1;t+=0.04){ d=130-70*t; two(0.4,d); zoomT=clamp(z0*(1.5-0.5*t),0.75,3); await frameP(); alive(r); }
+    await wait(r,300);
+    const a0=azT; for(let t=0;t<=1;t+=0.025){ two(0.4+t*0.9,d); azT=a0+t*0.9; az=azT; await frameP(); alive(r); }
+    await wait(r,300); finger(0,0,0,false); finger(1,0,0,false); await wait(r,400);
+    const H=KIT.home, h0=H.clone(); finger(0,p.x,p.y,true); await wait(r,350);
+    for(let t=0;t<=1;t+=0.03){ finger(0,p.x+160*t,p.y-50*t,true); panTo(h0,160*t,-50*t); await frameP(); alive(r); }
+    await wait(r,300); finger(0,0,0,false); await wait(r,300);
+    curEl.style.opacity='';
+  }
+}
+function panTo(h0,px,py){
+  const H=KIT.home, k=VIEW_H/zoom/innerHeight, dx=px*k, dy=py*k/Math.sin(EL);
+  H.x=clamp(h0.x-Math.sin(az)*dx-Math.cos(az)*dy,ROOM.x0,ROOM.x1); H.z=clamp(h0.z+Math.cos(az)*dx-Math.sin(az)*dy,ROOM.z0,ROOM.z1); TARGET.copy(H);
+}
+// freier Bodenpunkt in der Bildmitte (für Leckerli und Verschieben)
+function freeFloor(near){
+  const c=near||{x:KIT.home.x,z:KIT.home.z};
+  for(const rad of [1.4,2.0,2.6,1.0,3.2]) for(let k=0;k<12;k++){ const a=k/12*TAU, x=c.x+Math.cos(a)*rad, z=c.z+Math.sin(a)*rad;
+    if(x<ROOM.x0+0.6||x>ROOM.x1-0.6||z<ROOM.z0+0.6||z>ROOM.z1-0.6||isBlocked(x,z,0.4)) continue;
+    if(items.some(i=>Math.hypot(i.x-x,i.z-z)<0.8)) continue;
+    const p=scr(x,0,z); if(p.x<80||p.x>innerWidth-80||p.y<160||p.y>innerHeight-80) continue;
+    ndc.set(p.x/innerWidth*2-1,-(p.y/innerHeight)*2+1); if(pickAtPointer()) continue;   // nichts davor, das man aus Versehen trifft
+    return {x,z}; }
+  return null;
+}
+async function dPet(r){
+  const a=actors[0]; if(!a) return; const p0=S.pets; r.undo.push(()=>{ S.pets=p0; });
+  const at=()=>scr(a.x,a.y+0.45,a.z);
+  await go(r,at,1000); await click(r); await wait(r,1100);
+  await go(r,at,400); await pdown(r); await wait(r,250);
+  const s={x:cur.x,y:cur.y}; await go(r,{x:s.x+15,y:s.y-15},200);
+  const f=freeFloor({x:a.x,z:a.z}); await go(r,aim(r,()=>f?scr(f.x,0,f.z):{x:s.x+150,y:s.y-40}),1100);
+  await wait(r,300); await pup(r); await wait(r,600);
+}
+async function dTreat(r){
+  const a=actors[0]; const f=freeFloor(a?{x:a.x,z:a.z}:null); if(!f) return;
+  const t0=treatsLeft, s0=S.treats;
+  await go(r,()=>scr(f.x,0,f.z),900);
+  const p={x:cur.x,y:cur.y};
+  if(r.pen){ curEl.style.opacity=0; finger(0,p.x,p.y,true); fgs[0].classList.add('hold'); await wait(r,600); }
+  else { badge(MOUSE('R')); await wait(r,450); ripple(p.x,p.y); }
+  canvas.dispatchEvent(new MouseEvent('contextmenu',{clientX:p.x,clientY:p.y,button:2,bubbles:true,cancelable:true}));
+  r.undo.push(()=>{ if(treatsLeft<t0) treatsLeft=t0; S.treats=s0; });
+  await wait(r,500); badge(null); finger(0,0,0,false); curEl.style.opacity=''; await wait(r,1800);
+}
+async function dUndo(r){
+  const b=kiste('umzug'); if(!b) return; await openIfShut(r,b);
+  const it=await grab(r,b); if(!it) return;
+  await carry(r,spotsFor(it)); await drop(r,it); await wait(r,700);
+  if(r.pen) await fingerTap(r,handBtn('↶')); else await key(r,'KeyZ','z','Z',160,{ctrl:true});
+  await wait(r,900);
+}
 
 /* =========================================================
    Hauptmenü
@@ -264,15 +531,36 @@ css.textContent=`
 #menu .reset{margin-top:4px;font-size:12px;padding:6px 11px;opacity:.7} #menu .reset.sure{opacity:1;background:#e0425a;color:#fff;box-shadow:0 3px 0 #8a1f33}
 body.menu #tl,body.menu #tr,body.menu #hand,body.menu #tip,body.menu .mood,body.menu #nah,body.menu #tut,body.menu .toast,body.menu #album{display:none!important}
 #bMenu{font-size:15px;padding:3px 9px;margin-right:4px;align-self:center}
-#tut{left:50%;top:calc(12px + env(safe-area-inset-top));transform:translateX(-50%);z-index:8;width:min(540px,calc(100vw - 32px));box-sizing:border-box;padding:11px 16px 13px;line-height:1.4;border-color:#ffd86b}
-#tut .tk{font-size:11px;font-weight:800;opacity:.7;letter-spacing:.5px;text-transform:uppercase;padding-right:150px}
-#tut .tt{font-size:20px;font-weight:900;color:#ffd86b;margin:2px 0 3px}
-#tut .tx{font-size:14px;color:#f1e8ff}
-#tut .tc{display:flex;flex-wrap:wrap;gap:14px;margin-top:7px;font-size:13px;font-weight:800;opacity:.9} #tut .tc .ok{color:#8dffb0}
-#tut .skip{position:absolute;right:10px;top:9px;font-size:11px;padding:4px 9px;box-shadow:0 2px 0 #9d8bd6;opacity:.8}
+#tut{left:50%;top:calc(12px + env(safe-area-inset-top));transform:translateX(-50%);z-index:8;min-width:260px;max-width:calc(100vw - 32px);box-sizing:border-box;padding:9px 104px 11px;border-color:#ffd86b;text-align:center}
+#tut .dots{display:flex;gap:5px;justify-content:center;margin:0 0 6px}
+#tut .d{width:8px;height:8px;background:#4a3f70;box-shadow:inset 0 0 0 1px #8f7ccf} #tut .d.done{background:#8dffb0;box-shadow:none} #tut .d.cur{background:#ffd86b;box-shadow:none}
+#tut .row{display:flex;align-items:center;justify-content:center;gap:10px}
+#tut .tt{font-size:22px;font-weight:900;color:#ffd86b;line-height:1.15}
+#tut .again{font-size:13px;padding:4px 9px;box-shadow:0 2px 0 #9d8bd6}
+#tut .tc{display:flex;flex-wrap:wrap;justify-content:center;gap:12px;margin-top:6px;font-size:13px;font-weight:800;opacity:.85} #tut .tc .ok{color:#8dffb0;opacity:1}
+#tut .skip{position:absolute;right:10px;top:50%;transform:translateY(-50%);font-size:10px;padding:3px 7px;box-shadow:0 2px 0 #9d8bd6;opacity:.7}
 #tut .go{margin-top:10px;font-size:17px;padding:10px 20px;background:#ffd86b;box-shadow:0 4px 0 #c79a2a}
 #tut.ok .tt::after{content:' ✓';color:#8dffb0}
-body.tut .toast{margin-top:132px}
+#demo{position:fixed;inset:0;pointer-events:none;z-index:7;opacity:0;transition:opacity .35s}
+#demo.on{opacity:1}
+#demo .cur,#demo .badge,#demo .fg{position:absolute;left:0;top:0;will-change:transform}
+#demo .cur{filter:drop-shadow(0 3px 0 rgba(20,15,36,.45));transition:opacity .2s}
+#demo .ring{position:absolute;width:36px;height:36px;margin:-18px 0 0 -18px;border:3px solid #ffd86b;border-radius:50%;opacity:0;left:-99px;top:-99px}
+#demo .ring.go{animation:dring .45s ease-out}
+@keyframes dring{0%{transform:scale(.3);opacity:1}100%{transform:scale(1.6);opacity:0}}
+#demo .badge{display:flex;gap:4px;align-items:center;opacity:0;transition:opacity .15s}
+#demo .badge.show{opacity:1}
+#demo .badge svg{filter:drop-shadow(0 2px 0 rgba(20,15,36,.4))}
+#demo .badge b{font:900 15px/1 system-ui,sans-serif;color:#fff3d6;text-shadow:0 2px 0 #1b1432}
+#demo kbd{font:900 16px/1 ui-monospace,Menlo,Consolas,monospace;color:#2a1f3d;background:#fff3d6;border:2px solid #2a1f3d;border-bottom-width:6px;border-radius:3px;padding:5px 8px 3px;min-width:12px;text-align:center;box-shadow:0 2px 0 rgba(20,15,36,.35);transition:transform .06s}
+#demo kbd.down{border-bottom-width:2px;transform:translateY(4px);background:#ffd86b}
+#demo .fg{width:46px;height:46px;margin:-23px 0 0 -23px;border-radius:50%;background:rgba(255,243,214,.35);border:3px solid rgba(255,243,214,.95);box-shadow:0 2px 0 rgba(20,15,36,.35);opacity:0;transition:opacity .2s}
+#demo .fg.show{opacity:1}
+#demo .fg.hold{animation:dhold .6s linear}
+@keyframes dhold{from{box-shadow:0 0 0 0 rgba(255,216,107,.95)}to{box-shadow:0 0 0 18px rgba(255,216,107,0)}}
+.hl-demo{outline:3px solid #ffd86b!important;outline-offset:2px}
+body.menu #demo{display:none}
+body.tut .toast{margin-top:92px}
 @media (max-width:700px){ #menu h1{font-size:34px} }
 `;
 document.head.appendChild(css);
@@ -382,11 +670,12 @@ function resetAll(){
   location.reload();
 }
 function openMenu(v){
-  if(dragging) cancelDrag(); if(petDrag) dropActor(); thumb();
+  stopDemo(); if(dragging) cancelDrag(); if(petDrag) dropActor(); thumb();
   open=true; view=v||'main'; confirmDel=0; render(); menu.hidden=false; document.body.classList.add('menu');
 }
-function closeMenu(){ open=false; menu.hidden=true; document.body.classList.remove('menu'); }
-window.HSM_MENU={open:openMenu,close:closeMenu,tutorial:startTutorial,get isOpen(){ return open; },get tut(){ return tut; }};
+function closeMenu(){ open=false; menu.hidden=true; document.body.classList.remove('menu');
+  if(tut&&!tut.tried&&!tut.ok&&!tut.done) setTimeout(()=>{ if(!open&&tut&&!tut.tried&&!run) startDemo(); },500); }
+window.HSM_MENU={open:openMenu,close:closeMenu,tutorial:startTutorial,step:i=>{ if(tut) beginStep(i); },get demo(){ return !!run; },get isOpen(){ return open; },get tut(){ return tut; }};
 
 // ☰ im Spiel
 { const b=document.createElement('button'); b.id='bMenu'; b.textContent='☰'; b.title='Hauptmenü'+(TABLET?'':' (Esc)');
