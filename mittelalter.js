@@ -4,7 +4,7 @@
    Wird nach dem Hauptspiel geladen und ergänzt Items, Räume, Figuren und Aktionen.
    ========================================================= */
 const CH2=5;                                   // erster Level-Index der Burg
-const inBurg=()=>levelIdx>=CH2;
+const inBurg=()=>levelIdx>=CH2&&levelIdx<CH2+5;
 const HOLZ=0x8c5a32, HOLZ2=0x6a4128, EISEN=0x55586a, STEIN=0x9a96a8, GOLD=0xf2c14e, KROT=0xb8323c;
 
 /* ---------- Items ---------- */

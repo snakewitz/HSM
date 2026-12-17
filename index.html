@@ -58,7 +58,7 @@
 </head>
 <body>
 <canvas id="c"></canvas>
-<div id="tl"><div id="tlhead"><b id="lvl"></b><span id="ver">v0.39 · 17.12.2026</span></div><p id="hint"></p></div>
+<div id="tl"><div id="tlhead"><b id="lvl"></b><span id="ver">v0.40 · 17.12.2026</span></div><p id="hint"></p></div>
 <div id="tr">
   <div id="head"><span id="score">0</span><span id="stat"></span></div>
   <div id="more">
@@ -2081,7 +2081,8 @@ function removeTreat(t){ const i=treats.indexOf(t); if(i>=0) treats.splice(i,1);
 /* =========================================================
    Speichern, Sticker, Nachtlicht, Musik, Foto
    ========================================================= */
-const SAVE_KEY='hsm-save-1';
+const SLOT=(()=>{ try{ return localStorage.getItem('hsm-slot')||'1'; }catch(e){ return '1'; } })();
+const SAVE_KEY='hsm-save-'+SLOT;   // Spielstand 1 bleibt unter dem alten Namen
 let S={level:0,night:false,music:true,pets:0,treats:0,stickers:{},levels:{}};
 try{ const d=JSON.parse(localStorage.getItem(SAVE_KEY)); if(d&&d.levels) S=Object.assign(S,d); }catch(e){}
 let loaded=false, style=0; pixel=!!S.pixel;
@@ -2468,16 +2469,17 @@ function frame(now){
 
 requestAnimationFrame(frame);
 </script>
-<script src="ipad.js?v=39"></script>
-<script src="mittelalter.js?v=37"></script>
-<script src="raeume.js?v=39"></script>
+<script src="ipad.js?v=40"></script>
+<script src="mittelalter.js?v=40"></script>
+<script src="raeume.js?v=40"></script>
 <script src="kit.js?v=39"></script>
 <script src="musterraeume.js?v=36"></script>
 <script src="raeume2000.js?v=36"></script>
 <script src="raeumeburg.js?v=36"></script>
 <script src="vielfalt.js?v=36"></script>
 <script src="farben.js?v=31"></script>
-<script src="fertig.js?v=37"></script>
+<script src="fertig.js?v=40"></script>
+<script src="menu.js?v=40"></script>
 <script>resize(); loadLevel(LEVELS[S.level]?S.level:0);</script>
 </body>
 </html>

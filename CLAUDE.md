@@ -45,20 +45,22 @@ Die Skripte überschreiben nacheinander globale Funktionen; die Reihenfolge in `
 | `vielfalt.js` | zusätzliche Gegenstände für alle Räume (je Raum eigene) |
 | `farben.js` | Farbpaletten je Raum (`KIT.palette`) |
 | `fertig.js` | Fertig-Moment mit Erinnerungsfoto im Album, zufriedene Tiere im fertigen Raum, Rückgängig (Strg+Z), ruhige Musik |
+| `menu.js` | Hauptmenü (Esc/☰): drei Spielstände, Kapitelkarten mit Schloss, Tutorial-Level „Umzugstag“ mit Welpe |
+| `ipad.js` | iPad: Apple Pencil greift, Finger schieben/zoomen/drehen, Leiste unten links |
 | `fotos.js` | verschlüsselte Fotos |
 
-Level-Reihenfolge: 0–4 Dachzimmer, Retro-Diner, Wohnzimmer, Spa-Bad, Baumhaus; 5–9 Turmgemach, Gewölbeküche, Thronsaal, Schmiede, Zauberturm.
-Tiere: Hund, Katze, Saugroboter, Schildkröte, Hase; in der Burg Hermelin (5), Gans (6), Narr, Eule, Drache. Erinnerungsfotos liegen in `localStorage` unter `hsm-fotos-1`.
+Level-Reihenfolge: 0–4 Dachzimmer, Retro-Diner, Wohnzimmer, Spa-Bad, Baumhaus; 5–9 Turmgemach, Gewölbeküche, Thronsaal, Schmiede, Zauberturm; 10 Tutorial (nur übers Menü, zählt nicht als Fortschritt, keine Sticker).
+Tiere: Hund, Katze, Saugroboter, Schildkröte, Hase; in der Burg Hermelin (5), Gans (6), Narr, Eule, Drache. Erinnerungsfotos liegen in `localStorage` unter `hsm-fotos-N` (N = Spielstand).
 
 ## Kleidung aufhängen
 Kleidung mit einem Eintrag in `HANG` (kit.js, vielfalt.js) hängt sich an Stangen (`rail()` bzw. `MOBEL[key].rails`). Neue Kleidung braucht einen `HANG`-Eintrag, neue Kleiderständer eine Stange.
 
 ## Testen
-Mit einem lokalen Webserver ausliefern und im Browser alle zehn Level laden (Konsole auf Fehler prüfen). Spielstand liegt in `localStorage` unter `hsm-save-1`.
+Mit einem lokalen Webserver ausliefern und im Browser alle elf Level laden (Konsole auf Fehler prüfen). Spielstände liegen in `localStorage` unter `hsm-save-1` bis `-3` (Vorschau `hsm-info-N`), der aktive in `hsm-slot`; `hsm-tutorial-1` merkt das erledigte Tutorial. Beim Start öffnet das Hauptmenü.
 `loadLevel` speichert zuerst den aktuellen Raum: Für einen frischen Raum vorher in einen anderen wechseln.
 
 ## Niemals ins Repository (es ist öffentlich)
 Unverschlüsselte Fotos, das Foto-Passwort, der geheime Link sowie lokale Dateien aus der Fehlersuche.
 
 ## Offen
-Der vorübergehende Test-Knopf zur Burg in den Einstellungen wird entfernt, sobald der Besitzer mit dem Testen fertig ist.
+Der vorübergehende Knopf „Kapitel 2 freischalten (Test)“ im Kapitel-Menü wird entfernt, sobald der Besitzer mit dem Testen fertig ist. Spielstände vielleicht später online.

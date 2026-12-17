@@ -10,10 +10,10 @@ const $=id=>document.getElementById(id);
 const roomDone=()=>loaded&&total>0&&!queue.length&&items.length>0&&!dragging&&items.every(i=>i.state==='placed'&&i.baseSurf);
 
 /* ---------- Erinnerungsfotos (eigener Speicher, damit der Spielstand klein bleibt) ---------- */
-const FOTO_KEY='hsm-fotos-1';
+const FOTO_KEY='hsm-fotos-'+SLOT;
 let fotos={}; try{ fotos=JSON.parse(localStorage.getItem(FOTO_KEY))||{}; }catch(e){}
 const saveFotos=()=>{ try{ localStorage.setItem(FOTO_KEY,JSON.stringify(fotos)); }catch(e){} };
-const roomName=n=>(inBurg&&n>=CH2?'Burg ':'')+LEVELS[n].title.replace(/^\d+ · /,'');
+const roomName=n=>(n>=CH2&&n<CH2+5?'Burg ':'')+LEVELS[n].title.replace(/^\d+ · /,'');
 function snapshot(fertig){
   showSlots([]); marker.visible=false; renderer.render(scene,camera);
   const W=520, H=Math.round(W*innerHeight/innerWidth), c=document.createElement('canvas'); c.width=W; c.height=H;
@@ -116,13 +116,14 @@ function undoLast(){
       if(u.from.box){ it.cat=it.cat||boxOf(keyOf(it)); returnToBox(it); }
       else { it.prev=u.from; it.state='held'; returnToPrev(it); it.yaw=u.from.yaw; it.turn=u.from.turn; it.group.rotation.set(0,it.yaw,0); }
     }
-    sfx.pop(); saveGame(); return;
+    sfx.pop(); saveGame(); window.HSM_UNDONE=(window.HSM_UNDONE||0)+1; return;
   }
   sfx.nope();
 }
 addEventListener('keydown',e=>{ if((e.ctrlKey||e.metaKey)&&e.code==='KeyZ'&&!e.repeat){ e.preventDefault(); if(!dragging) undoLast(); } });
 { const b=document.createElement('button'); b.id='bUndo'; b.textContent='↶'; b.title='Rückgängig (Strg+Z)'; b.onclick=()=>{ audioInit(); if(!dragging) undoLast(); };
   $('bNight').parentNode.insertBefore(b,$('bNight')); }
+window.HSM_FERTIG={get fotos(){ return fotos; },reset(n){ if(fotos[n]){ fotos[n].fertig=false; saveFotos(); } }};
 const _loadLevel2=loadLevel;
 loadLevel=function(n){ undo.length=0; _loadLevel2(n); };
 
