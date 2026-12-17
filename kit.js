@@ -395,9 +395,9 @@ addEventListener('keydown',e=>{ if(KEYS[e.code]&&!e.ctrlKey&&!e.metaKey&&!docume
 function updateWalk(dt){
   let r=0,f=0;
   if(!document.body.classList.contains('menu')&&!HSM_NAH.focus) for(const c in KEYS) if(held.has(c)){ r+=KEYS[c][0]; f+=KEYS[c][1]; }
-  const n=Math.hypot(r,f)||1, sp=7/Math.max(0.75,zoom);
+  const n=Math.hypot(r,f)||1, sp=17/Math.max(0.75,zoom);
   // Blickrichtung: vorwärts = vom Betrachter weg, rechts = Bildschirm-rechts
-  const tx=(Math.sin(az)*r-Math.cos(az)*f)/n*sp, tz=(-Math.cos(az)*r-Math.sin(az)*f)/n*sp, k=1-Math.exp(-dt*(r||f?8:12));
+  const tx=(Math.sin(az)*r-Math.cos(az)*f)/n*sp, tz=(-Math.cos(az)*r-Math.sin(az)*f)/n*sp, k=1-Math.exp(-dt*(r||f?12:14));
   walk.x+=(tx-walk.x)*k; walk.z+=(tz-walk.z)*k;
   if(Math.abs(walk.x)+Math.abs(walk.z)<0.01) return;
   HOME.x=clamp(HOME.x+walk.x*dt,ROOM.x0,ROOM.x1); HOME.z=clamp(HOME.z+walk.z*dt,ROOM.z0,ROOM.z1);
