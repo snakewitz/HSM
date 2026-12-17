@@ -39,7 +39,7 @@ const recolor=(g,map)=>{ if(map) g.traverse(m=>{ if(m.isMesh&&m.material!==OUT_M
    Nur kräftige Farben werden getauscht, Grau, Schwarz, Creme, Glühen und (bei Pflanzen) Grün bleiben. Helligkeitsunterschiede bleiben erhalten. */
 const palInfo=(m,hex,leaf,relax)=>{
   const c=new T.Color(hex), h={}; c.getHSL(h);
-  if(relax?h.l<0.1:(Math.max(c.r,c.g,c.b)-Math.min(c.r,c.g,c.b)<0.14||h.l<0.2)) return null;
+  if(relax?h.l<0.18:(h.l<0.2||(Math.max(c.r,c.g,c.b)-Math.min(c.r,c.g,c.b)<0.14&&h.l<0.55))) return null;   // helle Neutrale (Creme, Weiß, Silber) gehören zur Möbelfarbe, dunkle (Beine, Griffe) nicht
   if(m.material.emissive&&m.material.emissive.getHex()) return null;
   if(leaf&&h.h>0.2&&h.h<0.47) return null;
   return h;
@@ -47,9 +47,11 @@ const palInfo=(m,hex,leaf,relax)=>{
 const palMeshes=(g,useC0)=>{ const out=[]; g.traverse(m=>{ if(!m.isMesh||m.material===OUT_MAT||!m.material.color||m.material.map) return; const u=m.userData; if(useC0&&u.c0===undefined) u.c0=m.material.color.getHex(); out.push([m,useC0?u.c0:m.material.color.getHex()]); }); return out; };
 function palApply(g,hex,useC0,leaf){
   const list=palMeshes(g,useC0); let ref=null, relax=false;
-  for(const rx of [false,true]){ const cnt={}; let best=0;
-    for(const [m,c] of list){ if(palInfo(m,c,leaf,rx)){ cnt[c]=(cnt[c]||0)+1; if(cnt[c]>best){ best=cnt[c]; ref=c; } } }
-    if(ref!==null){ relax=rx; break; } }   // rein graue/dunkle Möbel (Chrom, Eisen) werden notfalls ganz eingefärbt
+  const vol=m=>{ const gm=m.geometry; if(!gm.boundingBox) gm.computeBoundingBox(); const s=new T.Vector3(); gm.boundingBox.getSize(s); return Math.max(0.001,s.x*s.y*s.z*Math.abs(m.scale.x*m.scale.y*m.scale.z)); };
+  // Hauptfarbe = größter Farbanteil. Ist sie grau/dunkel (Stein, Eisen, Chrom), wird das ganze Möbel eingefärbt, sonst nur die kräftigen und hellen Teile
+  { const cnt={}; let best=0, dom=null; for(const [m,c] of list){ if(palInfo(m,c,leaf,true)){ cnt[c]=(cnt[c]||0)+vol(m); if(cnt[c]>best){ best=cnt[c]; dom=m; } } }
+    if(!dom) return; const dc=list.find(e=>e[0]===dom)[1]; relax=!palInfo(dom,dc,leaf,false); }
+  { const cnt={}; let best=0; for(const [m,c] of list){ if(palInfo(m,c,leaf,relax)){ cnt[c]=(cnt[c]||0)+vol(m); if(cnt[c]>best){ best=cnt[c]; ref=c; } } } }
   if(ref===null) return;
   const rl={}; new T.Color(ref).getHSL(rl); const P={}; new T.Color(hex).getHSL(P);
   for(const [m,c] of list){ const h=palInfo(m,c,leaf,relax); if(!h) continue; m.material.color.setHSL(P.h,P.s,Math.min(0.93,Math.max(0.1,P.l+(h.l-rl.l)*0.9))); }
