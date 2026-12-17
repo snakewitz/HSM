@@ -43,9 +43,12 @@ Die Skripte überschreiben nacheinander globale Funktionen; die Reihenfolge in `
 | `raeume2000.js` | Dachzimmer, Retro-Diner, Spa-Bad, Baumhaus |
 | `raeumeburg.js` | Turmzimmer, Gewölbeküche, Schmiede, Zauberturm |
 | `vielfalt.js` | zusätzliche Gegenstände für alle Räume (je Raum eigene) |
+| `farben.js` | Farbpaletten je Raum (`KIT.palette`) |
+| `fertig.js` | Fertig-Moment mit Erinnerungsfoto im Album, zufriedene Tiere im fertigen Raum, Rückgängig (Strg+Z), ruhige Musik |
 | `fotos.js` | verschlüsselte Fotos |
 
-Level-Reihenfolge: 0–4 Schlafzimmer, Küche, Wohnzimmer, Bad, Kinderzimmer; 5–9 Königsgemach, Burgküche, Thronsaal, Schmiede, Bibliothek.
+Level-Reihenfolge: 0–4 Dachzimmer, Retro-Diner, Wohnzimmer, Spa-Bad, Baumhaus; 5–9 Turmgemach, Gewölbeküche, Thronsaal, Schmiede, Zauberturm.
+Tiere: Hund, Katze, Saugroboter, Schildkröte, Hase; in der Burg Hermelin (5), Gans (6), Narr, Eule, Drache. Erinnerungsfotos liegen in `localStorage` unter `hsm-fotos-1`.
 
 ## Kleidung aufhängen
 Kleidung mit einem Eintrag in `HANG` (kit.js, vielfalt.js) hängt sich an Stangen (`rail()` bzw. `MOBEL[key].rails`). Neue Kleidung braucht einen `HANG`-Eintrag, neue Kleiderständer eine Stange.

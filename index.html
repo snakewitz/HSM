@@ -48,7 +48,7 @@
 </head>
 <body>
 <canvas id="c"></canvas>
-<div id="tl"><div id="tlhead"><b id="lvl"></b><span id="ver">v0.36 · 17.12.2026</span></div><p id="hint"></p></div>
+<div id="tl"><div id="tlhead"><b id="lvl"></b><span id="ver">v0.37 · 17.12.2026</span></div><p id="hint"></p></div>
 <div id="tr">
   <div id="head"><span id="score">0</span><span id="stat"></span></div>
   <div id="more">
@@ -1098,19 +1098,19 @@ let press=null, petDrag=null;
 const ray=new T.Raycaster(), ndc=new T.Vector2(0,0), ptr={x:0,y:0};
 
 const LEVELS=[
-  {title:'1 · Schlafzimmer',actor:'dog',bg:'#4a3a78,#2a2145,#1c1630',
+  {title:'1 · Dachzimmer',actor:'dog',bg:'#4a3a78,#2a2145,#1c1630',
    hint:'Räum die Kiste aus, so wie es dir gefällt. Der Dackel will ab und zu gestreichelt werden.',
    items:'buch,buch,buch,buch,shirt,shirt,shirt,shirt,socken,socken,socken,schuhe,schuhe,schuhe,teddy,teddy,kissen,kissen,decke,lampe,bild,bild,pflanze,vase,ball,spiel,kerze,wecker,rucksack,kappe,kappe,globus,sparschwein,kopfhoerer,ukulele,aquarium,uhr,parfuem,foto,foto,wandbild,wandbild,wandbild'.split(',')},
-  {title:'2 · Küche',actor:'cat',bg:'#3f7a72,#25484a,#162c30',
+  {title:'2 · Retro-Diner',actor:'cat',bg:'#3f7a72,#25484a,#162c30',
    hint:'Richte die Küche ein, wie du magst. Die Katze will Aufmerksamkeit, sonst schubst sie Dinge runter.',
    items:'milch,milch,kaese,marmelade,marmelade,apfel,brot,muesli,muesli,teller,teller,tasse,tasse,tasse,topf,topf,pfanne,pfanne,radio,kaktus,vase,buch,schuessel,schuessel,flasche,flasche,flasche,kanne,toaster,kraeuter,kraeuter,kuchen,eier,aquarium,uhr,seife,wandbild,wandbild,wandbild,wandbild'.split(',')},
   {title:'3 · Wohnzimmer',actor:'vac',bg:'#7a4a4a,#432b36,#251820',
    hint:'Mach es gemütlich. Der Saugroboter schiebt Sachen am Boden herum: anklicken = an/aus, ziehen = umsetzen.',
    items:'buch,buch,buch,buch,kissen,kissen,kissen,decke,decke,fernbedienung,spiel,spiel,vase,vase,kerze,kerze,pflanze,pflanze,lampe,bild,bild,wolle,radio,tasse,tasse,zeitschrift,zeitschrift,kopfhoerer,platten,platten,kamera,globus,kaktus,wecker,aquarium,ukulele,uhr,wandbild,wandbild,wandbild,wandbild,wandbild'.split(',')},
-  {title:'4 · Badezimmer',actor:'cat',bg:'#5a7fb0,#33486e,#1d2844',
+  {title:'4 · Spa-Bad',actor:'cat',bg:'#5a7fb0,#33486e,#1d2844',
    hint:'Handtücher, Entchen und Fläschchen: alles darf dahin, wo du willst.',
    items:'handtuch,handtuch,handtuch,handtuch,klorolle,klorolle,klorolle,klorolle,shampoo,shampoo,shampoo,zahnbecher,zahnbecher,seife,seife,ente,ente,ente,foehn,parfuem,parfuem,buerste,buerste,kerze,kerze,pflanze,flasche,socken,shirt,radio,aquarium,wandbild,wandbild,wandbild'.split(',')},
-  {title:'5 · Kinderzimmer',actor:'dog',bg:'#d98a4a,#6e3f3a,#33202a',
+  {title:'5 · Baumhaus',actor:'dog',bg:'#d98a4a,#6e3f3a,#33202a',
    hint:'Chaos im Kinderzimmer. Der Dackel möchte mitspielen.',
    items:'kloetze,kloetze,kloetze,auto,auto,auto,rakete,rakete,dino,dino,dino,trommel,stifte,stifte,roboter,roboter,zug,teddy,teddy,ball,ball,spiel,spiel,buch,buch,buch,rucksack,schuhe,socken,kappe,ukulele,globus,sparschwein,lampe,wandbild,wandbild,wandbild,wandbild'.split(',')}
 ];
@@ -2138,11 +2138,11 @@ const STICKERS=[
   ['treat','🦴','Snackmeister','Verteile 5 Leckerlis'],
   ['night','🌙','Gute Nacht','Stell im Nachtmodus eine Lampe auf'],
   ['photo','📷','Fotograf','Mach ein Foto von deinem Raum'],
-  ['done0','🛏️','Schlafzimmer fertig','Level 1 komplett einräumen'],
-  ['done1','🍳','Küche fertig','Level 2 komplett einräumen'],
+  ['done0','🛏️','Dachzimmer fertig','Level 1 komplett einräumen'],
+  ['done1','🍳','Retro-Diner fertig','Level 2 komplett einräumen'],
   ['done2','🛋️','Wohnzimmer fertig','Level 3 komplett einräumen'],
-  ['done3','🛁','Bad fertig','Level 4 komplett einräumen'],
-  ['done4','🧸','Kinderzimmer fertig','Level 5 komplett einräumen'],
+  ['done3','🛁','Spa-Bad fertig','Level 4 komplett einräumen'],
+  ['done4','🧸','Baumhaus fertig','Level 5 komplett einräumen'],
   ['gentle','✨','Nichts kaputt','Ein Level ohne Scherben beenden'],
   ['home','🏡','Home Sweet Home','Alle fünf Räume einrichten']
 ];
@@ -2458,7 +2458,7 @@ function frame(now){
 
 requestAnimationFrame(frame);
 </script>
-<script src="mittelalter.js?v=30"></script>
+<script src="mittelalter.js?v=37"></script>
 <script src="raeume.js?v=24"></script>
 <script src="kit.js?v=34"></script>
 <script src="musterraeume.js?v=36"></script>
@@ -2466,6 +2466,7 @@ requestAnimationFrame(frame);
 <script src="raeumeburg.js?v=36"></script>
 <script src="vielfalt.js?v=36"></script>
 <script src="farben.js?v=31"></script>
+<script src="fertig.js?v=37"></script>
 <script>resize(); loadLevel(LEVELS[S.level]?S.level:0);</script>
 </body>
 </html>

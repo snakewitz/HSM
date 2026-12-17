@@ -98,20 +98,20 @@ CATS.kueche.types+=',kessel,holzschale,holzteller,krug,wurst,braten,mehlsack,fas
 /* ---------- Level ---------- */
 const list=s=>{ const out=[]; for(const part of s.split(',')){ const [t,n]=part.split('*'); for(let i=0;i<(+n||1);i++) out.push(t); } return out; };
 LEVELS.push(
-  {title:'1 · Königsgemach',actor:'cat',bg:'#6a3a5a,#38203a,#1e1224',hint:'Das Schlafgemach von König und Königin. Klick auf die Bettvorhänge, um sie zu ziehen.',
+  {title:'1 · Turmgemach',actor:'cat',bg:'#6a3a5a,#38203a,#1e1224',hint:'Das Schlafgemach von König und Königin. Klick auf die Bettvorhänge, um sie zu ziehen.',
    items:list('krone*2,zepter,gewand*4,pantoffel*2,stiefel*2,kissen*3,decke*2,schatulle*2,spiegel*2,leuchter*2,kelch*2,juwel*2,puppe,laute,vase,gemaelde*3,banner*2')},
-  {title:'2 · Burgküche',actor:'dog',bg:'#6a4a32,#382618,#1e140c',hint:'Ein Festmahl will vorbereitet werden. Klick auf den Kessel am Feuer, um es zu schüren.',
+  {title:'2 · Gewölbeküche',actor:'dog',bg:'#6a4a32,#382618,#1e140c',hint:'Ein Festmahl will vorbereitet werden. Klick auf den Kessel am Feuer, um es zu schüren.',
    items:list('kessel*2,holzschale*4,holzteller*5,krug*3,brot*2,kaese*2,apfel*2,wurst*2,braten*2,mehlsack*2,fass*2,kraeuterbund*3,eier*2,kuchen,geweih')},
   {title:'3 · Thronsaal',actor:'narr',bg:'#7a2a3a,#40182a,#200c18',hint:'Schmück den Thronsaal. Klick auf den zusammengerollten Teppich. Der Hofnarr klaut, wenn ihm langweilig ist.',
    items:list('banner*5,gemaelde*3,kreuzschwerter,geweih,krone,zepter,pokal*3,kelch*5,juwel*3,muenzen*5,leuchter*3,kissen*2,laute,helm*2,schild*2,schwert')},
   {title:'4 · Schmiede',actor:'drache',bg:'#4a3a42,#2a2028,#140e14',hint:'Klick fünfmal auf den Amboss, um ein Schwert zu schmieden. Der kleine Drache will gekrault werden.',
    items:list('hammer*3,zange*2,hufeisen*5,barren*5,schwert*2,schild*3,axt*2,eimer*2,kohle*2,helm*3,kettenhemd*2,stiefel,kreuzschwerter,fass*2')},
-  {title:'5 · Bibliothek',actor:'eule',bg:'#2a2a5a,#181838,#0c0c1e',hint:'Zünde die Kerzen an und fang die Zauberbücher. Die Kristallkugel sucht ihren Sockel …',
+  {title:'5 · Zauberturm',actor:'eule',bg:'#2a2a5a,#181838,#0c0c1e',hint:'Zünde die Kerzen an und fang die Zauberbücher. Die Kristallkugel sucht ihren Sockel …',
    items:list('buch*6,rolle*6,tintenfass*3,sanduhr*2,kristall,schaedel*2,trank*5,leuchter*2,kelch,gemaelde*2,banner,kissen*2,schatulle')}
 );
 STICKERS.push(
-  ['done5','👑','Königliche Nachtruhe','Das Königsgemach einräumen'],['done6','🍗','Festschmaus','Die Burgküche einräumen'],['done7','🏰','Hofstaat','Den Thronsaal einräumen'],
-  ['done8','⚒️','Meisterschmied','Die Schmiede einräumen'],['done9','🦉','Gelehrt','Die Bibliothek einräumen'],['secret','🗝️','Geheimnis gelüftet','Finde das Geheimfach'],['catch','📖','Buchfänger','Alle Zauberbücher gefangen']
+  ['done5','👑','Königliche Nachtruhe','Das Turmgemach einräumen'],['done6','🍗','Festschmaus','Die Gewölbeküche einräumen'],['done7','🏰','Hofstaat','Den Thronsaal einräumen'],
+  ['done8','⚒️','Meisterschmied','Die Schmiede einräumen'],['done9','🦉','Gelehrt','Den Zauberturm einräumen'],['secret','🗝️','Geheimnis gelüftet','Finde das Geheimfach'],['catch','📖','Buchfänger','Alle Zauberbücher gefangen']
 );
 
 /* ---------- Bausteine für die Burg ---------- */
