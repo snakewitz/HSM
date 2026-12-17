@@ -5,7 +5,7 @@
    ========================================================= */
 const KIT=(()=>{
 const RX=Math.PI/2, HOME=HSM_NAH.HOME;
-const YAW={S:0,E:RX,N:Math.PI,W:-RX}, FACE_ORDER=['S','E','N','W'];
+const YAW={S:0,SE:Math.PI/4,E:RX,NE:Math.PI*3/4,N:Math.PI,NW:-Math.PI*3/4,W:-RX,SW:-Math.PI/4}, FACE_ORDER=['S','SE','E','NE','N','NW','W','SW'];
 const ROOMS={}, MOBEL={};
 let placed=[], amb=null;
 const lst=s=>{ const out=[]; for(const p of s.split(',')){ const [t,c]=p.split('*'); for(let i=0;i<(+c||1);i++) out.push(t); } return out; };
@@ -185,8 +185,15 @@ wallPlacement=function(item){
 };
 
 /* ---------- Möbel aufstellen, drehen, wechseln, wieder aufnehmen ---------- */
-function footprint(m,x,z,face){ const s=face==='E'||face==='W', hw=(s?m.d:m.w)/2, hd=(s?m.w:m.d)/2; return {x0:x-hw,x1:x+hw,z0:z-hd,z1:z+hd,hw,hd}; }
-const corners=r=>[[r.x0,r.z0],[r.x1,r.z0],[r.x0,r.z1],[r.x1,r.z1]];
+function footprint(m,x,z,face){
+  if(face&&face.length===2){   // schräg: echte Ecken, Rechteck = umschließender Kasten
+    const q=YAW[face], c=Math.cos(q), s=Math.sin(q), pts=[[-1,-1],[1,-1],[-1,1],[1,1]].map(([a,b])=>[x+a*m.w/2*c+b*m.d/2*s,z-a*m.w/2*s+b*m.d/2*c]);
+    const xs=pts.map(p=>p[0]), zs=pts.map(p=>p[1]), x0=Math.min(...xs), x1=Math.max(...xs), z0=Math.min(...zs), z1=Math.max(...zs);
+    return {x0,x1,z0,z1,hw:(x1-x0)/2,hd:(z1-z0)/2,pts};
+  }
+  const s=face==='E'||face==='W', hw=(s?m.d:m.w)/2, hd=(s?m.w:m.d)/2; return {x0:x-hw,x1:x+hw,z0:z-hd,z1:z+hd,hw,hd};
+}
+const corners=r=>r.pts||[[r.x0,r.z0],[r.x1,r.z0],[r.x0,r.z1],[r.x1,r.z1]];
 const overlap=(a,b)=>a.x0<b.x1-0.02&&a.x1>b.x0+0.02&&a.z0<b.z1-0.02&&a.z1>b.z0+0.02;
 function canPlace(key,x,z,face){
   const m=MOBEL[key], r=footprint(m,x,z,face), d=ROOMS[levelIdx];
@@ -251,7 +258,8 @@ function mobelHover(it_){
   it_.yaw=YAW[it_.face];
   return {mobel:true,valid:!why,reason:why,x,y:0,z,surf:floorSurf,t,hw:r.hw,hd:r.hd};
 }
-const turnMobel=(it_,dir)=>{ it_.face=FACE_ORDER[(FACE_ORDER.indexOf(it_.face||'S')+dir+4)%4]; sfx.pop(); };
+// 8 Einrastpunkte (alle 45°); Schränke mit Türen/Schubladen und Kleiderstangen bleiben bei den vier Himmelsrichtungen
+const turnMobel=(it_,dir)=>{ const m=MOBEL[it_.type], step=(m.make||m.rails)?2:1; const i=FACE_ORDER.indexOf(it_.face||'S'); it_.face=FACE_ORDER[(i+dir*step+8)%8]; sfx.pop(); };
 function nextVariant(it_){
   { const vs=VARIANTS[it_.type]; let v=it_.v; do v=(v+1)%vs.length; while(vs[v].hide); it_.v=v; }
   const g=it_.group; for(let i=g.children.length-1;i>=0;i--) g.remove(g.children[i]);
@@ -266,7 +274,7 @@ const _rotateSlot=rotateSlot;
 rotateSlot=function(dir){ if(dragging&&dragging.item.def.mobel){ turnMobel(dragging.item,dir); return; } _rotateSlot(dir); };
 const _updateHover=updateHover;
 updateHover=function(dt){
-  tip.hidden=!(dragging&&dragging.item.def.mobel); { const d_=dragging&&dragging.item, vl=d_&&d_.def.mobel&&(VARIANTS[d_.type][d_.v]||{}).label; tip.textContent='R drehen · F andere Variante'+(vl?' · '+vl:''); }
+  tip.hidden=!(dragging&&dragging.item.def.mobel); { const d_=dragging&&dragging.item, vl=d_&&d_.def.mobel&&(VARIANTS[d_.type][d_.v]||{}).label; tip.textContent='R drehen (45°) · F andere Variante'+(vl?' · '+vl:''); }
   if(!tip.hidden){
     ray.setFromCamera(ndc,camera); wallMark.visible=false; marker.visible=false; showSlots([]); canvas.style.cursor='grabbing';
     hover=mobelHover(dragging.item);
