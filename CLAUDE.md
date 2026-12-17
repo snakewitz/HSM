@@ -45,7 +45,7 @@ Die Skripte überschreiben nacheinander globale Funktionen; die Reihenfolge in `
 | `vielfalt.js` | zusätzliche Gegenstände für alle Räume (je Raum eigene) |
 | `farben.js` | Farbpaletten je Raum (`KIT.palette`) |
 | `fertig.js` | Fertig-Moment mit Erinnerungsfoto im Album, zufriedene Tiere im fertigen Raum, Rückgängig (Strg+Z), ruhige Musik |
-| `menu.js` | Hauptmenü (Esc/☰): drei Spielstände, Einstellungen (stufenlos drehen, `hsm-glatt`), Kapitelkarten mit Schloss, Tutorial-Level „Umzugstag“ mit Welpe. Im Tutorial macht ein Pixel-Zeiger (iPad: Stift + Finger) jeden Schritt mit echten, danach zurückgesetzten Eingaben vor; echte Eingaben beenden die Vorführung (`HSM_INPUTGATE` in ipad.js) |
+| `menu.js` | Hauptmenü (Esc/☰), 💾 von Hand speichern (Knopf, Menü, Strg+S): drei Spielstände, Einstellungen (stufenlos drehen, `hsm-glatt`), Kapitelkarten mit Schloss, Tutorial-Level „Umzugstag“ mit Welpe. Im Tutorial macht ein Pixel-Zeiger (iPad: Stift + Finger) jeden Schritt mit echten, danach zurückgesetzten Eingaben vor; echte Eingaben beenden die Vorführung (`HSM_INPUTGATE` in ipad.js) |
 | `ipad.js` | iPad: Apple Pencil greift, Finger schieben/zoomen/drehen, Leiste unten links |
 | `fotos.js` | verschlüsselte Fotos |
 
