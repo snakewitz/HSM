@@ -286,11 +286,11 @@ function buildAttic(a){
     stick(w.f,[-5.6,3.42,0],[0,6.36,0],0.13,0x8c5a32); stick(w.f,[5.6,3.42,0],[0,6.36,0],0.13,0x8c5a32); stick(w.f,[-3.0,4.75,0.04],[3.0,4.75,0.04],0.09,0x8c5a32);
   });
   [B,F].forEach(w=>{ bx(w.f,14.2,0.22,0.3,0x8c5a32,0,3.44,0.02); [-6.2,-3.4,-0.9,5.4].forEach(x=>stick(w.f,[x,3.5,0.08],[x,4.25,0.85],0.09,0x8c5a32)); });
-  // Gaube mit Sternenhimmel
+  // Fenster mit Sternenhimmel
   const sky=nightSky(a), du=1.9;
-  bx(B.f,3.6,2.2,0.3,0xf0d4d4,du,4.0,-0.1); [-1,1].forEach(k=>bx(B.f,2.2,0.16,0.7,0xb8556a,du+k*0.95,5.4,0.1,{r:[0,0,-k*0.45]}));
-  const glass=win(B,du,3.75,2.7,2.0,{tex:sky,frame:0xfff7ea}); hot('stern',glass);
-  [-1.65,1.65].forEach(x=>bx(B.f,0.42,2.3,0.14,0x8a9ad0,du+x,3.7,0.14));
+  // Fenster sitzt ganz in der Wand unter der Dachkante, über der Fensterbank
+  const glass=win(B,du,2.3,2.5,1.65,{tex:sky,frame:0xfff7ea}); hot('stern',glass);
+  [-1.6,1.6].forEach(x=>bx(B.f,0.42,1.95,0.14,0x8a9ad0,du+x,2.3,0.14));
   // rundes Fenster im Giebel
   hot('stern',win(L,0,4.55,1.3,1.3,{round:true,tex:sky,frame:0x8c5a32}));
   buildRug({x0:-2.2,x1:2.8,z0:-1.2,z1:2.6},(g,w,h)=>{ g.fillStyle='#35507a'; g.fillRect(0,0,w,h); g.fillStyle='#4a6a9a'; g.fillRect(5,5,w-10,h-10); g.fillStyle='#fff0b0'; [[14,14],[46,20],[24,44],[50,48],[34,28]].forEach(([x,y])=>{ g.fillRect(x-3,y,7,1); g.fillRect(x,y-3,1,7); }); },0x35507a);
@@ -329,7 +329,7 @@ register(0,{build:buildAttic,
     {bett:[-4.6,3.6,'E'],nacht:[-6.35,1.0,'E']}],   // Bett in der vorderen Ecke an der Giebelwand
   tints:[{0xb98650:0xe8e2f4,0xd9ac72:0xfaf7ff,0x8c6238:0xb9aede,0xd9778a:0x9a8ad0,0xf2b8c4:0xc8bcec,0xe8b4c0:0xd8ccf0},
          {0xb98650:0x5f8f9a,0xd9ac72:0x7cb0ba,0x8c6238:0x3f6a76,0xf4ece0:0x6a4a38,0xd9778a:0x35507a,0xf2b8c4:0x8fb8d0,0xe8b4c0:0xa8c8d8}],
-  glows(add_,a){ if(a.lights){ const b=a.P.bett, q=at(b,0,-1.7), p=at(b,-1.5,-1.4); add_(q.x,2.6,q.z,0xffc890,0.8); add_(p.x,2.3,p.z,0xffb0c0,0.4); } add_(1.9,3.6,-4.6,0x8ab0ff,0.35); for(const i of items) if(i.type==='lampe'&&isOn(i)&&!isShut(i)) add_(i.x,i.y+0.8,i.z,0xffd090,0.7); },
+  glows(add_,a){ if(a.lights){ const b=a.P.bett, q=at(b,0,-1.7), p=at(b,-1.5,-1.4); add_(q.x,2.6,q.z,0xffc890,0.8); add_(p.x,2.3,p.z,0xffb0c0,0.4); } add_(1.9,2.4,-4.6,0x8ab0ff,0.35); for(const i of items) if(i.type==='lampe'&&isOn(i)&&!isShut(i)) add_(i.x,i.y+0.8,i.z,0xffd090,0.7); },
   update(dt,a){
     a.shoot=Math.max(0,a.shoot-dt*0.9); a.swing=Math.max(0,a.swing-dt);
     a.chime.rotation.z=Math.sin(a.t*(a.swing?9:1.2))*(0.03+a.swing*0.12);
@@ -510,7 +510,7 @@ function buildTree(a){
     g.fillStyle='#a8dcff'; g.fillRect(0,0,w,h); g.fillStyle='#ffffff'; const cx=((s*5)%150)-30; g.beginPath(); g.arc(cx,24,9,0,TAU); g.arc(cx+11,21,12,0,TAU); g.arc(cx+23,25,8,0,TAU); g.fill();
     for(let i=0;i<22;i++){ g.fillStyle=['#58a84a','#6fbf5a','#3f8a42'][i%3]; g.beginPath(); g.arc((i*29)%110-7+Math.sin(s*1.3+i)*2.5,h-((i*13)%34),11,0,TAU); g.fill(); }
   });
-  win(B,2.2,3.0,1.8,1.8,{round:true,tex:view,frame:0x6a4128}); win(L,P.winL===undefined?-1.6:P.winL,3.0,1.8,1.8,{round:true,tex:view,frame:0x6a4128}); win(D,0,2.9,2.0,2.0,{round:true,tex:view,frame:0x6a4128});
+  win(B,2.2,3.0,1.8,1.8,{round:true,tex:view,frame:0x6a4128}); win(L,P.winL===undefined?-1.6:P.winL,3.0,1.8,1.8,{round:true,tex:view,frame:0x6a4128}); win(D,-2.0,2.9,1.8,1.8,{round:true,tex:view,frame:0x6a4128});
   // Äste und Blätterdach
   const crown=(w,u,y,s)=>{ const g=new T.Group(); g.position.set(u,y,0.05); w.f.add(g); [[0,0,1],[0.5,-0.15,0.75],[-0.5,-0.1,0.8],[0.15,0.3,0.7]].forEach(([x,yy,r],i)=>sp(g,0.5*s*r,[0x58a84a,0x6fbf5a,0x3f8a42][i%3],x*s,yy*s,i*0.04,{s:[1,0.75,0.5],cast:false})); a.crowns.push(g); hot('blaetter',g); };
   [[B,-3.2,4.7,1.2],[B,0.4,4.85,0.9],[B,3.4,4.6,1.0],[D,-2.4,4.75,1.1],[D,2.2,4.65,1.0],[L,-4.2,4.7,1.1],[L,1.0,4.8,1.3],[L,4.4,4.6,0.9],[R,0,4.75,1.2],[F,0,4.75,1.2]].forEach(([w,u,y,s])=>crown(w,u,y,s));

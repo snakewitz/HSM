@@ -319,7 +319,7 @@ endDrag=function(){
   putBack(it_); saveGame();
 };
 function putBack(it_){
-  if(it_.home){ items.splice(items.indexOf(it_),1); scene.remove(it_.group); settleLoad(commit(it_.type,it_.home.v,it_.home.x,it_.home.z,it_.home.face),it_); }
+  if(it_.home){ items.splice(items.indexOf(it_),1); scene.remove(it_.group); settleLoad(commit(it_.type,it_.v,it_.home.x,it_.home.z,it_.home.face),it_); } // die in der Hand gewählte Farbe bleibt
   else { returnToBox(it_); unload(it_); }
 }
 const _cancelDrag=cancelDrag;
