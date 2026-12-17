@@ -36,7 +36,7 @@ function motes(a,n,colors,size,make){
   a.motes=[];
   for(let i=0;i<n;i++){ const m=new T.Mesh(new T.BoxGeometry(size,size,size),new T.MeshBasicMaterial({color:colors[i%colors.length],transparent:true,opacity:0.85,depthWrite:false})); world.add(m); const p={m,i,v:rnd(0.6,1.4)}; make(p,true); a.motes.push(p); }
 }
-const crackle=(a,dt,v)=>{ a.crackle=(a.crackle||0)-dt; if(a.crackle<=0){ a.crackle=rnd(0.05,0.35); if(!quiet()) noise(0.025,rnd(v*0.4,v),'highpass',rnd(1800,4500)); } };
+const crackle=(a,dt,v)=>{ a.crackle=(a.crackle||0)-dt; if(a.crackle<=0){ a.crackle=rnd(0.05,0.35); if(!quiet()) noise(0.04,rnd(v*0.3,v*0.7),'bandpass',rnd(700,1900)); } };
 
 /* ---------- Neue Gegenstände ---------- */
 it('samtkissen','Samtkissen',0.36,0.26,g=>{ bx(g,0.56,0.14,0.56,0x6a2a8a,0,0.07,0); sp(g,0.3,0x6a2a8a,0,0.14,0,{s:[0.9,0.35,0.9],out:0}); [[-0.29,-0.29],[0.29,-0.29],[-0.29,0.29],[0.29,0.29]].forEach(([x,z])=>sp(g,0.055,0xf2c14e,x,0.07,z,{out:0.012})); sp(g,0.05,0xf2c14e,0,0.25,0,{s:[1,0.5,1],out:0.012}); },{flat:true});
@@ -426,7 +426,7 @@ register(CH2+3,{build:buildYard,
     for(const p of a.motes){ p.m.visible=p.i<14||a.pump>0; p.m.position.y+=dt*p.v*(1+a.pump*1.6); p.m.position.x+=Math.sin(a.t*4+p.i)*dt*0.4; p.m.material.opacity=Math.max(0,1-(p.m.position.y-1.7)*0.35); if(p.m.position.y>4.4){ const q=at(a.P.esse,-0.8+rnd(-0.6,0.6),rnd(-0.3,0.4)); p.m.position.set(q.x,1.7,q.z); } }
     for(const f of a.flies){ f.m.position.set(f.x+Math.sin(a.t*0.6+f.p)*0.8,f.y+Math.sin(a.t*1.3+f.p*2)*0.35,f.z+Math.cos(a.t*0.5+f.p)*0.8); f.m.visible=Math.sin(a.t*2.2+f.p*3)>-0.3; }
     crackle(a,dt,0.08);
-    a.next-=dt; if(a.next<=0){ a.next=rnd(0.4,1.6); if(!quiet()){ const f=rnd(4200,4700); for(let i=0;i<3;i++) tone('sine',f,null,0.035,0.014,i*0.07); } }
+    a.next-=dt; if(a.next<=0){ a.next=rnd(0.4,1.6); if(!quiet()){ const f=[1568,1760,2093][Math.floor(rnd(0,3))]; tone('sine',f,null,0.6,0.01); } }
   },
   tap(k,a){
     if(k==='balg'){ a.pump=1.5; noise(0.5,0.4,'lowpass',600); noise(0.5,0.4,'lowpass',600,0.6); sfx.fire(); }
