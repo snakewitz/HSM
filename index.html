@@ -48,7 +48,7 @@
 </head>
 <body>
 <canvas id="c"></canvas>
-<div id="tl"><div id="tlhead"><b id="lvl"></b><span id="ver">v0.24 · 16.12.2026</span></div><p id="hint"></p></div>
+<div id="tl"><div id="tlhead"><b id="lvl"></b><span id="ver">v0.25 · 17.12.2026</span></div><p id="hint"></p></div>
 <div id="tr">
   <div id="head"><span id="score">0</span><span id="stat"></span></div>
   <div id="more">
@@ -1972,7 +1972,7 @@ function saveGame(){
     if(it.sup.kind==='item') e.on=on.indexOf(it.sup.item); else e.f=surfKey(it.sup.surf);
     list.push(e);
   }
-  S.level=levelIdx; S.levels[levelIdx]={queue:q,items:list,broken,total,style,open:boxes.filter(b=>b.open||b.anim).map(b=>b.cat),tossed};
+  S.level=levelIdx; S.levels[levelIdx]={queue:q,items:list,broken,total,style,open:boxes.filter(b=>b.open||b.anim).map(b=>b.cat),tossed,boxpos:Object.fromEntries(boxes.filter(b=>!b.toss).map(b=>[b.cat,[b.x,b.z]]))};
   persist();
 }
 function restoreItems(d){
@@ -1992,6 +1992,14 @@ function restoreItems(d){
     const have=queue.filter(k=>k.split(':')[0]===type).length+d.items.filter(e=>e.t===type).length;
     const want=LEVELS[levelIdx].items.filter(t=>t===type).length;
     for(let v=have;v<want;v++){ queue.push(type+':'+v); total++; }
+  }
+  // Räume mit weniger Teilen als früher: was noch in der Kiste liegt und zu viel ist, fällt weg
+  const want={}; for(const t of LEVELS[levelIdx].items) want[t]=(want[t]||0)+1;
+  const have={}; for(const e of d.items) have[e.t]=(have[e.t]||0)+1;
+  for(let i=queue.length-1;i>=0;i--){
+    const t=queue[i].split(':')[0]; if(t.startsWith('m_')||!want[t]) continue;
+    have[t]=(have[t]||0)+1;
+    if(have[t]>want[t]){ queue.splice(i,1); total--; }
   }
 }
 
@@ -2113,7 +2121,7 @@ function clearDynamic(){
   for(const a of actors){ scene.remove(a.g); if(a.tag) a.tag.remove(); } actors.length=0;
   for(const t of treats) scene.remove(t.g); treats.length=0;
   for(const p of parts) scene.remove(p.m); parts.length=0;
-  boxes.length=0; timers.length=0; wallMark.visible=false; dragging=null; hover=null; press=null; petDrag=null; marker.visible=false; overBox=false;
+  boxes.length=0; timers.length=0; wallMark.visible=false; dragging=null; hover=null; press=null; petDrag=null; boxPress=null; boxDrag=null; boxMark.visible=false; marker.visible=false; overBox=false;
 }
 function loadLevel(n){
   saveGame(); loaded=false; levelIdx=n; clearDynamic(); tossed=[]; buildRoom(n);
@@ -2127,7 +2135,9 @@ function loadLevel(n){
   }); total=queue.length;
   for(let i=queue.length-1;i>0;i--){ const j=Math.floor(Math.random()*(i+1)); [queue[i],queue[j]]=[queue[j],queue[i]]; }
   treatsLeft=5; treatClock=0; broken=0; shownScore=0; style=0;
-  if(S.levels[n]){ restoreItems(S.levels[n]); for(const b of boxes) if((S.levels[n].open||[]).includes(b.cat)) showOpen(b);
+  if(S.levels[n]){ const bp=S.levels[n].boxpos||{};
+    for(const b of boxes) if(bp[b.cat]){ const i=blocked.indexOf(b.rect); if(i>=0) blocked.splice(i,1); const why=boxSpotFree(b,bp[b.cat][0],bp[b.cat][1]); if(!why) placeBox(b,bp[b.cat][0],bp[b.cat][1]); blocked.push(b.rect); }
+    restoreItems(S.levels[n]); for(const b of boxes) if((S.levels[n].open||[]).includes(b.cat)) showOpen(b);
     tossed=(S.levels[n].tossed||[]).slice(); for(const b of boxes.slice()) if(tossed.includes(b.cat)&&isEmpty(b)) removeBox(b); }
   applyStyle(); applyNight();
   spawnActor(lv.actor); vacHum(lv.actor==='vac');
@@ -2192,8 +2202,51 @@ function cancelDrag(){
   const it=dragging.item; dragging=null; hover=null; marker.visible=false;
   if(it.fromBox) returnToBox(it); else returnToPrev(it);
 }
+/* Kartons und Truhen: kurz klicken öffnet oder holt etwas heraus, gedrückt halten und ziehen verschiebt sie */
+let boxPress=null, boxDrag=null;
+const boxMark=new T.Mesh(new T.PlaneGeometry(1,1),new T.MeshBasicMaterial({color:0x7dffa8,transparent:true,opacity:0.4,depthWrite:false}));
+boxMark.rotation.x=-Math.PI/2; boxMark.visible=false; scene.add(boxMark);
+function useBox(b){ if(!b.open) openBox(b); else if(isEmpty(b)) tossBox(b); else pickFromBox(b); }
+function pressBox(b){
+  const p={b,px:ptr.x,py:ptr.y}; boxPress=p;
+  setTimeout(()=>{ if(boxPress===p&&!dragging&&boxes.includes(b)&&!b.toss) liftBox(b); },380);
+}
+function placeBox(b,x,z){
+  b.x=x; b.z=z; b.g.position.set(x,0,z);
+  Object.assign(b.rect,{x0:x-1.0,x1:x+1.0,z0:z-0.75,z1:z+0.75});
+}
+function boxSpotFree(b,x,z){
+  const r={x0:x-1.0,x1:x+1.0,z0:z-0.75,z1:z+0.75};
+  for(const [px,pz] of [[r.x0,r.z0],[r.x1,r.z0],[r.x0,r.z1],[r.x1,r.z1],[x,z]]) if(isBlocked(px,pz,0)) return 'Hier steht schon etwas';
+  for(const q of blocked) if(r.x0<q.x1-0.02&&r.x1>q.x0+0.02&&r.z0<q.z1-0.02&&r.z1>q.z0+0.02) return 'Hier steht schon etwas';
+  for(const it of items){ if(!isOn(it)||!it.baseSurf||(it.baseSurf.kind!=='floor'&&it.baseSurf.kind!=='rug')) continue;
+    if(Math.hypot(it.x-clamp(it.x,r.x0,r.x1),it.z-clamp(it.z,r.z0,r.z1))<it.r*0.7) return 'Da liegt etwas am Boden'; }
+  return '';
+}
+function liftBox(b){
+  boxPress=null; const i=blocked.indexOf(b.rect); if(i>=0) blocked.splice(i,1);
+  boxDrag={b,x0:b.x,z0:b.z,x:b.x,z:b.z,why:''}; b.g.position.y=0.25; sfx.pop(); puff(b.x,0.3,b.z,0.8);
+}
+function moveBox(){
+  const d=boxDrag; ray.setFromCamera(ndc,camera);
+  const o=ray.ray.origin, v=ray.ray.direction, t=-o.y/v.y; if(t<=0) return;
+  d.x=clamp(Math.round((o.x+v.x*t)*4)/4,ROOM.x0+1.0,ROOM.x1-1.0); d.z=clamp(Math.round((o.z+v.z*t)*4)/4,ROOM.z0+0.75,ROOM.z1-0.75);
+  d.why=boxSpotFree(d.b,d.x,d.z); d.b.g.position.set(d.x,0.25,d.z);
+  boxMark.visible=true; boxMark.position.set(d.x,0.09,d.z); boxMark.scale.set(2.0,1.5,1); boxMark.material.color.set(d.why?0xff6b7d:0x7dffa8);
+  canvas.style.cursor='grabbing';
+}
+function dropBox(){
+  const d=boxDrag, b=d.b; boxDrag=null; boxMark.visible=false;
+  if(d.why||(d.x===d.x0&&d.z===d.z0)){ if(d.why){ sfx.nope(); popupAt(new T.Vector3(d.x,1.8,d.z),d.why,'info'); } placeBox(b,d.x0,d.z0); }
+  else { placeBox(b,d.x,d.z); sfx.bump(); puff(d.x,0.3,d.z,1.2); }
+  blocked.push(b.rect);
+  for(const a of actors) if(a.y<0.5&&isBlocked(a.x,a.z,a.rad)){ const p=nearestFree(a.x,a.z,a.rad); a.x=p.x; a.z=p.z; }
+  saveGame();
+}
 canvas.addEventListener('pointermove',e=>{
   setNdc(e);
+  if(boxDrag){ moveBox(); return; }
+  if(boxPress&&Math.hypot(ptr.x-boxPress.px,ptr.y-boxPress.py)>8){ const b=boxPress.b; boxPress=null; useBox(b); }
   // Tier gedrückt halten und ziehen = hochheben
   if(press&&!petDrag&&Math.hypot(ptr.x-press.px,ptr.y-press.py)>10){ liftActor(press.a); press=null; }
 });
@@ -2201,7 +2254,7 @@ canvas.addEventListener('pointerdown',e=>{
   audioInit(); setNdc(e); if(e.button!==0) return;
   if(dragging){ if(dragging.sticky) endDrag(); return; }
   const o=pickAtPointer(); if(!o) return;
-  if(o.box){ const b=o.box; if(!b.open) openBox(b); else if(isEmpty(b)) tossBox(b); else pickFromBox(b); }
+  if(o.box){ if(!o.box.toss) pressBox(o.box); }
   else if(o.actor){ press={a:o.actor,px:ptr.x,py:ptr.y}; }
   else if(o.cont){ setOpen(o.cont,o.cont.target===0); }
   else if(o.item&&o.item.state==='placed'){
@@ -2211,6 +2264,8 @@ canvas.addEventListener('pointerdown',e=>{
 });
 addEventListener('pointerup',e=>{
   if(e.button!==0) return;
+  if(boxDrag){ dropBox(); return; }
+  if(boxPress){ const b=boxPress.b; boxPress=null; useBox(b); }
   if(petDrag){ dropActor(); return; }
   if(press){ petActor(press.a); press=null; return; }
   if(!dragging) return;
@@ -2219,7 +2274,7 @@ addEventListener('pointerup',e=>{
   if(quick&&!dragging.sticky){ dragging.sticky=true; return; }
   endDrag();
 });
-addEventListener('blur',()=>{ if(dragging) endDrag(); if(petDrag) dropActor(); press=null; });
+addEventListener('blur',()=>{ if(boxDrag) dropBox(); boxPress=null; if(dragging) endDrag(); if(petDrag) dropActor(); press=null; });
 canvas.addEventListener('contextmenu',e=>{
   e.preventDefault(); setNdc(e);
   if(dragging){ cancelDrag(); return; }
@@ -2278,10 +2333,10 @@ requestAnimationFrame(frame);
 </script>
 <script src="mittelalter.js?v=20"></script>
 <script src="raeume.js?v=23"></script>
-<script src="kit.js?v=24"></script>
-<script src="musterraeume.js?v=24"></script>
-<script src="raeume2000.js?v=24"></script>
-<script src="raeumeburg.js?v=24"></script>
+<script src="kit.js?v=25"></script>
+<script src="musterraeume.js?v=25"></script>
+<script src="raeume2000.js?v=25"></script>
+<script src="raeumeburg.js?v=25"></script>
 <script>resize(); loadLevel(LEVELS[S.level]?S.level:0);</script>
 </body>
 </html>

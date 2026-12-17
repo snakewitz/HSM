@@ -180,7 +180,7 @@ function tap(k){
   else if(k==='gong'){ amb.gong=1.6; [73,110,147,196].forEach((f,i)=>tone('sine',f,f*0.99,3.2,0.45-i*0.08)); noise(0.6,0.3,'bandpass',500); }
 }
 register(WOHN,{build:buildWohnzimmer,tap,
-  items:'dvd*5,sofakissen*4,fernbedienung*2,controller*2,konsole,plattenspieler,platten*5,zeitschrift*6,chips,spiel*5,kamera,globus,aquarium,ukulele,vase*3,kerze*4,kaktus,wolle,radio,cds*8,vhs*6,klapphandy,mp3,tamagotchi,discman,lavalampe,gameboy*3,fotoalbum*3,zauberwuerfel,walkman,kassette*4,telefon,popcorn,wandbild*9,'+
+  items:'dvd*5,sofakissen*3,fernbedienung,controller*2,konsole,plattenspieler,platten*2,zeitschrift*2,chips,spiel*4,kamera,globus,aquarium,ukulele,vase*2,kerze,kaktus,wolle,radio,cds*5,vhs*3,klapphandy,mp3,tamagotchi,discman,lavalampe,gameboy,fotoalbum*2,zauberwuerfel,walkman,kassette*2,telefon,popcorn,wandbild*6,'+
   'm_sofa,m_sessel,m_sitzsack,m_couchtisch,m_cdturm,m_wuerfel,m_beistell,m_korb,m_stehlampe,m_palme',
   hint:'Fernseher, Uhr und Lichterkette kann man anklicken.', bg:'#3a3050,#201a36,#120e22',
   lamps:{m_stehlampe:[3.0,0xffd28a,0.9]},
@@ -201,7 +201,7 @@ register(WOHN,{build:buildWohnzimmer,tap,
       if(amb.tick<=0){ amb.tick=1.02; tone('square',amb.odd?1150:900,null,0.015,0.018); amb.odd=!amb.odd; } }
   }});
 register(THRON,{build:buildThronsaal,tap,
-  items:'wappenbecher*4,banner*5,wappen*2,geweih,zepter,reichsapfel,pokal*4,kelch*5,juwel*4,muenzen*8,fanfare*2,schachfigur*6,trinkhorn*3,goldbarren*6,siegel*2,urkunde*3,amphore*6,zinnritter*4,'+
+  items:'wappenbecher*4,banner*4,wappen*2,geweih,zepter,reichsapfel,pokal*2,kelch*3,juwel*2,muenzen*4,fanfare,schachfigur*3,trinkhorn*2,goldbarren*4,siegel,urkunde*2,amphore*2,zinnritter*2,'+
   'm_tafel,m_bank*2,m_feuer*4,m_sockel*3,m_steinregal,m_schatztruhe,m_ruestung',
   hint:'Gong und Teppichrolle kann man anklicken. Der Hofnarr klaut, wenn ihm langweilig ist.', bg:'#2a1a30,#160e1e,#08050c',
   lamps:{m_feuer:[2.6,0xff8a3c,1.5]},

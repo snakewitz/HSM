@@ -384,7 +384,7 @@ function register(n,d){
     restorePlaced(n);
   };
   LEVELS[n].items=lst(d.items);
-  if(d.hint) LEVELS[n].hint=d.hint+' Möbel kommen aus der Möbel-Kiste (R dreht, F wechselt die Variante), F über einem festen Möbel wechselt seine Farbe, leeren Boden ziehen verschiebt die Ansicht.';
+  if(d.hint) LEVELS[n].hint=d.hint+' Möbel kommen aus der Möbel-Kiste (R dreht, F wechselt die Variante), F über einem festen Möbel wechselt seine Farbe, leeren Boden ziehen verschiebt die Ansicht, eine Kiste gedrückt halten und ziehen verschiebt sie.';
   if(d.bg) LEVELS[n].bg=d.bg;
   if(d.actor) LEVELS[n].actor=d.actor;
 }

@@ -298,7 +298,7 @@ function buildAttic(a){
   buildBox(2.6,3.9);
 }
 register(0,{build:buildAttic,
-  items:'shirt*9,jeans*5,socken*7,schuhe*5,kappe*4,rucksack*2,kissen*4,decke*3,buegel*6,reihe*5,tagebuch,brille,schmuckkasten,parfuem*4,lampe*2,wecker,kopfhoerer,bild*3,foto*2,poster*4,schneekugel*4,spieluhr*2,schal*5,handtasche*3,traumfaenger*2,m_schrank,m_kleiderstange,m_leiterregal,m_schminktisch,m_koffer,m_puff,m_fensterbank,m_standspiegel,m_wuerfelhocker,m_waeschekorb',
+  items:'shirt*4,jeans*2,socken*3,schuhe*2,kappe*2,rucksack,kissen,decke,buegel*3,reihe*5,tagebuch,brille,schmuckkasten,parfuem*2,lampe,wecker,kopfhoerer,bild,foto*2,poster*3,schneekugel,spieluhr,schal*2,handtasche,traumfaenger*2,m_schrank,m_kleiderstange,m_leiterregal,m_schminktisch,m_koffer,m_puff,m_fensterbank,m_standspiegel,m_wuerfelhocker,m_waeschekorb',
   hint:'Fenster, Lichterkette und Windspiel kann man anklicken.', bg:'#453a72,#251f48,#141030', actor:'dog',
   lamps:{m_schminktisch:[2.6,0xffd8c0,0.5]},
   light(night){ if(!night){ hemi.intensity=0.66; hemi.color.set(0xffe8e0); sun.intensity=0.55; sun.color.set(0xffdcc0); } },
@@ -383,7 +383,7 @@ function buildDiner(a){
 }
 const SONG=[523,659,784,659,880,784,659,523,587,698,880,698,784,659,587,523];
 register(1,{build:buildDiner,
-  items:'gewuerz*5,teller*12,tasse*12,topf*4,pfanne*4,schuessel*7,milch*8,kaese*5,apfel*11,brot*5,marmelade*9,muesli*6,flasche*11,kanne*3,toaster,mixer,messerblock,brett*4,loeffel*2,nudeln*4,waffeleisen,eier*4,kuchen*3,kraeuter*4,kuechenbild*5,m_eckbank,m_dinertisch,m_vitrine,m_chromregal,m_servierwagen,m_geschirrschrank,m_anrichte,m_kisten,m_kaugummi',
+  items:'gewuerz*5,teller*6,tasse*6,topf*3,pfanne*2,schuessel*3,milch*2,kaese*2,apfel*2,brot*2,marmelade*2,muesli*2,flasche*2,kanne,toaster,mixer,messerblock,brett*2,loeffel,nudeln,waffeleisen,eier*2,kuchen,kraeuter,kuechenbild*3,m_eckbank,m_dinertisch,m_vitrine,m_chromregal,m_servierwagen,m_geschirrschrank,m_anrichte,m_kisten,m_kaugummi',
   hint:'Jukebox, Neonschild und Klingel kann man anklicken.', bg:'#2f5a5a,#1d3440,#101c28', actor:'cat',
   light(night){ if(!night){ hemi.intensity=0.68; hemi.color.set(0xf0fff8); sun.intensity=0.55; sun.color.set(0xfff0d8); } },
   layouts:[
@@ -453,7 +453,7 @@ function buildSpa(a){
   buildBox(...P.box);
 }
 register(3,{build:buildSpa,
-  items:'badeoel*4,handtuch*17,klorolle*11,shampoo*8,zahnbecher*4,zahnpasta*4,buerste*5,seife*10,ente*11,foehn*2,rasierer,creme*13,schwamm*5,waage,badesalz*5,lippenstift*5,badbild*4,m_handtuchleiter,m_bambusregal,m_teakhocker,m_badschrank,m_badkommode,m_bambusbank,m_rollwagen,m_liege,m_paravent,m_bambus,m_kerzenbaum',
+  items:'badeoel*4,handtuch*5,klorolle*5,shampoo*2,zahnbecher*2,zahnpasta*2,buerste*2,seife*4,ente*3,foehn,rasierer,creme*3,schwamm*2,waage,badesalz*2,lippenstift*2,badbild*3,m_handtuchleiter,m_bambusregal,m_teakhocker,m_badschrank,m_badkommode,m_bambusbank,m_rollwagen,m_liege,m_paravent,m_bambus,m_kerzenbaum',
   hint:'Wasser, Kerzen und Klangschale kann man anklicken. Die Schildkröte hat es nie eilig.', bg:'#3f6258,#263c3a,#122022', actor:'turtle',
   lamps:{m_kerzenbaum:[2.4,0xffb060,0.8]},
   light(night){ if(!night){ hemi.intensity=0.62; hemi.color.set(0xeafff0); sun.intensity=0.48; sun.color.set(0xffd8b0); } },
@@ -520,7 +520,7 @@ function buildTree(a){
   buildBox(...P.box);
 }
 register(4,{build:buildTree,
-  items:'matroschka*4,kloetze*14,auto*13,rakete*5,dino*12,trommel*2,stifte*6,roboter*6,zug*3,teddy*6,ball*9,ranzen,puzzle*5,ringturm*3,kreisel*4,malbuch*6,sparschwein*2,nachtlicht,kinderbild*5,m_tipi,m_kindertisch,m_pilz,m_puppenhaus,m_spieltruhe,m_kinderschrank,m_baumregal,m_schaukelpferd,m_kaufladen,m_kistenregal',
+  items:'matroschka*4,kloetze*4,auto*5,rakete*2,dino*4,trommel,stifte*3,roboter*3,zug*2,teddy*3,ball*3,ranzen,puzzle*3,ringturm*2,kreisel*2,malbuch*3,sparschwein,nachtlicht,kinderbild*4,m_tipi,m_kindertisch,m_pilz,m_puppenhaus,m_spieltruhe,m_kinderschrank,m_baumregal,m_schaukelpferd,m_kaufladen,m_kistenregal',
   hint:'Rutsche und Blätterdach kann man anklicken. Der Hase hoppelt, wohin er will.', bg:'#8fd0f0,#5a9ac0,#2f5a78', actor:'rabbit',
   light(night){ if(!night){ hemi.intensity=0.74; hemi.color.set(0xf4ffe8); sun.intensity=0.68; sun.color.set(0xfff0c8); } },
   layouts:[
