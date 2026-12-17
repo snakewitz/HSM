@@ -224,8 +224,8 @@ register(WOHN,{build:buildWohnzimmer,tap,
     const f=HSM_NAH.focus; if(f&&f.to.z<amb.cz-0.5&&f.to.x>-3.5){ amb.notch.visible=false; for(const i of items) if(i.baseSurf&&i.baseSurf.kind==='wall'&&walls[i.baseSurf.i].g===amb.notch) i.group.visible=false; }
     amb.bulbs.forEach((b,i)=>{ b.material.emissiveIntensity=amb.lights?0.65+0.45*Math.max(0,Math.sin(amb.t*2.4+i*0.9)):0.04; });
     amb.next-=dt; amb.tick-=dt;
-    if(!quiet()){ if(amb.next<=0){ amb.next=0.55; noise(0.75,0.035,'bandpass',1700+rnd(-300,300)); if(Math.random()<0.3) tone('sine',rnd(1500,2600),null,0.03,0.025); }
-      if(amb.tick<=0){ amb.tick=1.02; tone('square',amb.odd?1150:900,null,0.015,0.018); amb.odd=!amb.odd; } }
+    if(!quiet()){ if(amb.next<=0){ amb.next=rnd(0.25,0.9); const f=rnd(520,1100); tone('sine',f,f*1.35,0.09,rnd(0.012,0.03)); if(Math.random()<0.25) tone('sine',f*1.5,f*1.9,0.07,0.01,0.03); }
+      if(amb.tick<=0){ amb.tick=1.2; tone('sine',amb.odd?330:262,amb.odd?300:240,0.09,0.07); noise(0.03,0.05,'bandpass',900); amb.odd=!amb.odd; } }
   }});
 register(THRON,{build:buildThronsaal,tap,
   items:'wappenbecher*4,banner*3,wappen*2,geweih,zepter,reichsapfel,pokal*2,kelch*2,juwel*2,muenzen*2,fanfare,schachfigur*3,trinkhorn*2,goldbarren*2,siegel,urkunde*2,amphore*2,zinnritter*2,lorbeerkranz,glocke,karaffe,prunkteller,pfauenfedern,'+
@@ -251,6 +251,6 @@ register(THRON,{build:buildThronsaal,tap,
     amb.ray.opacity=amb.flash>0?0.28:0.07;
     if(amb.flash>0){ hemi.intensity=1.15; amb.lit=true; } else if(amb.lit){ amb.lit=false; applyNight(); }
     amb.crackle-=dt; amb.wind-=dt;
-    if(!quiet()){ if(amb.crackle<=0){ amb.crackle=rnd(0.05,0.35); noise(0.025,rnd(0.03,0.11),'highpass',rnd(1800,4500)); } if(amb.wind<=0){ amb.wind=2.4; noise(3.0,0.05,'bandpass',rnd(250,420)); } }
+    if(!quiet()){ if(amb.crackle<=0){ amb.crackle=rnd(0.05,0.35); noise(0.04,rnd(0.03,0.09),'bandpass',rnd(700,1800)); } if(amb.wind<=0){ amb.wind=3.6; noise(4.5,0.05,'lowpass',rnd(250,420),0,1.8); } }
   }});
 })();

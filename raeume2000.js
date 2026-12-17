@@ -315,7 +315,7 @@ register(0,{build:buildAttic,
     a.chime.rotation.z=Math.sin(a.t*(a.swing?9:1.2))*(0.03+a.swing*0.12);
     a.bulbs.forEach((b,i)=>{ b.material.emissiveIntensity=a.lights?0.7+0.4*Math.max(0,Math.sin(a.t*2+i*0.8)):0.04; });
     for(const p of a.motes){ p.m.position.y+=dt*0.14; p.m.position.x+=Math.sin(a.t*0.7+p.i)*dt*0.12; p.m.material.opacity=a.lights?0.35+0.3*Math.sin(a.t*2+p.i):0.12; if(p.m.position.y>4.8) p.m.position.y=0.6; }
-    a.next-=dt; if(a.next<=0){ a.next=rnd(1.2,3.5); if(!quiet()){ const f=rnd(3900,4400); for(let i=0;i<3;i++) tone('sine',f,null,0.04,0.018,i*0.08); } }
+    a.next-=dt; if(a.next<=0){ a.next=rnd(1.2,3.5); if(!quiet()){ const f=[1175,1319,1568,1760][Math.floor(rnd(0,4))]; tone('sine',f,null,0.9,0.014); tone('sine',f*2,null,0.5,0.006,0.01); } }
   },
   tap(k,a){
     if(k==='licht'){ a.lights=!a.lights; sfx.pop(); }
@@ -397,9 +397,9 @@ register(1,{build:buildDiner,
   update(dt,a){
     a.sign.material.opacity=a.neon?(Math.sin(a.t*19)>0.985||Math.sin(a.t*3.3)>0.995?0.35:1):0.14;
     const playing=a.song>0; a.lamps.forEach((m,i)=>{ m.material.emissiveIntensity=playing?(Math.floor(a.t*8+i)%3?0.25:1.2):0.45+0.15*Math.sin(a.t*2+i*0.5); }); if(playing) a.disc.rotation.y+=dt*5;
-    if(playing){ a.song-=dt; a.beat=(a.beat||0)-dt; if(a.beat<=0){ a.beat=0.22; const n=SONG[(a.note=(a.note||0)+1)%SONG.length]; tone('square',n,null,0.14,0.035); tone('triangle',n/2,null,0.2,0.1); if(a.note%4===0) noise(0.05,0.12,'highpass',4000); } }
+    if(playing){ a.song-=dt; a.beat=(a.beat||0)-dt; if(a.beat<=0){ a.beat=0.22; const n=SONG[(a.note=(a.note||0)+1)%SONG.length]; tone('triangle',n,null,0.16,0.05); tone('triangle',n/2,null,0.2,0.1); if(a.note%4===0) noise(0.05,0.08,'bandpass',1800); } }
     for(const p of a.motes){ p.m.position.y+=dt*0.55; p.m.material.opacity=Math.max(0,0.35-(p.m.position.y-1.9)*0.22); if(p.m.position.y>3.5) p.m.position.y=1.9; }
-    a.next-=dt; if(a.next<=0){ a.next=rnd(0.08,0.4); if(!quiet()&&!playing) noise(0.04,rnd(0.012,0.035),'highpass',rnd(3000,6000)); }
+    a.next-=dt; if(a.next<=0){ a.next=rnd(0.5,2.2); if(!quiet()&&!playing){ noise(0.12,rnd(0.02,0.05),'bandpass',rnd(500,1100),0,0.02); if(Math.random()<0.2) tone('sine',rnd(200,260),null,0.5,0.02); } }
   },
   tap(k,a){
     if(k==='jukebox'){ a.song=a.song>0?0:10.5; a.note=-1; a.beat=0; sfx.pop(); }
@@ -469,10 +469,10 @@ register(3,{build:buildSpa,
     a.bowl.rotation.z=Math.sin(a.t*26)*0.025*a.ring;
     a.candles.forEach(c=>{ c.visible=a.lit; });
     for(const p of a.motes){ p.m.position.y+=dt*(0.25+(p.i%4)*0.06); p.m.position.x+=Math.sin(a.t*0.8+p.i)*dt*0.18; p.m.material.opacity=Math.max(0,0.3-p.m.position.y*0.09); if(p.m.position.y>3.3) p.m.position.set(1.0+rnd(-1.5,1.5),0.45,-2.4+rnd(-1.3,1.3)); }
-    a.next-=dt; if(a.next<=0){ a.next=rnd(1.4,4); if(!quiet()){ const f=rnd(900,1400); tone('sine',f,f*1.9,0.07,0.06); } }
+    a.next-=dt; if(a.next<=0){ a.next=rnd(1.4,4); if(!quiet()){ const f=rnd(380,760); tone('sine',f,f*1.5,0.12,0.04); tone('sine',f*2,null,0.08,0.012,0.02); } }
   },
   tap(k,a){
-    if(k==='wasser'){ a.splash=1; noise(0.5,0.35,'lowpass',1500); noise(0.25,0.2,'bandpass',2600,0.05); puff(a.tub.x,0.6,a.tub.z,1.2); }
+    if(k==='wasser'){ a.splash=1; noise(0.6,0.3,'lowpass',1100,0,0.05); noise(0.3,0.12,'bandpass',1800,0.05); puff(a.tub.x,0.6,a.tub.z,1.2); }
     else if(k==='kerzen'){ a.lit=!a.lit; if(a.lit) sfx.fire(); else noise(0.25,0.25,'lowpass',900); }
     else if(k==='schale'){ a.ring=2; [261,392,523].forEach((f,i)=>tone('sine',f,f*0.995,3.5,0.22-i*0.06)); }
   }});
@@ -536,7 +536,7 @@ register(4,{build:buildTree,
     a.crowns.forEach((c,i)=>{ c.rotation.z=Math.sin(a.t*(1.1+a.rustle*6)+i)*(0.035+a.rustle*0.07); });
     for(const p of a.motes){ const m=p.m; m.position.y-=dt*(0.35+(p.i%5)*0.07)*(1+a.rustle); m.position.x+=Math.sin(a.t*1.3+p.i)*dt*0.5+dt*0.12; m.rotation.x+=dt*(1+p.i%3); m.rotation.y+=dt; if(m.position.y<0.1||m.position.x>6.6){ m.position.set(rnd(-6.5,6),5.2,rnd(-5,5)); } }
     if(a.ball){ const b=a.ball, S_=a.slide; b.t+=dt*0.9; const u=Math.min(1.4,b.t), k=Math.min(1,u*u), d=u<1?-1.1+2.3*k:1.2+(u-1)*1.6; b.m.position.set(S_.x+S_.dx*d,u<1?2.6-2.15*k:0.45,S_.z+S_.dz*d); b.m.rotation.x+=dt*12; if(u>=1.4){ world.remove(b.m); a.ball=null; sfx.thud(); } }
-    a.next-=dt; if(a.next<=0){ a.next=rnd(2.5,7); if(!quiet()){ const f=rnd(2200,3200); for(let i=0;i<3;i++) tone('sine',f,f*(i%2?0.8:1.25),0.09,0.035,i*0.12); noise(0.9,0.03,'bandpass',800,0.3); } }
+    a.next-=dt; if(a.next<=0){ a.next=rnd(2.5,7); if(!quiet()){ const f=rnd(1500,2300); for(let i=0;i<3;i++) tone('sine',f,f*(i%2?0.85:1.2),0.12,0.025,i*0.14); noise(2.2,0.03,'lowpass',600,0.2,1.0); } }
   },
   tap(k,a){
     if(k==='rutsche'){ if(a.ball) return; const g=new T.Group(); sp(g,0.2,0xe0526a,0,0,0); add(g,new T.TorusGeometry(0.2,0.03,5,16),0xfff7ea,0,0,0,{out:0}); world.add(g); a.ball={m:g,t:0}; tone('sine',900,280,0.9,0.18); }

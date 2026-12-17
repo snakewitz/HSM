@@ -334,7 +334,7 @@ Object.assign(sfx,{
   unlock(){ for(let i=0;i<5;i++) noise(0.03,0.35,'highpass',3500,i*0.055); tone('square',1900,900,0.05,0.2,0.3); tone('triangle',520,180,0.12,0.4,0.33); noise(0.1,0.4,'lowpass',800,0.5); },
   creak(){ for(let i=0;i<14;i++) tone('sawtooth',150+i*13+rnd(-20,20),null,0.07,0.07,i*0.048); noise(0.2,0.3,'lowpass',500,0.72); [880,1175,1568,2093].forEach((f,i)=>tone('triangle',f,null,0.35,0.14,0.45+i*0.09)); },
   anvil(){ tone('triangle',1760,1700,0.5,0.45); tone('sine',2637,null,0.35,0.2); noise(0.05,0.5,'bandpass',2500); },
-  fire(){ for(let i=0;i<22;i++) noise(0.03,rnd(0.1,0.45),'highpass',rnd(1500,4000),rnd(0,0.9)); noise(0.8,0.25,'lowpass',400); },
+  fire(){ for(let i=0;i<22;i++) noise(0.04,rnd(0.1,0.3),'bandpass',rnd(700,2200),rnd(0,0.9)); noise(1.0,0.25,'lowpass',400,0,0.25); },
   magic(){ [523,659,784,1047,1319].forEach((f,i)=>tone('sine',f,f*1.01,0.5,0.22,i*0.09)); },
   cloth(){ noise(0.45,0.3,'bandpass',600); noise(0.3,0.2,'bandpass',900,0.15); },
   stone(){ noise(1.4,0.5,'lowpass',220); tone('sine',70,45,1.2,0.5); },
