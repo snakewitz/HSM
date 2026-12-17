@@ -240,8 +240,8 @@ function commit(key,v,x,z,face){
 }
 const footMark=new T.Mesh(new T.PlaneGeometry(1,1),new T.MeshBasicMaterial({color:0x7dffa8,transparent:true,opacity:0.4,depthWrite:false}));
 footMark.rotation.x=-RX; footMark.visible=false; scene.add(footMark);
-const tip=document.createElement('div'); tip.textContent='R drehen · F andere Variante'; tip.hidden=true;
-tip.style.cssText='position:fixed;left:50%;bottom:16px;transform:translateX(-50%);padding:5px 12px;border-radius:9px;background:rgba(30,22,52,.72);color:#fff3d6;font:600 13px system-ui,sans-serif;white-space:nowrap;pointer-events:none;z-index:6';
+const tip=document.createElement('div'); tip.id='tip'; tip.textContent='R drehen · F andere Variante'; tip.hidden=true;
+tip.style.cssText='position:fixed;left:50%;bottom:calc(16px + env(safe-area-inset-bottom));transform:translateX(-50%);padding:5px 12px;border-radius:9px;background:rgba(30,22,52,.72);color:#fff3d6;font:600 13px system-ui,sans-serif;white-space:nowrap;pointer-events:none;z-index:6';
 document.body.appendChild(tip);
 function mobelHover(it_){
   ray.setFromCamera(ndc,camera);
@@ -276,7 +276,7 @@ const _rotateSlot=rotateSlot;
 rotateSlot=function(dir){ if(dragging&&dragging.item.def.mobel){ turnMobel(dragging.item,dir); return; } _rotateSlot(dir); };
 const _updateHover=updateHover;
 updateHover=function(dt){
-  tip.hidden=!(dragging&&dragging.item.def.mobel); { const d_=dragging&&dragging.item, vl=d_&&d_.def.mobel&&(VARIANTS[d_.type][d_.v]||{}).label; tip.textContent=(d_?'✋ '+d_.def.name+' · ':'')+'R drehen (45°) · F andere Variante'+(vl?' · '+vl:''); }
+  tip.hidden=!(dragging&&dragging.item.def.mobel); { const d_=dragging&&dragging.item, vl=d_&&d_.def.mobel&&(VARIANTS[d_.type][d_.v]||{}).label; tip.textContent=(d_?'✋ '+d_.def.name:'')+(window.HSM_PEN?'':' · R drehen (45°) · F andere Variante')+(vl?' · '+vl:''); }
   if(!tip.hidden){
     ray.setFromCamera(ndc,camera); wallMark.visible=false; marker.visible=false; showSlots([]); canvas.style.cursor='grabbing';
     hover=mobelHover(dragging.item);
@@ -290,7 +290,7 @@ updateHover=function(dt){
   footMark.visible=false; _updateHover(dt);
   // klein unten in der Mitte: was man gerade in der Hand hat
   if(dragging&&!petDrag){ tip.textContent='✋ '+dragging.item.def.name; tip.hidden=false; }
-  if(!dragging&&!petDrag&&ROOMS[levelIdx]&&!HSM_NAH.focus&&fixedAt()){ tip.textContent='F andere Farbe'; tip.hidden=false; }
+  if(!dragging&&!petDrag&&ROOMS[levelIdx]&&!HSM_NAH.focus&&fixedAt()){ tip.textContent=window.HSM_PEN?'Antippen: andere Farbe':'F andere Farbe'; tip.hidden=false; }
   if(!dragging&&!petDrag){ const o=pickAtPointer(); if(o&&o.tap) canvas.style.cursor='pointer'; else if(o&&o.mobel) canvas.style.cursor='grab'; else if(!o) canvas.style.cursor='move'; }
 };
 const _endDrag=endDrag;
@@ -466,6 +466,6 @@ function start(){
 }
 /* Punkt lx/lz im Möbel-Raster einer Anordnung [x,z,Richtung] in Weltkoordinaten */
 const at=(p,lx,lz)=>{ const q=FACES[p[2]||'S'][2], c=Math.cos(q), s=Math.sin(q); return {x:p[0]+lx*c+lz*s,z:p[1]-lx*s+lz*c,ry:q}; };
-return {ROOMS,MOBEL,palette,register,at,start,mobel,kasten,hot,it,col,legs,ring,liveCanvas,screen,deco,block,quiet,floorFor,polyShell,inPoly,canPlace,commit,footprint,
+return {ROOMS,MOBEL,palette,register,at,start,mobel,kasten,hot,it,col,legs,ring,liveCanvas,screen,deco,block,quiet,floorFor,polyShell,inPoly,canPlace,commit,footprint,fixedAt,recolorFixed,
   get placed(){ return placed; },get amb(){ return amb; },get home(){ return HOME; }};
 })();

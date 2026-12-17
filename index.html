@@ -2,27 +2,37 @@
 <html lang="de">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Sweet Mess">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="theme-color" content="#2a2145">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" type="image/png" href="icon-192.png">
 <title>Home Sweet Mess</title>
 <style>
-  html,body{margin:0;height:100%;overflow:hidden;background:radial-gradient(ellipse at 50% 40%,#4a3a78 0%,#2a2145 70%,#1c1630 100%);font-family:"Nunito","Segoe UI",system-ui,sans-serif;color:#fff;user-select:none;-webkit-user-select:none}
-  canvas{position:fixed;inset:0;width:100vw;height:100vh;display:block;cursor:default}
+  html,body{margin:0;height:100%;overflow:hidden;background:radial-gradient(ellipse at 50% 40%,#4a3a78 0%,#2a2145 70%,#1c1630 100%);font-family:"Nunito","Segoe UI",system-ui,sans-serif;color:#fff;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent;touch-action:manipulation}
+  canvas{position:fixed;inset:0;width:100%;height:100%;display:block;cursor:default;touch-action:none}
   canvas.pix{image-rendering:pixelated}
   .panel{position:fixed;background:rgba(30,22,52,.8);border:2px solid #8f7ccf;border-radius:12px;padding:10px 14px;box-shadow:0 4px 0 #1b1432}
-  #tl{position:fixed;left:14px;top:12px;max-width:300px;text-shadow:0 1px 3px #1b1432;opacity:.8}
-  #tl:hover{opacity:1}
+  #tl{position:fixed;left:calc(14px + env(safe-area-inset-left));top:calc(12px + env(safe-area-inset-top));max-width:300px;text-shadow:0 1px 3px #1b1432;opacity:.8}
+  #tl.open{opacity:1}
   #tlhead{display:flex;align-items:baseline;gap:8px}
   #tl b{font-size:14px}
   #ver{font-size:10px;font-weight:700;opacity:.6}
   #tl p{display:none;margin:4px 0 0;font-size:12px;line-height:1.35}
-  #tl:hover p{display:block}
-  #tr{position:fixed;right:10px;top:8px;text-align:right;padding:4px 8px;border:2px solid transparent;border-radius:12px}
-  #tr:hover{background:rgba(30,22,52,.92);border-color:#8f7ccf;z-index:4}
+  #tl.open p{display:block}
+  #tr{position:fixed;right:calc(10px + env(safe-area-inset-right));top:calc(8px + env(safe-area-inset-top));text-align:right;padding:4px 8px;border:2px solid transparent;border-radius:12px}
+  #tr.open{background:rgba(30,22,52,.92);border-color:#8f7ccf;z-index:4}
   #head{display:flex;align-items:baseline;justify-content:flex-end;gap:10px;text-shadow:0 1px 3px #1b1432;cursor:default}
   #score{font-size:22px;font-weight:800;color:#ffd86b;line-height:1.2}
   #stat{font-size:12px;font-weight:800;color:#e4dbff}
   #more{display:none;width:280px;max-height:calc(100vh - 70px);overflow:auto;padding-bottom:4px}
-  #tr:hover #more{display:block}
+  #tr.open #more{display:block}
+  @media (hover:hover){ #tl:hover{opacity:1} #tl:hover p{display:block} #tr:hover{background:rgba(30,22,52,.92);border-color:#8f7ccf;z-index:4} #tr:hover #more{display:block} }
+  @media (hover:none){ #tr button{padding:9px 13px;font-size:15px} #lvbtns button{min-width:40px} }
   .btns{display:flex;gap:6px;margin-top:8px;justify-content:flex-end;flex-wrap:wrap}
   button{font:inherit;font-size:13px;font-weight:800;color:#2a1f3d;background:#f1e8ff;border:0;border-radius:8px;padding:6px 10px;cursor:pointer;box-shadow:0 3px 0 #9d8bd6}
   button:active{transform:translateY(2px);box-shadow:0 1px 0 #9d8bd6}
@@ -34,7 +44,7 @@
   #album{left:50%;top:50%;transform:translate(-50%,-50%);font-size:14px;line-height:1.9;z-index:5;max-height:80vh;overflow:auto;background:#1e1634}
   #album b{font-size:18px}
   #album div{opacity:.55} #album div.got{opacity:1;color:#ffd86b;font-weight:800}
-  .toast{left:50%;top:18px;transform:translateX(-50%);font-weight:800;color:#ffd86b;white-space:nowrap;z-index:6}
+  .toast{left:50%;top:calc(18px + env(safe-area-inset-top));transform:translateX(-50%);font-weight:800;color:#ffd86b;white-space:nowrap;z-index:6}
   body.noui #tl,body.noui .mood,body.noui .toast{display:none}
   body.noui #tr{opacity:0}
   body.noui #tr:hover{opacity:1}
@@ -48,7 +58,7 @@
 </head>
 <body>
 <canvas id="c"></canvas>
-<div id="tl"><div id="tlhead"><b id="lvl"></b><span id="ver">v0.38 · 17.12.2026</span></div><p id="hint"></p></div>
+<div id="tl"><div id="tlhead"><b id="lvl"></b><span id="ver">v0.39 · 17.12.2026</span></div><p id="hint"></p></div>
 <div id="tr">
   <div id="head"><span id="score">0</span><span id="stat"></span></div>
   <div id="more">
@@ -2458,9 +2468,10 @@ function frame(now){
 
 requestAnimationFrame(frame);
 </script>
+<script src="ipad.js?v=39"></script>
 <script src="mittelalter.js?v=37"></script>
-<script src="raeume.js?v=24"></script>
-<script src="kit.js?v=38"></script>
+<script src="raeume.js?v=39"></script>
+<script src="kit.js?v=39"></script>
 <script src="musterraeume.js?v=36"></script>
 <script src="raeume2000.js?v=36"></script>
 <script src="raeumeburg.js?v=36"></script>

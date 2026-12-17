@@ -262,7 +262,7 @@ const HOME=new T.Vector3(0,1.5,0), lamp=new T.PointLight(0xfff1d8,0,7,1.6); scen
 let focus=null;
 const bar=document.createElement('div'); bar.id='nah'; bar.hidden=true; document.body.appendChild(bar);
 const css=document.createElement('style');
-css.textContent='#nah{position:fixed;left:50%;bottom:16px;transform:translateX(-50%);display:flex;gap:8px;flex-wrap:wrap;justify-content:center;z-index:5;max-width:92vw}#nah[hidden]{display:none}';
+css.textContent='#nah{position:fixed;left:50%;bottom:calc(16px + env(safe-area-inset-bottom));transform:translateX(-50%);display:flex;gap:8px;flex-wrap:wrap;justify-content:center;z-index:5;max-width:92vw}#nah[hidden]{display:none}';
 document.head.appendChild(css);
 function doorsSee(c,through){
   for(const p of c.pivots) p.g.children.forEach((m,i)=>{
