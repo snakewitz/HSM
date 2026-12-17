@@ -65,6 +65,11 @@ mobel('m_kleidertruhe','Kleidertruhe',2.4,1.3,1.1,(g,i)=>{
   if(i===1) cy(g,0.62,0.62,2.4,0x6a4128,0,0.82,0,{r:[0,0,RX],s:[0.38,1,1]},16); else bx(g,2.46,0.22,1.36,0x6a4128,0,0.92,0);
   bx(g,0.3,0.32,0.08,0xf2c14e,0,0.62,0.68); if(i===2) bx(g,1.2,0.06,1.38,0x9c2a38,0,1.06,0);
 },[[1.08,-1.05,1.05,-0.45,0.45]],[0x8c5a32,0x6a4128,0x9c2a38],[[0x4a3550,0x35263a,0x2f6a4a],[0x6a6e80,0x4a4e60,0x24427a]]);
+mobel('m_gewandstaender','Gewandständer',2.4,0.9,3.3,(g,i)=>{
+  [-1.08,1.08].forEach(x=>{ bx(g,0.16,3.0,0.16,0x6a4128,x,1.5,0); bx(g,0.2,0.14,0.85,0x8c5a32,x,0.07,0); if(i===1) sp(g,0.14,0xf2c14e,x,3.08,0); else if(i===2) cy(g,0.001,0.13,0.4,0x8c5a32,x,3.2,0); else bx(g,0.26,0.12,0.26,0x8c5a32,x,3.04,0); });
+  cy(g,0.045,0.045,2.2,i===1?0xf2c14e:0x8c5a32,0,2.88,0,{r:[0,0,RX]}); bx(g,2.0,0.08,0.1,0x6a4128,0,0.32,0);
+},[],[0x6a4128,0x8c5a32],[[0x35263a,0x4a3550],[0x8a8698,0xa8a2b4]]);
+KIT.MOBEL.m_gewandstaender.rails=[[2.86,-0.95,0.95,0]];
 mobel('m_schemel','Fellschemel',1.2,1.2,0.8,(g,i)=>{
   [0,1,2].forEach(k=>{ const q=k*TAU/3; stick(g,[Math.cos(q)*0.45,0,Math.sin(q)*0.45],[Math.cos(q)*0.22,0.6,Math.sin(q)*0.22],0.07,0x6a4128); });
   cy(g,0.56,0.5,0.18,i===1?0x9c2a38:0xa8704a,0,0.66,0,{},i===2?6:20); if(i!==1) sp(g,0.5,0xf4ead8,0,0.75,0,{s:[1,0.1,1],out:0});
@@ -158,6 +163,11 @@ mobel('m_helmbaum','Helmbaum',1.6,1.2,2.8,(g,i)=>{
   [[0.95,-0.45],[1.75,0.45]].forEach(([y,x])=>{ stick(g,[0,y-0.3,0],[x,y-0.08,0],0.06,0x6a4128); cy(g,0.36,0.36,0.1,i===1?0x8d96a8:0x8c5a32,x,y-0.05,0,{},i===2?6:18); });
   cy(g,0.36,0.36,0.1,i===1?0x8d96a8:0x8c5a32,0,2.7,0,{},i===2?6:18);
 },[[0.96,-0.72,-0.18,-0.28,0.28,0.65,true],[1.76,0.18,0.72,-0.28,0.28,0.8,true],[2.76,-0.28,0.28,-0.28,0.28,99,true]],[0x6a4128,0x8c5a32],[[0x3a3a46,0x55586a],[0x5a2028,0xd9a84a]]);
+mobel('m_ruststange','Rüststange',2.4,1.0,3.0,(g,i)=>{
+  [-1.08,1.08].forEach(x=>{ bx(g,0.14,2.8,0.14,0x55586a,x,1.4,0); bx(g,0.2,0.12,0.95,0x3a3a46,x,0.06,0); stick(g,[x,0.12,0.4],[x,1.0,0],0.04,0x55586a); stick(g,[x,0.12,-0.4],[x,1.0,0],0.04,0x55586a); });
+  cy(g,0.05,0.05,2.3,0x8d96a8,0,2.7,0,{r:[0,0,RX]}); if(i===1) [-1.08,1.08].forEach(x=>cy(g,0.001,0.1,0.32,0x8d96a8,x,2.96,0)); if(i===2) bx(g,2.2,0.1,0.8,0x6a4128,0,0.42,0);
+},[],[0x55586a,0x3a3a46],[[0x6a4128,0x4a2e1c],[0x8a2a38,0x5a2028]]);
+KIT.MOBEL.m_ruststange.rails=[[2.68,-0.95,0.95,0]];
 mobel('m_schleifbank','Schleifbank',2.6,1.1,1.4,(g,i)=>{
   legs(g,2.6,1.1,0.9,0x6a4128,0.18); bx(g,2.6,0.2,1.1,0x8c5a32,0,1.0,0);
   cy(g,0.4,0.4,0.18,0x9a96a8,-0.95,1.35,0,{r:[0,0,RX]},i===2?8:22); cy(g,0.04,0.04,0.45,0x55586a,-0.95,1.35,0,{r:[0,0,RX]});
@@ -265,7 +275,7 @@ function buildTower(a){
   buildBox(...P.box);
 }
 register(CH2,{build:buildTower,
-  items:'flakon*4,krone,diadem,gewand*3,pantoffel*2,stiefel*2,samtkissen*2,fell,schatulle,kette,spiegel,kamm,leuchter*2,puppe,nachttopf,laute,gemaelde*3,m_gewandschrank,m_putztisch,m_wappenkommode,m_kleidertruhe,m_schemel,m_waschtisch_k,m_standbord,m_lehnstuhl,m_kandelaber,m_wiege,m_harfe',
+  items:'flakon*4,krone,diadem,gewand*3,pantoffel*2,stiefel*2,samtkissen*2,fell,schatulle,kette,spiegel,kamm,leuchter*2,puppe,nachttopf,laute,gemaelde*3,m_gewandschrank,m_putztisch,m_wappenkommode,m_kleidertruhe,m_gewandstaender,m_schemel,m_waschtisch_k,m_standbord,m_lehnstuhl,m_kandelaber,m_wiege,m_harfe',
   hint:'Bettvorhänge, Kamin und Fenster kann man anklicken.', bg:'#2a2a5a,#191938,#0a0a1c',
   lamps:{m_kandelaber:[3.0,0xffb860,1.0]},
   light(){ hemi.intensity=0.5; hemi.color.set(0x9aa6e8); sun.intensity=0.34; sun.color.set(0xbcc8ff); },
@@ -400,7 +410,7 @@ function buildYard(a){
   buildBox(1.6,3.2);
 }
 register(CH2+3,{build:buildYard,
-  items:'meisterhammer*4,zange*4,hufeisen*6,barren*8,schwert*3,schild*3,axt*3,eimer*2,kohle*2,helm*3,kettenhemd*2,kreuzschwerter,blasebalg,schleifstein,naegel*3,m_werkbank,m_waffenstaender,m_ruestspind,m_helmbaum,m_schleifbank,m_kohlenkiste,m_eisenregal,m_heuballen,m_handkarren',
+  items:'meisterhammer*4,zange*4,hufeisen*6,barren*8,schwert*3,schild*3,axt*3,eimer*2,kohle*2,helm*3,kettenhemd*2,kreuzschwerter,blasebalg,schleifstein,naegel*3,m_werkbank,m_waffenstaender,m_ruestspind,m_helmbaum,m_ruststange,m_schleifbank,m_kohlenkiste,m_eisenregal,m_heuballen,m_handkarren',
   hint:'Fünfmal auf den Amboss schmiedet ein Schwert. Blasebalg, Trog und Baum kann man anklicken.', bg:'#f0a060,#9a5a82,#2e2a5a',
   light(night){ if(!night){ hemi.intensity=0.6; hemi.color.set(0xffd0b8); sun.intensity=0.62; sun.color.set(0xffa870); } },
   layouts:[

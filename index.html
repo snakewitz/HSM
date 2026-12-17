@@ -48,7 +48,7 @@
 </head>
 <body>
 <canvas id="c"></canvas>
-<div id="tl"><div id="tlhead"><b id="lvl"></b><span id="ver">v0.25 · 17.12.2026</span></div><p id="hint"></p></div>
+<div id="tl"><div id="tlhead"><b id="lvl"></b><span id="ver">v0.26 · 17.12.2026</span></div><p id="hint"></p></div>
 <div id="tr">
   <div id="head"><span id="score">0</span><span id="stat"></span></div>
   <div id="more">
@@ -96,7 +96,7 @@ renderer.shadowMap.type=T.PCFSoftShadowMap;
 const scene=new T.Scene();
 const camera=new T.OrthographicCamera(-10,10,10,-10,0.1,300);
 camera.layers.enable(1);
-let pixel=true; const PIX=0.5;
+let pixel=false; const PIX=0.5;
 let az=Math.PI/4, azT=az, zoom=1, zoomT=1, VIEW_H=21.5;
 const EL=T.MathUtils.degToRad(33), TARGET=new T.Vector3(0,1.5,0), DIST=70;
 function setCam(){
@@ -401,6 +401,10 @@ function unit(id,name,cx,cz,face,w,d,hang){
 function surf(U,y,lx0,lx1,lz0,lz1,clear,tag,cont){
   const s=Object.assign({id:U.f.id+'_'+surfs.length,furn:U.f,tag,kind:'furn',y,clear:clear||99,cont:cont||null,slots:!!cont},U.toWorld(lx0,lx1,lz0,lz1));
   surfs.push(s); return s;
+}
+// Kleiderstange: Kleidung hängt an Bügeln an der Stange (y = Höhe der Stange, lz = Lage in der Tiefe)
+function rail(U,y,lx0,lx1,lz,cont){
+  const s=surf(U,y,lx0,lx1,lz-0.04,lz+0.04,99,'stange',cont); s.kind='rail'; s.rail=true; s.slots=false; return s;
 }
 function newCont(U,type,label){
   const c={type,label,f:U.f,open:0,target:0,pivots:[],tray:null,slide:0,off:{x:0,z:0}};
@@ -1062,10 +1066,11 @@ Object.assign(VARIANTS,{
 });
 
 
+const HANG={}; // Kleidung, die an einer Stange hängen kann: baut sie hängend, Haken bei y=0
 const variantOf=(type,v)=>(VARIANTS[type]||[{}])[v]||{};
 function buildItem(g,type,v,stand){
   const x=variantOf(type,v);
-  if(stand) buildBooksUpright(g); else if(type==='bild'&&x.paint) buildPicture(g,x.paint); else (x.build||ITEMDEF[type].build)(g);
+  if(stand==='hang') HANG[type](g); else if(stand) buildBooksUpright(g); else if(type==='bild'&&x.paint) buildPicture(g,x.paint); else (x.build||ITEMDEF[type].build)(g);
   if(x.map) g.traverse(m=>{ if(m.isMesh&&m.material!==OUT_MAT&&m.material.color){ const n=x.map[m.material.color.getHex()]; if(n!==undefined) m.material.color.setHex(n); } });
 }
 function buildPicture(g,paint){
@@ -1136,6 +1141,13 @@ function setStand(it,v){
   for(let i=g.children.length-1;i>=0;i--) g.remove(g.children[i]);
   if(v){ buildItem(g,it.type,it.v,true); it.r=0.36; it.h=0.98; it.flat=false; it.yaw=0; }
   else { buildItem(g,it.type,it.v); it.r=it.def.r; it.h=it.def.h; it.flat=true; }
+}
+function setHang(it,v){
+  v=!!v&&!!HANG[it.type]; if(!!it.hung===v) return;
+  it.hung=v; it.stand=v?'hang':false; const g=it.group, x=variantOf(it.type,it.v);
+  for(let i=g.children.length-1;i>=0;i--) g.remove(g.children[i]);
+  buildItem(g,it.type,it.v,it.stand);
+  if(v){ it.flat=false; it.turn=0; } else { it.r=x.r||it.def.r; it.h=x.h||it.def.h; it.flat=!!it.def.flat; }
 }
 function attach(it,sup,x,z,y){
   it.sup=sup; it.x=x; it.z=z; it.y=y;
@@ -1237,7 +1249,7 @@ function setMuted(m){ muted=m; if(master) master.gain.value=m?0:0.4; $('bMute').
 // echte Ausmaße eines Items (aus den Meshes, nicht geschätzt)
 const dimCache={};
 function dimsOf(it){
-  const key=it.type+it.v+(it.stand?'S':'');
+  const key=it.type+it.v+(it.stand==='hang'?'H':it.stand?'S':'');
   if(dimCache[key]) return dimCache[key];
   const g=new T.Group(); buildItem(g,it.type,it.v,it.stand);
   g.updateMatrixWorld(true);
@@ -1265,6 +1277,17 @@ function slotsFor(item,s){
     if(free) list.push({x,z});
   }
   return {reason:list.length?'':'Kein Platz',list};
+}
+// Plätze an einer Kleiderstange: gleichmäßig verteilt, belegte fallen weg
+function railSlots(item,s){
+  const F=s.furn.facing, alongX=F.y!==0, a=alongX?s.x0:s.z0, b=alongX?s.x1:s.z1, c=alongX?(s.z0+s.z1)/2:(s.x0+s.x1)/2;
+  const STEP=0.3, n=Math.max(1,Math.floor((b-a)/STEP)), list=[];
+  const others=items.filter(o=>o!==item&&isOn(o)&&o.sup&&o.sup.kind==='surf'&&o.sup.surf===s);
+  for(let i=0;i<n;i++){
+    const u=a+(b-a)*(i+0.5)/n;
+    if(!others.some(o=>Math.abs((alongX?o.x:o.z)-u)<STEP*0.7)) list.push(alongX?{x:u,z:c}:{x:c,z:u});
+  }
+  return list;
 }
 const slotRings=[];
 function showSlots(list,s,r){
@@ -1320,6 +1343,12 @@ function evalPlacement(item,b){
     return {valid:true,x,y,z,sup:{kind:'item',item:o},surf:base,slot:base.slots,align:same?o.yaw:null,t:b.t};
   }
   const s=c.surf, fl=(s.kind==='floor'||s.kind==='rug');
+  if(s.rail){
+    const list=railSlots(item,s);
+    if(!list.length) return {valid:false,reason:'Die Stange ist voll',x:b.px,y:s.y,z:b.pz,sup:null,surf:s,list:[],t:b.t};
+    const p=list.reduce((m,q)=>Math.hypot(q.x-b.px,q.z-b.pz)<Math.hypot(m.x-b.px,m.z-b.pz)?q:m);
+    return {valid:true,reason:'',x:p.x,y:s.y,z:p.z,sup:{kind:'surf',surf:s},surf:s,slot:true,list,t:b.t};
+  }
   if(fl) for(const r of blocked) if(b.px>r.x0&&b.px<r.x1&&b.pz>r.z0&&b.pz<r.z1) return {valid:false,reason:'Hier steht schon etwas',x:b.px,y:s.y,z:b.pz,sup:null,surf:s,t:b.t};
   if(s.slots){
     const sl=slotsFor(item,s);
@@ -1341,7 +1370,7 @@ function surfaceHit(filter,item){
     if(!best||t<best.t) best={t,px,pz,y,cand};
   };
   for(const s of surfs){
-    if((s.cont&&s.cont.target===0)||!s.furn.g.visible) continue;
+    if(s.rail||(s.cont&&s.cont.target===0)||!s.furn.g.visible) continue;
     if(filter&&!filter(s)) continue;
     const m=s.cont?0.1:0.2;
     test(s.y,(x,z)=>x>=s.x0-m&&x<=s.x1+m&&z>=s.z0-m&&z<=s.z1+m,{kind:'surf',surf:s});
@@ -1356,6 +1385,31 @@ function surfaceHit(filter,item){
     }
   }
   test(0,(x,z)=>x>=ROOM.x0&&x<=ROOM.x1&&z>=ROOM.z0&&z<=ROOM.z1,{kind:'surf',surf:floorSurf});
+  // Zeigt der Zeiger auf ein Möbelstück (auch auf seine Seite oder ein Bein), gilt dessen Fläche direkt darunter
+  // bzw. die nächste darüber, statt des Bodens dahinter
+  if(item&&(!best||best.cand.kind!=='item')){
+    const fh=ray.intersectObjects(furns.filter(f=>f.g.visible).map(f=>f.g),true)[0];
+    let f=null; for(let q=fh&&fh.object;q&&!f;q=q.parent) f=furns.find(z=>z.g===q)||null;
+    if(f&&(!best||!best.cand.surf.furn||best.cand.surf.furn!==f)){
+      const p=fh.point, m=0.45, own=surfs.filter(s=>s.furn===f&&!s.rail&&!(s.cont&&s.cont.target===0)&&p.x>=s.x0-m&&p.x<=s.x1+m&&p.z>=s.z0-m&&p.z<=s.z1+m);
+      let s=null; for(const q of own) if(q.y<=p.y+0.3&&(!s||q.y>s.y)) s=q;
+      if(!s) for(const q of own) if(!s||q.y<s.y) s=q;
+      if(s){ const t=(s.y-o.y)/d.y; best={t:t>0?t:fh.distance,px:clamp(p.x,s.x0,s.x1),pz:clamp(p.z,s.z0,s.z1),y:s.y,cand:{kind:'surf',surf:s}}; }
+    }
+  }
+  // Kleidung: zeigt der Zeiger auf den Bereich unter einer Stange, kommt sie dorthin
+  if(item&&HANG[item.type]){
+    let rb=null;
+    for(const s of surfs){
+      if(!s.rail||(s.cont&&s.cont.target===0)||!s.furn.g.visible) continue;
+      const F=s.furn.facing, dn=d.x*F.x+d.z*F.y; if(Math.abs(dn)<1e-4) continue;
+      const cx=(s.x0+s.x1)/2, cz=(s.z0+s.z1)/2, t=((cx-o.x)*F.x+(cz-o.z)*F.y)/dn; if(t<=0) continue;
+      const px=o.x+d.x*t, py=o.y+d.y*t, pz=o.z+d.z*t, alongX=F.y!==0, u=alongX?px:pz, a=alongX?s.x0:s.z0, b=alongX?s.x1:s.z1;
+      if(py>s.y+0.6||py<s.y-1.9||u<a-0.35||u>b+0.35) continue;
+      if(!rb||t<rb.t) rb={t,px:alongX?clamp(px,a,b):cx,pz:alongX?cz:clamp(pz,a,b),y:s.y,cand:{kind:'surf',surf:s}};
+    }
+    if(rb&&(!best||rb.t<best.t+4)) return rb;
+  }
   if(!best){
     const t=(0-o.y)/d.y; if(t<=0) return null;
     best={t,px:clamp(o.x+d.x*t,ROOM.x0,ROOM.x1),pz:clamp(o.z+d.z*t,ROOM.z0,ROOM.z1),y:0,cand:{kind:'surf',surf:floorSurf}};
@@ -1444,12 +1498,13 @@ function returnToBox(it,msg){
   if(msg) popupAt(new T.Vector3(box.x,1.8,box.z),msg,'info');
 }
 function returnToPrev(it){
-  const p=it.prev; if(p) setStand(it,p.stand);
+  const p=it.prev; if(p){ setStand(it,p.stand); setHang(it,p.stand==='hang'); }
   if(p&&p.sup&&(p.sup.kind==='surf'||(isOn(p.sup.item)&&!p.sup.item.above&&p.sup.item.state==='placed'))){
     attach(it,p.sup,p.x,p.z,p.y); startDrop(it); rescore(it,false);
   } else dropOnFloorNear(it,it.group.position.x,it.group.position.z);
 }
 function dropOnFloorNear(it,x,z){
+  setHang(it,false);
   const s=inRug(x,z)?rugSurf:floorSurf; const rs=resolveAt(it,s,x,z);
   attach(it,{kind:'surf',surf:s},rs.x,rs.z,s.y); startDrop(it); rescore(it,false);
 }
@@ -1488,6 +1543,8 @@ function updateHover(dt){
   const fh=ray.intersectObjects(furns.filter(f=>f.g.visible).map(f=>f.g),true)[0];
   if(fh&&!it.def.wall){ const o=ownerOf(fh.object); if(o&&o.cont) setOpen(o.cont,true); }
   hover=findPlacement(it);
+  // Kleidung hängt sich an der Stange auf einen Bügel, sonst liegt sie gefaltet
+  if(HANG[it.type]){ const want=!!(hover&&hover.surf&&hover.surf.rail); if(want!==!!it.hung){ setHang(it,want); hover=findPlacement(it); } }
   // beim Einsetzen in ein Fach auf die nächste Stufe einrasten
   if(hover&&hover.surf&&hover.surf.slots){ const t=stepTurn(it.turn,0); if(Math.abs(t-it.turn)>1e-6){ it.yaw+=t-it.turn; it.turn=t; hover=findPlacement(it); } }
   // Bücher stellen sich im Regal von selbst hin
@@ -1573,7 +1630,7 @@ function landingFor(it,f){
 function knockItem(it,f){
   if(!isOn(it)||it.above) return;
   sfx.knock(); rescore(it,false);
-  const lostVal=itemValue(it); detach(it); it.state='falling'; it.val=lostVal;
+  const lostVal=itemValue(it); detach(it); setHang(it,false); it.state='falling'; it.val=lostVal;
   const land=landingFor(it,f), y0=it.y, y1=inRug(land.x,land.z)?RUG_Y:0, vy=rnd(2,3.6), G=24;
   const T_=(vy+Math.sqrt(vy*vy+2*G*(y0-y1)))/G;
   it.fall={t:0,T:T_,x0:it.x,z0:it.z,y0,vx:(land.x-it.x)/T_,vz:(land.z-it.z)/T_,vy,G,sx:rnd(-7,7),sz:rnd(-7,7),lx:land.x,lz:land.z};
@@ -1953,7 +2010,7 @@ function removeTreat(t){ const i=treats.indexOf(t); if(i>=0) treats.splice(i,1);
 const SAVE_KEY='hsm-save-1';
 let S={level:0,night:false,music:true,pets:0,treats:0,stickers:{},levels:{}};
 try{ const d=JSON.parse(localStorage.getItem(SAVE_KEY)); if(d&&d.levels) S=Object.assign(S,d); }catch(e){}
-let loaded=false, style=0;
+let loaded=false, style=0; pixel=!!S.pixel;
 const persist=()=>{ try{ localStorage.setItem(SAVE_KEY,JSON.stringify(S)); }catch(e){} };
 
 const surfKey=s=>s.kind==='wall'?'wall:'+s.i:s===floorSurf?'floor':s===rugSurf?'rug':s.furn.id+'#'+surfs.filter(q=>q.furn===s.furn).indexOf(s);
@@ -1968,7 +2025,7 @@ function saveGame(){
   const on=items.filter(i=>isOn(i)&&i.sup).sort((a,b)=>depthOf(a)-depthOf(b));
   for(const it of items) if(!on.includes(it)) q.push(keyOf(it));
   for(const it of on){
-    const e={t:it.type,v:it.v,s:it.stand?1:0,x:it.x,y:it.y,z:it.z,a:it.yaw,u:it.turn};
+    const e={t:it.type,v:it.v,s:it.stand==='hang'?2:it.stand?1:0,x:it.x,y:it.y,z:it.z,a:it.yaw,u:it.turn};
     if(it.sup.kind==='item') e.on=on.indexOf(it.sup.item); else e.f=surfKey(it.sup.surf);
     list.push(e);
   }
@@ -1983,7 +2040,7 @@ function restoreItems(d){
     const s=e.f!==undefined?surfByKey(e.f):null, under=e.on!==undefined?made[e.on]:null;
     if(!ITEMDEF[e.t]){ total--; made.push(null); continue; }
     if(!s&&!under){ queue.push(key); made.push(null); continue; }
-    const it=createItem(key); if(e.s) setStand(it,true);
+    const it=createItem(key); if(e.s===2) setHang(it,true); else if(e.s) setStand(it,true);
     attach(it,under?{kind:'item',item:under}:{kind:'surf',surf:s},e.x,e.z,e.y);
     it.state='placed'; it.yaw=e.a; it.turn=e.u; it.group.position.set(e.x,e.y,e.z); it.group.rotation.set(0,e.a,0); it.val=itemValue(it);
     made.push(it);
@@ -2190,7 +2247,7 @@ function updateTurning(dt){
     dragging.item.yaw+=d; dragging.item.turn+=d;
   }
 }
-$('bPix').onclick=()=>{ pixel=!pixel; resize(); };
+$('bPix').onclick=()=>{ pixel=!pixel; S.pixel=pixel; persist(); resize(); };
 $('bMute').onclick=()=>{ audioInit(); setMuted(!muted); };
 
 /* =========================================================
@@ -2296,7 +2353,7 @@ addEventListener('keydown',e=>{
   if(k==='escape') cancelDrag();
   else if(k==='m') setMuted(!muted);
   else if(k==='f'&&dragging&&dragging.item.type==='buch'){ setStand(dragging.item,!dragging.item.stand); dragging.item.manualPose=true; }
-  else if(k==='p'){ pixel=!pixel; resize(); }
+  else if(k==='p'){ pixel=!pixel; S.pixel=pixel; persist(); resize(); }
   else if(k>='1'&&k<='5'&&k.length===1) loadLevel(+k-1);
   else if(k==='n') $('bNight').click(); else if(k==='c') $('bStyle').click(); else if(k==='h') $('bUI').click(); else if(k==='o') takePhoto();
 });
@@ -2333,10 +2390,10 @@ requestAnimationFrame(frame);
 </script>
 <script src="mittelalter.js?v=20"></script>
 <script src="raeume.js?v=23"></script>
-<script src="kit.js?v=25"></script>
+<script src="kit.js?v=26"></script>
 <script src="musterraeume.js?v=25"></script>
-<script src="raeume2000.js?v=25"></script>
-<script src="raeumeburg.js?v=25"></script>
+<script src="raeume2000.js?v=26"></script>
+<script src="raeumeburg.js?v=26"></script>
 <script>resize(); loadLevel(LEVELS[S.level]?S.level:0);</script>
 </body>
 </html>

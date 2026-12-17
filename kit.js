@@ -38,6 +38,14 @@ const recolor=(g,map)=>{ if(map) g.traverse(m=>{ if(m.isMesh&&m.material!==OUT_M
 const legs=(g,w,d,h,c,t)=>[[-1,-1],[1,-1],[-1,1],[1,1]].forEach(([a,b])=>bx(g,t||0.12,h,t||0.12,c,a*(w/2-0.12),h/2,b*(d/2-0.12),{out:0.03}));
 const ring=(g,r,t,c,x,y,z,flat,o)=>add(g,new T.TorusGeometry(r,t,6,22),c,x,y,z,Object.assign({r:flat?[RX,0,0]:[0,0,0],out:0.02},o||{}));
 
+/* ---------- Kleidung hängend: Bügel oben bei y=0, Stoff flach quer zur Stange (dünn in x) ---------- */
+const hanger=(g,c)=>{ add(g,new T.TorusGeometry(0.06,0.014,5,12,Math.PI*1.3),c||0x8d96a8,0,0.0,0,{r:[0,RX,0],out:0}); stick(g,[0,-0.06,0],[0,-0.16,-0.26],0.022,0xc99a63); stick(g,[0,-0.06,0],[0,-0.16,0.26],0.022,0xc99a63); };
+HANG.shirt=g=>{ hanger(g); bx(g,0.1,0.72,0.62,0x4da6ff,0,-0.54,0); [-1,1].forEach(k=>bx(g,0.09,0.32,0.2,0x4da6ff,0,-0.3,k*0.38,{r:[k*0.5,0,0]})); bx(g,0.11,0.04,0.22,0xffffff,0,-0.2,0,{out:0}); sp(g,0.13,0xffd86b,0,-0.5,0,{s:[0.42,1,1],out:0}); };
+HANG.jeans=g=>{ hanger(g,0xc99a63); bx(g,0.06,0.08,0.56,0x8c5a32,0,-0.2,0,{out:0.02}); [-0.15,0.15].forEach(z=>bx(g,0.1,1.0,0.25,0x4d74b0,0,-0.74,z)); bx(g,0.11,0.24,0.56,0x5a86c6,0,-0.35,0); };
+HANG.schal=g=>{ hanger(g); [-0.12,0.12].forEach((z,k)=>{ bx(g,0.06,0.9-k*0.2,0.22,0xc0553a,0.02*(k?1:-1),-0.6+k*0.1,z); [0.2,0.45].forEach(f=>bx(g,0.07,0.07,0.23,0xf4e2c0,0.02*(k?1:-1),-0.2-f*(0.9-k*0.2),z,{out:0})); }); };
+HANG.gewand=g=>{ hanger(g,0xf2c14e); bx(g,0.12,1.5,0.66,0x6a3a8a,0,-0.92,0); add(g,new T.CylinderGeometry(0.2,0.42,0.5,4,1),0x6a3a8a,0,-1.5,0,{r:[0,Math.PI/4,0],s:[0.35,1,1.2]}); [-1,1].forEach(k=>bx(g,0.1,0.7,0.2,0x8a52aa,0,-0.6,k*0.42,{r:[k*0.25,0,0]})); bx(g,0.13,1.4,0.08,0xf2c14e,0,-0.9,0,{out:0}); };
+HANG.kettenhemd=g=>{ hanger(g,0x55586a); bx(g,0.12,0.82,0.66,0x8d96a8,0,-0.6,0); [-1,1].forEach(k=>bx(g,0.1,0.42,0.2,0x8d96a8,0,-0.36,k*0.42,{r:[k*0.45,0,0]})); for(let i=0;i<6;i++) bx(g,0.13,0.02,0.64,0xb8c2d0,0,-0.28-i*0.12,0,{out:0}); };
+
 /* ---------- Bausteine für Räume ---------- */
 function liveCanvas(w,h,draw){ const c=document.createElement('canvas'); c.width=w; c.height=h; const g=c.getContext('2d'); draw(g,w,h,0); const t=new T.CanvasTexture(c); t.magFilter=T.NearestFilter; t.minFilter=T.NearestFilter; const o={t,draw:s=>{ draw(g,w,h,s); t.needsUpdate=true; }}; if(amb) amb.windows.push(o); return o; }
 const screen=(parent,tex,w,h,x,y,z,ry)=>{ const p=new T.Mesh(new T.PlaneGeometry(w,h),new T.MeshBasicMaterial({map:tex.t||tex})); p.position.set(x,y,z); p.rotation.y=ry||0; parent.add(p); return p; };
@@ -171,6 +179,7 @@ function build(rec){
   const m=MOBEL[rec.k], U=unit('mob'+rec.id,m.name,rec.x,rec.z,rec.face,m.w,m.d);
   if(m.make){ m.make(U,rec.v||0); recolor(U.f.g,m.maps[rec.v||0]); } else buildItem(U.l,rec.k,rec.v||0);
   for(const [y,x0,x1,z0,z1,clear,slots] of m.surf){ const s=surf(U,y,x0,x1,z0,z1,clear||99,'mobel'); if(slots) s.slots=true; }
+  for(const [y,x0,x1,z] of m.rails||[]) rail(U,y,x0,x1,z);
   U.f.g.userData.mobel=rec; rec.furn=U.f;
 }
 function unbuild(rec){
