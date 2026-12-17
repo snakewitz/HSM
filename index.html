@@ -58,7 +58,7 @@
 </head>
 <body>
 <canvas id="c"></canvas>
-<div id="tl"><div id="tlhead"><b id="lvl"></b><span id="ver">v0.43 · 17.12.2026</span></div><p id="hint"></p></div>
+<div id="tl"><div id="tlhead"><b id="lvl"></b><span id="ver">v0.44 · 17.12.2026</span></div><p id="hint"></p></div>
 <div id="tr">
   <div id="head"><span id="score">0</span><span id="stat"></span></div>
   <div id="more">
@@ -78,7 +78,7 @@
     <button id="bAlbum" title="Sticker-Album">⭐</button>
     <button id="bUI" title="Anzeige ausblenden (H)">👁</button>
   </div>
-  <div id="help">Ziehen oder Klick-Klick<br>Schrank/Schublade anklicken<br>R halten: Item drehen<br>R im Fach: in Stufen drehen<br>F: Buch<br>N: Nacht<br>C: Wandfarbe<br>O: Foto<br>Tier: klicken = streicheln, ziehen = tragen<br>Rechtsklick: Leckerli<br>Q/E halten: Raum drehen<br>Mausrad</div>
+  <div id="help">Ziehen oder Klick-Klick<br>Schrank/Schublade anklicken: öffnen<br>Ins Innere klicken: Ansicht<br>R: drehen (8 Stufen, stufenlos im Menü)<br>F: Buch / Variante<br>WASD / Pfeile: bewegen<br>N: Nacht<br>C: Wandfarbe<br>O: Foto<br>Tier: klicken = streicheln, ziehen = tragen<br>Rechtsklick: Leckerli<br>Q/E halten: Raum drehen<br>Mausrad</div>
   </div>
 </div>
 <div id="album" class="panel" hidden></div>
@@ -108,7 +108,7 @@ const camera=new T.OrthographicCamera(-10,10,10,-10,0.1,300);
 camera.layers.enable(1);
 let pixel=false; const PIX=0.5;
 let az=Math.PI/4, azT=az, zoom=1, zoomT=1, VIEW_H=21.5;
-const EL=T.MathUtils.degToRad(33), TARGET=new T.Vector3(0,1.5,0), DIST=70;
+const EL0=T.MathUtils.degToRad(33); let EL=EL0; const TARGET=new T.Vector3(0,1.5,0), DIST=70;
 function setCam(){
   const vh=VIEW_H/zoom, vw=vh*innerWidth/innerHeight;
   camera.left=-vw/2; camera.right=vw/2; camera.top=vh/2; camera.bottom=-vh/2;
@@ -394,31 +394,37 @@ function updateBoxes(dt){
 }
 
 /* ---------- Möbel-Baukasten (lokal: Vorderseite = +z) ---------- */
-// Schräge Ausrichtungen (45°): Darstellung gedreht, Logik (Flächen, Plätze) mit der nächsten Himmelsrichtung
+// Ausrichtung: Himmelsrichtung ('S','SE' …) oder freier Winkel (Zahl, stufenlos gedreht).
+// Flächen kennen ihre echte Lage (Mitte o, Breitenachse t, Vorderachse n) – Plätze darauf liegen immer auf der Platte.
 const FACES={S:[0,1,0],E:[1,0,Math.PI/2],W:[-1,0,-Math.PI/2],N:[0,-1,Math.PI],SE:[0,1,Math.PI/4],NE:[0,-1,Math.PI*3/4],NW:[0,-1,-Math.PI*3/4],SW:[0,1,-Math.PI/4]};
+function faceOf(face){
+  if(typeof face!=='number') return FACES[face]||FACES.S;
+  const q=Math.round(face/(Math.PI/2)), fx=Math.round(Math.sin(q*Math.PI/2)), fz=Math.round(Math.cos(q*Math.PI/2));
+  return [fx||0,fz||0,face];
+}
 function unit(id,name,cx,cz,face,w,d,hang){
-  const F=FACES[face], g=new T.Group(), l=new T.Group();
+  const F=faceOf(face), g=new T.Group(), l=new T.Group();
   l.position.set(cx,0,cz); l.rotation.y=F[2]; g.add(l); world.add(g);
   const c=Math.cos(F[2]), s=Math.sin(F[2]);
-  const diag=Math.abs(Math.abs(s)-Math.abs(c))<0.01;
   const rect=(lx0,lx1,lz0,lz1)=>{
     const xs=[], zs=[];
     [[lx0,lz0],[lx1,lz0],[lx0,lz1],[lx1,lz1]].forEach(([x,z])=>{ xs.push(cx+x*c+z*s); zs.push(cz-x*s+z*c); });
-    return {x0:Math.min(...xs),x1:Math.max(...xs),z0:Math.min(...zs),z1:Math.max(...zs)};
+    const mx=(lx0+lx1)/2, mz=(lz0+lz1)/2;
+    return {x0:Math.min(...xs),x1:Math.max(...xs),z0:Math.min(...zs),z1:Math.max(...zs),
+      o:{x:cx+mx*c+mz*s,z:cz-mx*s+mz*c},t:{x:c,z:-s},n:{x:s,z:c},hw:(lx1-lx0)/2,hd:(lz1-lz0)/2,yaw:F[2]};
   };
-  // Flächen auf schräg stehenden Möbeln: größtes achsenparalleles Quadrat, das sicher auf der Platte liegt
-  const inner=(lx0,lx1,lz0,lz1)=>{
-    const mx=(lx0+lx1)/2, mz=(lz0+lz1)/2, h=Math.min(lx1-lx0,lz1-lz0)/2*0.7071, x=cx+mx*c+mz*s, z=cz-mx*s+mz*c;
-    return {x0:x-h,x1:x+h,z0:z-h,z1:z+h};
-  };
-  const f={id,name,g,rect:rect(-w/2,w/2,-d/2,d/2),facing:new T.Vector2(F[0],F[1]),shake:null,shakeOff:{x:0,z:0},hang:!!hang};
+  const f={id,name,g,rect:rect(-w/2,w/2,-d/2,d/2),facing:new T.Vector2(F[0],F[1]),dir:new T.Vector2(s,c),yaw:F[2],shake:null,shakeOff:{x:0,z:0},hang:!!hang};
   furns.push(f); if(!hang) blocked.push(f.rect);
-  return {f,l,w,d,toWorld:diag?inner:rect};
+  return {f,l,w,d,toWorld:rect};
 }
+// Fläche: alle Möbelflächen haben Einrastplätze (Raster), nur Kleiderstangen nicht
 function surf(U,y,lx0,lx1,lz0,lz1,clear,tag,cont){
-  const s=Object.assign({id:U.f.id+'_'+surfs.length,furn:U.f,tag,kind:'furn',y,clear:clear||99,cont:cont||null,slots:!!cont},U.toWorld(lx0,lx1,lz0,lz1));
+  const s=Object.assign({id:U.f.id+'_'+surfs.length,furn:U.f,tag,kind:'furn',y,clear:clear||99,cont:cont||null,slots:true},U.toWorld(lx0,lx1,lz0,lz1));
   surfs.push(s); return s;
 }
+// Lage eines Punkts auf einer Fläche (u entlang der Breite, v nach vorn) und zurück
+const toLocal=(s,x,z)=>({u:(x-s.o.x)*s.t.x+(z-s.o.z)*s.t.z,v:(x-s.o.x)*s.n.x+(z-s.o.z)*s.n.z});
+const toWorldS=(s,u,v)=>({x:s.o.x+s.t.x*u+s.n.x*v,z:s.o.z+s.t.z*u+s.n.z*v});
 // Kleiderstange: Kleidung hängt an Bügeln an der Stange (y = Höhe der Stange, lz = Lage in der Tiefe)
 function rail(U,y,lx0,lx1,lz,cont){
   const s=surf(U,y,lx0,lx1,lz-0.04,lz+0.04,99,'stange',cont); s.kind='rail'; s.rail=true; s.slots=false; return s;
@@ -465,8 +471,8 @@ function drawers(U,o){
     bx(tray,cw-0.12,0.06,d-0.16,0xf6eedb,x,y+0.07,0,{out:0.02});
     bx(tray,0.05,rh*0.5,d-0.16,0xe4d3ae,x-cw/2+0.07,y+0.1+rh*0.25,0,{out:0.02});
     bx(tray,0.05,rh*0.5,d-0.16,0xe4d3ae,x+cw/2-0.07,y+0.1+rh*0.25,0,{out:0.02});
-    bx(tray,cw-0.04,rh-0.04,0.1,o.front,x,y+rh/2,d/2,{out:0.04});
-    sp(tray,0.08,0xf2c14e,x,y+rh/2,d/2+0.1,{out:0.02});
+    bx(tray,cw-0.04,rh-0.04,0.1,o.front,x,y+rh/2,d/2,{out:0.04}).userData.front=true;
+    sp(tray,0.08,0xf2c14e,x,y+rh/2,d/2+0.1,{out:0.02}).userData.front=true;
     tray.userData.cont=cont;
     surf(U,y+0.1,x-cw/2+0.1,x+cw/2-0.1,d/2+0.04-(d-slide)*0.3,d/2+slide-0.08,Math.max(0.62,rh-0.08),'lade',cont);
   }
@@ -740,7 +746,7 @@ function updateConts(dt){
     if(c.type==='door') for(const p of c.pivots) p.g.rotation.y=p.dir*c.open*1.95;
     else {
       c.tray.position.z=c.open*c.slide;
-      c.off.x=c.f.facing.x*(c.open-1)*c.slide; c.off.z=c.f.facing.y*(c.open-1)*c.slide;
+      c.off.x=c.f.dir.x*(c.open-1)*c.slide; c.off.z=c.f.dir.y*(c.open-1)*c.slide;
     }
   }
 }
@@ -1286,47 +1292,58 @@ function dimsOf(it){
 }
 const turnedExt=it=>{ const d=dimsOf(it), c=Math.abs(Math.cos(it.turn)), n=Math.abs(Math.sin(it.turn)); return {hw:c*d.hx+n*d.hz,hd:n*d.hx+c*d.hz,h:d.h}; };
 // Plätze einer Fläche, passend zur Größe des Items
+// Einrastplätze einer Fläche: feines Raster (alle 0,25) in der echten Lage der Platte, an den Rändern bündig.
+// Gleiche Dinge (jede Variante) bekommen zusätzlich Plätze direkt daneben, damit sie dicht an dicht stehen.
+const GRID=0.25;
+function gridAxis(half,ext,front){
+  if(ext>half) return front?[ext-half]:[0];   // zu tief: nach vorn rücken statt durch die Rückwand
+  const lo=-half+ext, hi=half-ext, out=[];
+  for(let u=lo;u<hi-0.04;u+=GRID) out.push(u);
+  out.push(hi); return out;
+}
 function slotsFor(item,s){
-  const e=turnedExt(item), F=s.furn.facing, side=F.x!==0;
-  const W=side?s.z1-s.z0:s.x1-s.x0, D=side?s.x1-s.x0:s.z1-s.z0, cx=(s.x0+s.x1)/2, cz=(s.z0+s.z1)/2;
+  const e=turnedExt(item);
   if(e.h>s.clear+0.02) return {reason:'Zu hoch',list:[]};
-  if(e.hw*2>W+0.2) return {reason:'Zu breit',list:[]};
-  const n=Math.max(1,Math.floor(W/Math.max(0.5,e.hw*2+0.06))), m=clamp(Math.floor(D/Math.max(0.5,e.hd*2+0.06)),1,2);
-  const others=items.filter(o=>o!==item&&isOn(o)&&o.sup&&o.sup.kind==='surf'&&o.sup.surf===s);
+  if(e.hw*2>s.hw*2+0.2) return {reason:'Zu breit',list:[]};
+  const others=items.filter(o=>o!==item&&isOn(o)&&o.sup&&o.sup.kind==='surf'&&o.sup.surf===s).map(o=>Object.assign({o,e:turnedExt(o)},toLocal(s,o.x,o.z)));
+  const us=gridAxis(s.hw,e.hw,false), vs=gridAxis(s.hd,e.hd,true), cand=[];
+  for(const u of us) for(const v of vs) cand.push([u,v]);
+  const uMax=Math.max(0,s.hw-e.hw)+0.01, vLo=vs[0]-0.01, vHi=vs[vs.length-1]+0.01;
+  for(const q of others) if(q.o.type===item.type){
+    for(const k of [-1,1]){
+      const u=q.u+k*(q.e.hw+e.hw+0.005); if(Math.abs(u)<=uMax) cand.push([u,q.v]);
+      const v=q.v+k*(q.e.hd+e.hd+0.005); if(v>=vLo&&v<=vHi) cand.push([q.u,v]);
+    }
+  }
   const list=[];
-  for(let i=0;i<n;i++) for(let j=0;j<m;j++){
-    const u=-W/2+W*(i+0.5)/n; let v=-D/2+D*(j+0.5)/m;
-    if(m===1&&e.hd*2>D) v=(e.hd*2-D)/2; // zu tief: nach vorn rücken statt durch die Rückwand
-    const x=cx+u*Math.abs(F.y)+v*F.x, z=cz+u*Math.abs(F.x)+v*F.y;
-    const free=!others.some(o=>{
-      const oe=turnedExt(o), dx=x-o.x, dz=z-o.z, du=Math.abs(side?dz:dx), dv=Math.abs(side?dx:dz);
-      return du<e.hw+oe.hw-0.03&&dv<e.hd+oe.hd-0.03;
-    });
-    if(free) list.push({x,z});
+  for(const [u,v] of cand){
+    if(others.some(q=>Math.abs(u-q.u)<e.hw+q.e.hw-0.03&&Math.abs(v-q.v)<e.hd+q.e.hd-0.03)) continue;
+    const w=toWorldS(s,u,v); list.push({x:w.x,z:w.z,u,v});
   }
   return {reason:list.length?'':'Kein Platz',list};
 }
 // Plätze an einer Kleiderstange: gleichmäßig verteilt, belegte fallen weg
 function railSlots(item,s){
-  const F=s.furn.facing, alongX=F.y!==0, a=alongX?s.x0:s.z0, b=alongX?s.x1:s.z1, c=alongX?(s.z0+s.z1)/2:(s.x0+s.x1)/2;
-  const STEP=0.3, n=Math.max(1,Math.floor((b-a)/STEP)), list=[];
-  const others=items.filter(o=>o!==item&&isOn(o)&&o.sup&&o.sup.kind==='surf'&&o.sup.surf===s);
+  const STEP=0.3, n=Math.max(1,Math.floor(s.hw*2/STEP)), list=[];
+  const others=items.filter(o=>o!==item&&isOn(o)&&o.sup&&o.sup.kind==='surf'&&o.sup.surf===s).map(o=>toLocal(s,o.x,o.z).u);
   for(let i=0;i<n;i++){
-    const u=a+(b-a)*(i+0.5)/n;
-    if(!others.some(o=>Math.abs((alongX?o.x:o.z)-u)<STEP*0.7)) list.push(alongX?{x:u,z:c}:{x:c,z:u});
+    const u=-s.hw+s.hw*2*(i+0.5)/n;
+    if(!others.some(q=>Math.abs(q-u)<STEP*0.7)) list.push(toWorldS(s,u,0));
   }
   return list;
 }
+// kleine Punkte für die freien Plätze, nur rund um den Zeiger
 const slotRings=[];
-function showSlots(list,s,r){
+function showSlots(list,s,r,near){
+  if(near&&list.length) list=list.filter(p=>Math.hypot(p.x-near.x,p.z-near.z)<1.15).slice(0,40);
   while(slotRings.length<list.length){
-    const m=new T.Mesh(new T.RingGeometry(0.8,1,24),new T.MeshBasicMaterial({color:0xffffff,transparent:true,opacity:0.55,side:T.DoubleSide,depthWrite:false}));
+    const m=new T.Mesh(new T.CircleGeometry(1,14),new T.MeshBasicMaterial({color:0xffffff,transparent:true,opacity:0.6,side:T.DoubleSide,depthWrite:false}));
     m.rotation.x=-Math.PI/2; scene.add(m); slotRings.push(m);
   }
   slotRings.forEach((m,i)=>{
     const p=list[i]; m.visible=!!p; if(!p) return;
     const c=s.cont&&s.cont.type==='drawer'?s.cont.off:{x:0,z:0};
-    m.position.set(p.x+c.x,s.y+0.015,p.z+c.z); m.scale.setScalar(Math.min(0.3,r*0.7));
+    m.position.set(p.x+c.x,s.y+0.015,p.z+c.z); m.scale.setScalar(0.06);
   });
 }
 
@@ -1365,7 +1382,7 @@ function evalPlacement(item,b){
   if(c.kind==='item'){
     const o=c.item; const dx=b.px-o.x, dz=b.pz-o.z, dd=Math.hypot(dx,dz), lim=o.r*0.5; let x=b.px,z=b.pz;
     if(dd>lim){ x=o.x+dx/dd*lim; z=o.z+dz/dd*lim; }
-    const same=sameStack(item,o), y=o.y+(same&&STACK[o.type].step||o.h), base=o.baseSurf;
+    const same=sameStack(item,o), y=o.y+(same&&stackOf(o.type).step||o.h), base=o.baseSurf;
     if(same){ x=o.x; z=o.z; }
     if(base.slots){ x=o.x; z=o.z; }
     if(y+(base.slots?dimsOf(item).h:item.h)>base.y+base.clear+0.02) return {valid:false,reason:'Zu hoch',x,y,z,sup:null,surf:base,t:b.t};
@@ -1402,13 +1419,13 @@ function surfaceHit(filter,item){
     if(s.rail||(s.cont&&s.cont.target===0)||!s.furn.g.visible) continue;
     if(filter&&!filter(s)) continue;
     const m=s.cont?0.1:0.2;
-    test(s.y,(x,z)=>x>=s.x0-m&&x<=s.x1+m&&z>=s.z0-m&&z<=s.z1+m,{kind:'surf',surf:s});
+    test(s.y,s.o?(x,z)=>{ const l=toLocal(s,x,z); return Math.abs(l.u)<=s.hw+m&&Math.abs(l.v)<=s.hd+m; }:(x,z)=>x>=s.x0-m&&x<=s.x1+m&&z>=s.z0-m&&z<=s.z1+m,{kind:'surf',surf:s});
   }
   if(item){
     test(RUG_Y,inRug,{kind:'surf',surf:rugSurf});
     for(const it of items){
       if(it===item||it.state!=='placed'||it.above||isShut(it)) continue;
-      if(sameStack(item,it)){ if(depthOf(it)+1>=STACK[it.type].max) continue; }
+      if(sameStack(item,it)){ if(depthOf(it)+1>=stackOf(it.type).max) continue; }
       else if(!it.flat||depthOf(it)>=2) continue;
       test(it.y+it.h,(x,z)=>Math.hypot(x-it.x,z-it.z)<=it.r+0.15,{kind:'item',item:it});
     }
@@ -1431,11 +1448,12 @@ function surfaceHit(filter,item){
     let rb=null;
     for(const s of surfs){
       if(!s.rail||(s.cont&&s.cont.target===0)||!s.furn.g.visible) continue;
-      const F=s.furn.facing, dn=d.x*F.x+d.z*F.y; if(Math.abs(dn)<1e-4) continue;
-      const cx=(s.x0+s.x1)/2, cz=(s.z0+s.z1)/2, t=((cx-o.x)*F.x+(cz-o.z)*F.y)/dn; if(t<=0) continue;
-      const px=o.x+d.x*t, py=o.y+d.y*t, pz=o.z+d.z*t, alongX=F.y!==0, u=alongX?px:pz, a=alongX?s.x0:s.z0, b=alongX?s.x1:s.z1;
-      if(py>s.y+0.6||py<s.y-1.9||u<a-0.35||u>b+0.35) continue;
-      if(!rb||t<rb.t) rb={t,px:alongX?clamp(px,a,b):cx,pz:alongX?cz:clamp(pz,a,b),y:s.y,cand:{kind:'surf',surf:s}};
+      const N=s.n, dn=d.x*N.x+d.z*N.z; if(Math.abs(dn)<1e-4) continue;
+      const t=((s.o.x-o.x)*N.x+(s.o.z-o.z)*N.z)/dn; if(t<=0) continue;
+      const px=o.x+d.x*t, py=o.y+d.y*t, pz=o.z+d.z*t, u=toLocal(s,px,pz).u;
+      if(py>s.y+0.6||py<s.y-1.9||u<-s.hw-0.35||u>s.hw+0.35) continue;
+      const w=toWorldS(s,clamp(u,-s.hw,s.hw),0);
+      if(!rb||t<rb.t) rb={t,px:w.x,pz:w.z,y:s.y,cand:{kind:'surf',surf:s}};
     }
     if(rb&&(!best||rb.t<best.t+4)) return rb;
   }
@@ -1518,11 +1536,16 @@ wallMark.visible=false; scene.add(wallMark);
 /* Gleiche Dinge lassen sich stapeln. step = Höhe pro Lage (klein = ineinander), 0 = volle Höhe */
 const STACK={kappe:{step:0.12,max:6},schuessel:{step:0.1,max:6},pfanne:{step:0.09,max:5},teller:{step:0,max:4},tasse:{step:0,max:3},topf:{step:0,max:3},
   eier:{step:0,max:4},klorolle:{step:0,max:4},kaese:{step:0,max:3},seife:{step:0,max:3},socken:{step:0.16,max:4},schuhe:{step:0,max:2},muesli:{step:0,max:2},spiel:{step:0,max:5},kloetze:{step:0,max:2}};
-const sameStack=(a,b)=>a.type===b.type&&!!STACK[a.type];
+// Flache oder niedrige Dinge (gefaltet, liegend) lassen sich mit ihresgleichen stapeln, jede Variante
+const FLAT_STACK={step:0,max:4};
+const stackOf=t=>STACK[t]||(ITEMDEF[t]&&!ITEMDEF[t].wall&&!ITEMDEF[t].mobel&&(ITEMDEF[t].flat||ITEMDEF[t].h<=0.32)?FLAT_STACK:null);
+const sameStack=(a,b)=>a.type===b.type&&!a.hung&&!b.hung&&!!stackOf(a.type);
 function findPlacement(item){
   if(item.def.wall) return wallPlacement(item);
-  const b=surfaceHit(null,item);
-  return b?evalPlacement(item,b):null;
+  const b=surfaceHit(null,item), h=b?evalPlacement(item,b):null;
+  // mit allem, was obendrauf liegt, muss es auch in der Höhe passen
+  if(h&&h.valid&&item.stackH&&h.surf&&h.y+item.stackH>h.surf.y+h.surf.clear+0.02){ h.valid=false; h.reason='Zu hoch'; }
+  return h;
 }
 
 /* ---------- Ziehen mit der Maus ---------- */
@@ -1556,8 +1579,39 @@ function pickAtPointer(){
 function newDrag(it){ dragging={item:it,t0:performance.now(),px:ptr.x,py:ptr.y,sticky:false}; it.manualPose=false; sfx.pop(); }
 function startDrag(it){ it.state='held'; newDrag(it); }
 function pickItem(it){
+  it.knocked=false;
   it.prev={sup:it.sup,x:it.x,y:it.y,z:it.z,stand:it.stand};
+  // was darauf liegt, wandert mit
+  const top=[]; for(let q=it.above;q;q=q.above) top.push(q);
   it.state='held'; rescore(it,false); detach(it); newDrag(it);
+  if(top.length) carryAlong(it,top,{x:it.x,y:it.y,z:it.z,yaw:it.yaw});
+}
+/* ---------- Mitnehmen: Dinge auf einem getragenen Ding (oder in einem Möbel) wandern mit ---------- */
+function carryAlong(anchor,list,o){
+  anchor.ride={o,list:list.map(r=>{ const p=r.group.position; return {it:r,ox:p.x-o.x,oy:p.y-o.y,oz:p.z-o.z,yaw:r.yaw-o.yaw}; })};
+  anchor.stackH=Math.max(...list.map(r=>r.y+r.h))-o.y;
+  for(const r of list){ rescore(r,false); detach(r); r.state='ride'; }
+}
+function updateRiders(){
+  for(const a of items){
+    if(!a.ride||a.state!=='held') continue;
+    const g=a.group, d=g.rotation.y-a.ride.o.yaw, c=Math.cos(d), sn=Math.sin(d);
+    for(const q of a.ride.list){
+      q.it.group.position.set(g.position.x+q.ox*c+q.oz*sn,g.position.y+q.oy,g.position.z-q.ox*sn+q.oz*c);
+      q.it.group.rotation.set(0,g.rotation.y+q.yaw,0); q.it.group.visible=g.visible;
+    }
+  }
+}
+// nach dem Ablegen: die Mitfahrer liegen wieder obenauf (oder kommen mit in die Kiste)
+function settleRiders(a){
+  const R=a.ride; if(!R) return; a.ride=null; a.stackH=0;
+  if(!items.includes(a)||!isOn(a)){ for(const q of R.list){ q.it.cat=q.it.cat||boxOf(keyOf(q.it)); returnToBox(q.it); } return; }
+  const d=a.yaw-R.o.yaw, c=Math.cos(d), sn=Math.sin(d); let sup=a;
+  for(const q of R.list){
+    const r=q.it, y=sup.y+(sameStack(r,sup)&&stackOf(sup.type).step||sup.h);
+    attach(r,{kind:'item',item:sup},a.x+q.ox*c+q.oz*sn,a.z-q.ox*sn+q.oz*c,y);
+    r.yaw=a.yaw+q.yaw; r.turn+=d; r.state='held'; startDrop(r); rescore(r,false); sup=r;
+  }
 }
 function pickFromBox(box){
   const i=queue.findIndex(k=>boxOf(k)===box.cat); if(i<0) return;
@@ -1589,7 +1643,7 @@ function endDrag(){
   if(overBox){ it.cat=overBox.cat; returnToBox(it); return; }
   if(h&&h.valid){
     if(h.wall){ it.yaw=h.yaw; it.group.rotation.set(0,it.yaw,0); }
-    if(h.slot){ const F=h.surf.furn.facing; it.yaw=Math.atan2(F.x,F.y)+it.turn; it.group.rotation.set(0,it.yaw,0); }
+    if(h.slot){ it.yaw=(h.surf.yaw||0)+it.turn; it.group.rotation.set(0,it.yaw,0); }
     if(h.align!=null){ it.yaw=h.align; }
     attach(it,h.sup,h.x,h.z,h.y); startDrop(it); rescore(it,true); if(h.slot) sfx.chime(); return;
   }
@@ -1607,7 +1661,7 @@ function updateHover(dt){
   if(!dragging){
     showSlots([]);
     const o=pickAtPointer(); let cur='default';
-    if(o&&o.box&&(!o.box.open||isEmpty(o.box))) cur='pointer'; else if(o&&o.box&&queue.some(k=>boxOf(k)===o.box.cat)) cur='grab'; else if(o&&o.item&&o.item.state==='placed') cur=o.item.above?'not-allowed':'grab';
+    if(o&&o.box&&(!o.box.open||isEmpty(o.box))) cur='pointer'; else if(o&&o.box&&queue.some(k=>boxOf(k)===o.box.cat)) cur='grab'; else if(o&&o.item&&o.item.state==='placed') cur='grab';
     else if(o&&(o.actor||o.cont)) cur='pointer';
     canvas.style.cursor=cur; marker.visible=false; return;
   }
@@ -1620,7 +1674,7 @@ function updateHover(dt){
   // Kleidung hängt sich an der Stange auf einen Bügel, sonst liegt sie gefaltet
   if(HANG[it.type]){ const want=!!(hover&&hover.surf&&hover.surf.rail); if(want!==!!it.hung){ setHang(it,want); hover=findPlacement(it); } }
   // beim Einsetzen in ein Fach auf die nächste Stufe einrasten
-  if(hover&&hover.surf&&hover.surf.slots){ const t=stepTurn(it.turn,0); if(Math.abs(t-it.turn)>1e-6){ it.yaw+=t-it.turn; it.turn=t; hover=findPlacement(it); } }
+  if(hover&&hover.surf&&hover.surf.slots&&!smoothTurn()){ const t=stepTurn(it.turn,0); if(Math.abs(t-it.turn)>1e-6){ it.yaw+=t-it.turn; it.turn=t; hover=findPlacement(it); } }
   // Bücher stellen sich im Regal von selbst hin
   if(it.type==='buch'&&!it.manualPose&&hover&&hover.surf){
     const want=hover.surf.tag==='regal';
@@ -1629,7 +1683,7 @@ function updateHover(dt){
   const bh=ray.intersectObjects(boxes.map(b=>b.g),true)[0];
   overBox=bh&&(!hover||bh.distance<hover.t)?ownerOf(bh.object).box:null;
   if(overBox&&(!overBox.open||overBox.toss)) overBox=null;
-  showSlots(hover&&hover.list&&!overBox?hover.list:[],hover&&hover.surf,it.r);
+  showSlots(hover&&hover.list&&!overBox?hover.list:[],hover&&hover.surf,it.r,hover&&hover.valid&&!hover.surf.rail?hover:null);
   if(hover&&!overBox){
     marker.visible=true; marker.position.set(hover.x,hover.y+0.04,hover.z);
     marker.scale.setScalar(it.r+0.2); marker.material.color.set(hover.valid?0x7dffa8:0xff6b7d);
@@ -1645,10 +1699,10 @@ function followHeld(it,dt){
   const g=it.group, tp=new T.Vector3();
   if(hover&&!overBox&&hover.surf&&hover.surf.slots){
     // im Fach: direkt an den Platz setzen, nur so weit anheben, wie nach oben Luft ist
-    const s=hover.surf, c=s.cont&&s.cont.type==='drawer'?s.cont.off:{x:0,z:0}, F=s.furn.facing;
+    const s=hover.surf, c=s.cont&&s.cont.type==='drawer'?s.cont.off:{x:0,z:0};
     const room=s.y+s.clear-hover.y-dimsOf(it).h-0.03;
     g.position.set(hover.x+c.x,hover.y+clamp(room,0,0.12),hover.z+c.z);
-    g.rotation.set(0,Math.atan2(F.x,F.y)+it.turn,0); g.scale.setScalar(1); g.visible=hover.valid;
+    g.rotation.set(0,(s.yaw||0)+it.turn,0); g.scale.setScalar(1); g.visible=hover.valid;
     return;
   }
   g.visible=true;
@@ -1675,6 +1729,7 @@ function updateItems(dt){
   for(const it of items){
     const g=it.group;
     if(it.state==='held'){ followHeld(it,dt); continue; }
+    if(it.state==='ride') continue;
     if(it.state==='falling'){ updFalling(it,dt); continue; }
     if(it.state==='dropping'){
       const a=it.anim; a.t+=dt; const u=Math.min(1,a.t/a.dur);
@@ -1720,9 +1775,9 @@ function updFalling(it,dt){
 function landItem(it){
   const f=it.fall, g=it.group;
   g.rotation.x=((g.rotation.x+Math.PI)%TAU)-Math.PI; g.rotation.z=((g.rotation.z+Math.PI)%TAU)-Math.PI;
-  if(it.fragile){ sfx.crash(); shatter(it); const i=items.indexOf(it); if(i>=0) items.splice(i,1); scene.remove(g); broken++;
-    popupAt(new T.Vector3(f.lx,0.9,f.lz),'−15 💥 Kaputt','minus'); return; }
-  puff(f.lx,0.1,f.lz,0.7); sfx.thud();
+  // nichts geht kaputt: Zerbrechliches klirrt nur und bleibt heil am Boden liegen
+  if(it.fragile) tone('sine',1700,1500,0.16,0.14);
+  it.knocked=true; puff(f.lx,0.1,f.lz,0.7); sfx.thud();
   dropOnFloorNear(it,f.lx,f.lz);
 }
 function shatter(it){
@@ -2154,7 +2209,7 @@ const STICKERS=[
   ['done2','🛋️','Wohnzimmer fertig','Level 3 komplett einräumen'],
   ['done3','🛁','Spa-Bad fertig','Level 4 komplett einräumen'],
   ['done4','🧸','Baumhaus fertig','Level 5 komplett einräumen'],
-  ['gentle','✨','Nichts kaputt','Ein Level ohne Scherben beenden'],
+  ['gentle','✨','Ordnungshüter','Am Ende liegt nichts Heruntergefallenes am Boden'],
   ['home','🏡','Home Sweet Home','Alle fünf Räume einrichten']
 ];
 function award(id){
@@ -2177,7 +2232,7 @@ function checkProgress(dt){
   if(S.treats>=5) award('treat');
   if(S.night&&done.some(i=>i.type==='lampe')) award('night');
   if(total&&!queue.length&&done.length>0&&done.length===items.length){
-    award('done'+levelIdx); if(!broken) award('gentle');
+    award('done'+levelIdx); if(!items.some(i=>i.knocked&&isOn(i))) award('gentle');
     if([0,1,2,3,4].every(n=>S.stickers['done'+n])) award('home');
   }
   saveGame();
@@ -2293,40 +2348,50 @@ const held=new Set(), ROT_ROOM=1.7, ROT_ITEM=2.6;
 });
 addEventListener('keyup',e=>held.delete(e.code));
 addEventListener('blur',()=>held.clear());
-/* In Fächern dreht R in festen 45°-Stufen, sonst stufenlos */
+/* R dreht in 8 Stufen (45°), überall. Im Menü lässt sich stufenloses Drehen einschalten (gilt für Dinge und Möbel). */
 const SNAP=Math.PI/4, stepTurn=(t,dir)=>(Math.round(t/SNAP)+dir)*SNAP;
+const smoothTurn=()=>{ try{ return localStorage.getItem('hsm-glatt')==='1'; }catch(e){ return false; } };
 const overSlot=()=>!!(dragging&&hover&&hover.surf&&hover.surf.slots&&!overBox);
+// ein eingeräumtes Ding auf seiner Fläche auf einen neuen Winkel setzen (false: kein Platz)
+function turnPlaced(it,t){
+  const s=it.baseSurf, old=it.turn;
+  if(!s.o||!s.slots||it.sup.kind!=='surf'){ it.yaw+=t-old; it.turn=t; return true; }
+  it.turn=t;
+  const e=turnedExt(it), l=toLocal(s,it.x,it.z);
+  // ragt es nach hinten über die Platte, rückt es ein Stück nach vorn
+  const v=l.v+Math.max(0,e.hd-0.12-(l.v+s.hd));
+  const blockedHere=Math.abs(l.u)+e.hw>s.hw+0.15||items.some(q=>{
+    if(q===it||!isOn(q)||!q.sup||q.sup.kind!=='surf'||q.sup.surf!==s) return false;
+    const qe=turnedExt(q), ql=toLocal(s,q.x,q.z);
+    return Math.abs(l.u-ql.u)<e.hw+qe.hw-0.05&&Math.abs(v-ql.v)<e.hd+qe.hd-0.05;
+  });
+  if(blockedHere){ it.turn=old; return false; }
+  const w=toWorldS(s,l.u,v); it.x=w.x; it.z=w.z; it.yaw=(s.yaw||0)+it.turn;
+  for(let q=it.above;q;q=q.above){ q.yaw+=t-old; }
+  return true;
+}
 function rotateSlot(dir){
-  if(dragging){
-    if(overSlot()){ const it=dragging.item, t=stepTurn(it.turn,dir); it.yaw+=t-it.turn; it.turn=t; sfx.pop(); }
-    return;
-  }
-  // schon eingeräumtes Teil unter dem Mauszeiger drehen
+  if(smoothTurn()) return;   // stufenlos: R gedrückt halten (updateTurning)
+  if(dragging){ const it=dragging.item, t=stepTurn(it.turn,dir); it.yaw+=t-it.turn; it.turn=t; sfx.pop(); return; }
+  // schon eingeräumtes Ding unter dem Mauszeiger drehen
   ray.setFromCamera(ndc,camera);
   const o=pickAtPointer(), it=o&&o.item;
-  if(!it||it.state!=='placed'||it.above||!it.baseSurf||!it.baseSurf.slots) return;
-  const s=it.baseSurf, F=s.furn.facing, side=F.x!==0, old=it.turn;
-  it.turn=stepTurn(old,dir);
-  const e=turnedExt(it), u=side?it.z:it.x, lo=side?s.z0:s.x0, hi=side?s.z1:s.x1;
-  // ragt es nach hinten in die Rückwand, rückt es ein Stück nach vorn
-  const back=side?(F.x>0?s.x0:s.x1):(F.y>0?s.z0:s.z1);
-  const push=Math.max(0,e.hd-0.12-((side?it.x:it.z)-back)*(side?F.x:F.y));
-  const x=it.x+F.x*push, z=it.z+F.y*push;
-  const blockedHere=u-e.hw<lo-0.15||u+e.hw>hi+0.15||items.some(q=>{
-    if(q===it||!isOn(q)||!q.sup||q.sup.kind!=='surf'||q.sup.surf!==s) return false;
-    const qe=turnedExt(q), du=Math.abs(side?z-q.z:x-q.x), dv=Math.abs(side?x-q.x:z-q.z);
-    return du<e.hw+qe.hw-0.05&&dv<e.hd+qe.hd-0.05;
-  });
-  if(blockedHere){ it.turn=old; sfx.nope(); popupAt(new T.Vector3(it.x,it.y+it.h+0.4,it.z),'Kein Platz zum Drehen','info'); return; }
-  it.x=x; it.z=z; it.yaw=Math.atan2(F.x,F.y)+it.turn; sfx.pop(); saveGame();
+  if(!it||it.state!=='placed'||!it.baseSurf||it.baseSurf.kind==='wall'||it.hung) return;
+  if(!turnPlaced(it,stepTurn(it.turn,dir))){ sfx.nope(); popupAt(new T.Vector3(it.x,it.y+it.h+0.4,it.z),'Kein Platz zum Drehen','info'); return; }
+  sfx.pop(); saveGame();
 }
+let smoothSpin=null;
 function updateTurning(dt){
   const room=(held.has('KeyE')?1:0)-(held.has('KeyQ')?1:0);
   if(room){ azT+=room*ROT_ROOM*dt; az=azT; }
-  if(held.has('KeyR')&&dragging&&!overSlot()){
+  if(held.has('KeyR')&&smoothTurn()){
     const d=(held.has('ShiftLeft')||held.has('ShiftRight')?-1:1)*ROT_ITEM*dt;
-    dragging.item.yaw+=d; dragging.item.turn+=d;
-  }
+    if(dragging){ if(!dragging.item.def.mobel){ dragging.item.yaw+=d; dragging.item.turn+=d; } }
+    else {
+      if(!smoothSpin){ ray.setFromCamera(ndc,camera); const o=pickAtPointer(); smoothSpin=o&&o.item&&o.item.state==='placed'&&o.item.baseSurf&&o.item.baseSurf.kind!=='wall'&&!o.item.hung?o.item:false; }
+      if(smoothSpin&&isOn(smoothSpin)&&!turnPlaced(smoothSpin,smoothSpin.turn+d)) smoothSpin=false;
+    }
+  } else if(smoothSpin!==null){ if(smoothSpin) saveGame(); smoothSpin=null; }
 }
 $('bPix').onclick=()=>{ pixel=!pixel; S.pixel=pixel; persist(); resize(); };
 $('bMute').onclick=()=>{ audioInit(); setMuted(!muted); };
@@ -2395,10 +2460,7 @@ canvas.addEventListener('pointerdown',e=>{
   if(o.box){ if(!o.box.toss) pressBox(o.box); }
   else if(o.actor){ press={a:o.actor,px:ptr.x,py:ptr.y}; }
   else if(o.cont){ setOpen(o.cont,o.cont.target===0); }
-  else if(o.item&&o.item.state==='placed'){
-    if(o.item.above){ popupAt(new T.Vector3(o.item.x,o.item.y+o.item.h+0.4,o.item.z),'Da liegt etwas drauf','info'); return; }
-    pickItem(o.item);
-  }
+  else if(o.item&&o.item.state==='placed') pickItem(o.item);
 });
 addEventListener('pointerup',e=>{
   if(e.button!==0) return;
@@ -2453,7 +2515,7 @@ function frame(now){
   for(const it of items) it.group.visible=!(it.rootF&&!it.rootF.g.visible)&&!(it.baseSurf&&it.baseSurf.kind==='wall'&&!it.baseSurf.wall.g.visible);
   updateConts(dt);
   updateHover(dt);
-  updateItems(dt);
+  updateItems(dt); updateRiders();
   for(const a of actors){ if(a.kind==='vac') updateVac(a,dt); else { updatePet(a,dt); updateMoodTag(a); } }
   updateFurn(dt); updateParts(dt); updateBoxes(dt); updateGlows(); updateMusic(); checkProgress(dt);
   for(let i=timers.length-1;i>=0;i--){ timers[i].t-=dt; if(timers[i].t<=0){ const f=timers[i].fn; timers.splice(i,1); f(); } }
@@ -2469,17 +2531,17 @@ function frame(now){
 
 requestAnimationFrame(frame);
 </script>
-<script src="ipad.js?v=43"></script>
+<script src="ipad.js?v=44"></script>
 <script src="mittelalter.js?v=40"></script>
-<script src="raeume.js?v=40"></script>
-<script src="kit.js?v=42"></script>
+<script src="raeume.js?v=44"></script>
+<script src="kit.js?v=44"></script>
 <script src="musterraeume.js?v=36"></script>
 <script src="raeume2000.js?v=36"></script>
 <script src="raeumeburg.js?v=36"></script>
 <script src="vielfalt.js?v=36"></script>
 <script src="farben.js?v=31"></script>
 <script src="fertig.js?v=40"></script>
-<script src="menu.js?v=43"></script>
+<script src="menu.js?v=44"></script>
 <script>resize(); loadLevel(LEVELS[S.level]?S.level:0);</script>
 </body>
 </html>
