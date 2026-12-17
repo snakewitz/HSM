@@ -287,9 +287,9 @@ function buildAttic(a){
     bx(posts,3.2,1.3,0.06,0xe8b4c0,0,2.8,-2.24,{out:0.02});
     const bulb=(x,y,z,n)=>{ const c=[0xfff0a0,0xffb0c0,0xa0e0ff][n%3]; a.bulbs.push(sp(posts,0.08,c,x,y,z,{out:0,cast:false,m:{emissive:c,emissiveIntensity:1}})); };
     for(let i=0;i<9;i++){ const q=i/8; bulb(-1.6+q*3.2,3.42-Math.sin(q*Math.PI)*0.22,2.2,i); bulb(-1.62,3.42-Math.sin(q*Math.PI)*0.22,-2.2+q*4.4,i+1); bulb(1.62,3.42-Math.sin(q*Math.PI)*0.22,-2.2+q*4.4,i+2); }
-    surf(U,1.29,-1.45,1.45,0.2,2.1,99,'bett');
+    surf(U,1.29,-1.45,1.45,-1.2,2.1,99,'bett');
   })();
-  drawers(unit('sitzfenster','Fensterschubladen',1.9,-4.85,'S',3.6,1.3),{h:1.1,color:0xb98650,front:0xd9ac72,topColor:0xd9778a,rows:1,cols:2});
+  drawers(unit('sitzfenster','Fensterschubladen',1.9,-4.85,'S',3.6,1.3),{h:1.1,color:0xb98650,front:0xd9ac72,topColor:0xd9778a,rows:1,cols:2,top:'ablage'});
   drawers(unit('nachttisch','Nachttisch',...P.nacht,1.3,1.1),{h:1.2,color:0xb98650,front:0xd9ac72,rows:1,top:'tisch'});
   // Windspiel
   const chime=new T.Group(); chime.position.set(6.2,3.6,-4.6); world.add(chime); hot('mobile',chime); a.chime=chime;
@@ -366,7 +366,7 @@ function buildDiner(a){
     bx(l,5.2,1.7,0.9,0xd8404a,0,0.85,-0.05); for(let i=0;i<10;i++) bx(l,0.2,1.5,0.04,0xf4f0e8,-2.34+i*0.52,0.85,0.42,{out:0.012});
     bx(l,5.4,0.18,1.2,0xf4f0e8,0,1.79,0); bx(l,5.46,0.07,1.26,0xd8dee8,0,1.73,0,{out:0.02});
     const bell=new T.Group(); bell.position.set(2.35,1.88,0.25); bell.userData.tap='klingel'; l.add(bell); sp(bell,0.2,0xf2c14e,0,0.02,0,{s:[1,0.8,1]}); sp(bell,0.05,0x30343f,0,0.19,0);
-    surf(U,1.89,-2.5,0.3,-0.5,0.5,99,'arbeit');
+    surf(U,1.89,-2.55,2.0,-0.5,0.5,99,'arbeit'); // ganze Platte bis zur Klingel
     // Barhocker gehören zur Theke, wandern mit ihr und nehmen ihre Farbe an
     [-1.9,-0.2,1.5].forEach(lx=>{ const q=at(P.theke,lx,1.25), g=new T.Group(); g.position.set(lx,0,1.25); l.add(g); cy(g,0.34,0.4,0.08,0xd8dee8,0,0.04,0); cy(g,0.07,0.07,1.1,0xd8dee8,0,0.6,0); cy(g,0.42,0.42,0.2,0xd8404a,0,1.22,0,{},20); add(g,new T.TorusGeometry(0.42,0.035,6,22),0xd8dee8,0,1.14,0,{r:[RX,0,0],out:0}); blocked.push({x0:q.x-0.42,x1:q.x+0.42,z0:q.z-0.42,z1:q.z+0.42}); });
   })();

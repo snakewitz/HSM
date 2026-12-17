@@ -170,7 +170,7 @@ function buildGemach(){
   [-2.4,2.4].forEach(z=>bx(himmel,4.5,0.3,0.12,KROT,0,4.15,z)); [-2.2,2.2].forEach(x=>bx(himmel,0.12,0.3,4.9,KROT,x,4.15,0));
   const curtains=[];
   [-2.3,2.3].forEach(x=>{ const c=new T.Group(); c.position.set(x,0,-2.3); l.add(c); bx(c,0.1,3.3,1,0x9c2a38,0,2.35,0.5,{out:0.03}); c.userData.act='vorhang'; curtains.push(c); });
-  surf(U,1.29,-2.0,2.0,-1.0,2.3,99,'bett');
+  surf(U,1.29,-2.0,2.0,-1.3,2.3,99,'bett');
   room={u:0,target:0,curtains,set(v){ this.u=this.target=v; }};
   cabinet(unit('schrank','Gewandschrank',-5.9,-5.9,'S',3.4,1.2),{y1:4.4,color:HOLZ,inner:HOLZ2,door:0xa8704a,shelves:[0.14,1.45,2.8],tag:'kleider'});
   table(unit('frisiertisch','Frisiertisch',-2.9,-5.75,'S',2.2,1.3),1.8,0xa8704a,HOLZ2,'tisch'); table(unit('nachttisch','Nachttisch',1.6,-5.85,'S',1.4,1.2),1.5,0xa8704a,HOLZ2,'tisch');

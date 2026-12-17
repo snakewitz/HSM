@@ -48,7 +48,7 @@
 </head>
 <body>
 <canvas id="c"></canvas>
-<div id="tl"><div id="tlhead"><b id="lvl"></b><span id="ver">v0.27 · 17.12.2026</span></div><p id="hint"></p></div>
+<div id="tl"><div id="tlhead"><b id="lvl"></b><span id="ver">v0.28 · 17.12.2026</span></div><p id="hint"></p></div>
 <div id="tr">
   <div id="head"><span id="score">0</span><span id="stat"></span></div>
   <div id="more">
@@ -1333,6 +1333,7 @@ function resolveAt(item,s,x,z){
 }
 function evalPlacement(item,b){
   const c=b.cand;
+  if(c.kind==='none') return {valid:false,reason:'Hier kann nichts stehen',x:b.px,y:b.y,z:b.pz,sup:null,surf:null,t:b.t};
   if(c.kind==='item'){
     const o=c.item; const dx=b.px-o.x, dz=b.pz-o.z, dd=Math.hypot(dx,dz), lim=o.r*0.5; let x=b.px,z=b.pz;
     if(dd>lim){ x=o.x+dx/dd*lim; z=o.z+dz/dd*lim; }
@@ -1414,7 +1415,36 @@ function surfaceHit(filter,item){
     const t=(0-o.y)/d.y; if(t<=0) return null;
     best={t,px:clamp(o.x+d.x*t,ROOM.x0,ROOM.x1),pz:clamp(o.z+d.z*t,ROOM.z0,ROOM.z1),y:0,cand:{kind:'surf',surf:floorSurf}};
   }
-  return best;
+  return item?notBehind(best,item):best;
+}
+// Was hinter oder unter einem Möbel liegt, ist nie das Ziel: Dann zählt die nächste Fläche dieses Möbels,
+// und wenn dort keine ist, bleibt der Ring rot genau unter dem Zeiger
+const _nm=new T.Matrix3(), _nv=new T.Vector3();
+function seenFurnHit(){
+  for(const h of ray.intersectObjects(furns.filter(f=>f.g.visible).map(f=>f.g),true)){
+    let f=null, shown=h.object.isMesh&&h.object.material!==OUT_MAT;
+    for(let q=h.object;q&&!f&&shown;q=q.parent){ if(!q.visible) shown=false; else f=furns.find(z=>z.g===q)||null; }
+    if(shown&&f) return {f,h};
+  }
+  return null;
+}
+function notBehind(best,item){
+  const hit=seenFurnHit(); if(!hit) return best;
+  const {f,h}=hit, p=h.point;
+  if(p.y<0.35||best.y>p.y-0.3||best.t<h.distance+0.1) return best;
+  const c=best.cand, own=c.kind==='item'?c.item.rootF===f:c.surf.furn===f;
+  const up=!!h.face&&_nv.copy(h.face.normal).applyMatrix3(_nm.getNormalMatrix(h.object.matrixWorld)).normalize().y>0.9;
+  if(own&&!up) return best; // in ein offenes Fach hineinzeigen
+  let pick=null, score=1e9;
+  for(const s of surfs){
+    if(s.furn!==f||s.rail||(s.cont&&s.cont.target===0)) continue;
+    const far=Math.hypot(p.x-clamp(p.x,s.x0,s.x1),p.z-clamp(p.z,s.z0,s.z1)), dy=Math.abs(s.y-p.y);
+    if(far>(own?0.9:1.1)||(own&&dy>0.25)) continue;
+    const v=far+dy*0.5; if(v<score){ score=v; pick=s; }
+  }
+  if(pick){ const d=ray.ray.direction, t=(pick.y-ray.ray.origin.y)/d.y; return {t:t>0?t:h.distance,px:clamp(p.x,pick.x0,pick.x1),pz:clamp(p.z,pick.z0,pick.z1),y:pick.y,cand:{kind:'surf',surf:pick}}; }
+  if(own) return best;
+  return {t:h.distance,px:p.x,pz:p.z,y:p.y,cand:{kind:'none'}};
 }
 function wallPlacement(item){
   const o=ray.ray.origin, d=ray.ray.direction, e=dimsOf(item);
@@ -1583,7 +1613,7 @@ function followHeld(it,dt){
     return;
   }
   if(overBox) tp.set(overBox.x,1.8,overBox.z);
-  else if(hover) tp.set(hover.x,hover.y+(hover.surf&&hover.surf.cont?0.2:0.7),hover.z);
+  else if(hover) tp.set(hover.x,hover.y+(hover.surf&&hover.surf.cont?0.2:hover.y>0.3?0.3:0.7),hover.z); // über Tischen nur knapp schweben
   else tp.copy(g.position);
   const k=1-Math.exp(-dt*20), before=g.position.x;
   g.position.lerp(tp,k);
@@ -2393,12 +2423,12 @@ function frame(now){
 
 requestAnimationFrame(frame);
 </script>
-<script src="mittelalter.js?v=20"></script>
+<script src="mittelalter.js?v=28"></script>
 <script src="raeume.js?v=24"></script>
 <script src="kit.js?v=27"></script>
 <script src="musterraeume.js?v=27"></script>
-<script src="raeume2000.js?v=27"></script>
-<script src="raeumeburg.js?v=27"></script>
+<script src="raeume2000.js?v=28"></script>
+<script src="raeumeburg.js?v=28"></script>
 <script src="vielfalt.js?v=27"></script>
 <script>resize(); loadLevel(LEVELS[S.level]?S.level:0);</script>
 </body>

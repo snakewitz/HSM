@@ -259,7 +259,7 @@ function buildTower(a){
     [[-1.72,-2.3],[1.72,-2.3],[-1.72,2.3],[1.72,2.3]].forEach(([x,z])=>{ cy(himmel,0.11,0.11,4.2,0x6a4128,x,2.1,z); sp(himmel,0.19,0xf2c14e,x,4.3,z); });
     [-2.3,2.3].forEach(z=>bx(himmel,3.6,0.32,0.12,0x6a2a8a,0,4.05,z)); [-1.72,1.72].forEach(x=>bx(himmel,0.12,0.32,4.7,0x6a2a8a,x,4.05,0));
     const curtains=[]; [-1.8,1.8].forEach(x=>{ const c=new T.Group(); c.position.set(x,0,-2.25); l.add(c); bx(c,0.1,3.2,1,0x6a2a8a,0,2.3,0.5,{out:0.03}); c.userData.act='vorhang'; curtains.push(c); });
-    surf(U,1.29,-1.55,1.55,0.4,2.2,99,'bett');
+    surf(U,1.29,-1.55,1.55,-1.25,2.2,99,'bett');
     room={u:0,target:0,curtains,set(v){ this.u=this.target=v; }};
   })();
   // Kamin
@@ -270,7 +270,7 @@ function buildTower(a){
     [-0.45,0.1,0.55].forEach((x,n)=>cy(g,0.11,0.11,1.1,0x6a4128,x,0.22,0.05,{r:[RX,0,(n-1)*0.6]})); [-0.4,0,0.4].forEach((x,n)=>flame(g,x,0.3,0.1,n===1?1.7:1.2));
     surf(U,2.3,-1.6,1.6,-0.5,0.62,99,'ablage');
   })();
-  drawers(unit('fussbank','Bettbank',...P.bank,3.0,1.2),{h:1.0,color:0x6a4128,front:0x8c5a32,topColor:0x9c2a38,rows:1,cols:2});
+  drawers(unit('fussbank','Bettbank',...P.bank,3.0,1.2),{h:1.0,color:0x6a4128,front:0x8c5a32,topColor:0x9c2a38,rows:1,cols:2,top:'ablage'});
   motes(a,16,[0xffb040,0xff7a2a,0xffd86b],0.06,(p,first)=>{ const q=at(P.kamin,rnd(-0.5,0.5),rnd(0,0.5)); p.m.position.set(q.x,first?rnd(0.6,2.0):0.6,q.z); });
   buildBox(...P.box);
 }
