@@ -16,6 +16,8 @@ const TABLET=navigator.maxTouchPoints>0&&!matchMedia('(hover:hover)').matches;
 let lastType='mouse';
 window.HSM_PEN=TABLET;
 addEventListener('pointerdown',e=>{ lastType=e.pointerType||'mouse'; window.HSM_PEN=lastType!=='mouse'; },true);
+/* Tasten zuerst ans Hauptmenü (menu.js setzt HSM_KEYGATE) */
+addEventListener('keydown',e=>{ if(window.HSM_KEYGATE&&window.HSM_KEYGATE(e)){ e.preventDefault(); e.stopImmediatePropagation(); } },true);
 
 /* iOS gibt den Ton erst nach einer losgelassenen Berührung frei */
 for(const ev of ['pointerup','touchend','click']) addEventListener(ev,()=>audioInit(),true);
@@ -159,6 +161,7 @@ function label(text){ const s=document.createElement('span'); s.textContent=text
 let shown='';
 function render(mode){
   shown=mode; bar.innerHTML=''; bar.hidden=!mode; if(!mode) return;
+  if(mode==='idle'){ button('↶','Rückgängig',()=>{ const b=$('bUndo'); if(b) b.onclick(); }); return; }
   if(mode==='fixed'){
     label(sel.f.name||'Möbel');
     button('🎨','Andere Farbe',()=>{ if(sel&&KIT.ROOMS[levelIdx]) KIT.recolorFixed(sel.f); });
@@ -178,6 +181,7 @@ function ui(){
   if(lastType!=='mouse'){
     if(dragging&&!petDrag) mode=dragging.item.def.mobel?'m':dragging.item.type==='buch'?'b':'i';
     else if(sel) mode='fixed';
+    else if(!petDrag) mode='idle';
   }
   if(mode!==shown) render(mode);
   // Hinweise ohne Tastenkürzel
