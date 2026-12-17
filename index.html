@@ -48,7 +48,7 @@
 </head>
 <body>
 <canvas id="c"></canvas>
-<div id="tl"><div id="tlhead"><b id="lvl"></b><span id="ver">v0.30 · 17.12.2026</span></div><p id="hint"></p></div>
+<div id="tl"><div id="tlhead"><b id="lvl"></b><span id="ver">v0.31 · 17.12.2026</span></div><p id="hint"></p></div>
 <div id="tr">
   <div id="head"><span id="score">0</span><span id="stat"></span></div>
   <div id="more">
@@ -1072,6 +1072,7 @@ function buildItem(g,type,v,stand){
   const x=variantOf(type,v);
   if(stand==='hang') HANG[type](g); else if(stand) buildBooksUpright(g); else if(type==='bild'&&x.paint) buildPicture(g,x.paint); else (x.build||ITEMDEF[type].build)(g);
   if(x.map) g.traverse(m=>{ if(m.isMesh&&m.material!==OUT_MAT&&m.material.color){ const n=x.map[m.material.color.getHex()]; if(n!==undefined) m.material.color.setHex(n); } });
+  if(x.recolor) x.recolor(g);
 }
 function buildPicture(g,paint){
   const f=new T.Group(); f.rotation.x=-0.18; g.add(f);
@@ -2452,11 +2453,12 @@ requestAnimationFrame(frame);
 </script>
 <script src="mittelalter.js?v=30"></script>
 <script src="raeume.js?v=24"></script>
-<script src="kit.js?v=27"></script>
+<script src="kit.js?v=31"></script>
 <script src="musterraeume.js?v=30"></script>
 <script src="raeume2000.js?v=30"></script>
 <script src="raeumeburg.js?v=30"></script>
 <script src="vielfalt.js?v=27"></script>
+<script src="farben.js?v=31"></script>
 <script>resize(); loadLevel(LEVELS[S.level]?S.level:0);</script>
 </body>
 </html>
