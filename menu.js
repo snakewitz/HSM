@@ -261,6 +261,7 @@ css.textContent=`
 #menu .acts button.del{flex:0 0 auto;background:#ffd0d8;box-shadow:0 3px 0 #c07a8a}
 #menu .acts button.del.sure{flex:1;background:#e0425a;color:#fff;box-shadow:0 3px 0 #8a1f33}
 #menu .test{align-self:center;font-size:13px;padding:7px 12px;opacity:.85}
+#menu .reset{margin-top:4px;font-size:12px;padding:6px 11px;opacity:.7} #menu .reset.sure{opacity:1;background:#e0425a;color:#fff;box-shadow:0 3px 0 #8a1f33}
 body.menu #tl,body.menu #tr,body.menu #hand,body.menu #tip,body.menu .mood,body.menu #nah,body.menu #tut,body.menu .toast,body.menu #album{display:none!important}
 #bMenu{font-size:15px;padding:3px 9px;margin-right:4px;align-self:center}
 #tut{left:50%;top:calc(12px + env(safe-area-inset-top));transform:translateX(-50%);z-index:8;width:min(540px,calc(100vw - 32px));box-sizing:border-box;padding:11px 16px 13px;line-height:1.4;border-color:#ffd86b}
@@ -314,6 +315,11 @@ function render(){
   const row=el('div','row',undefined,box);
   const ton=btn(muted?'🔇 Ton aus':'🔊 Ton an',()=>{ setMuted(!muted); ton.textContent=muted?'🔇 Ton aus':'🔊 Ton an'; },row);
   const mus=btn(S.music?'🎵 Musik an':'🎵 Musik aus',()=>{ $('bMusic').click(); mus.textContent=S.music?'🎵 Musik an':'🎵 Musik aus'; },row);
+  // TEST: alles löschen, als hätte man die Seite noch nie geöffnet
+  const rs=btn('🧹 Alles zurücksetzen (Test)',()=>{
+    if(!rs.classList.contains('sure')){ rs.classList.add('sure'); rs.textContent='Wirklich alles löschen? Nochmal klicken'; return; }
+    resetAll();
+  },box,'test reset');
   el('div','ver',$('ver').textContent,box);
 }
 function head(box,title){ const t=el('div','top',undefined,box); btn('← Zurück',()=>{ view='main'; render(); },t); el('h2','',title,t); }
@@ -368,6 +374,12 @@ function deleteSlot(n){
   for(const k of ['hsm-save-','hsm-fotos-','hsm-info-']) ls.del(k+n);
   if(n===+SLOT){ loaded=false; window.persist=()=>{}; try{ sessionStorage.setItem('hsm-view','slots'); }catch(e){} location.reload(); return; }
   render();
+}
+function resetAll(){
+  loaded=false; window.persist=()=>{};
+  try{ for(const k of Object.keys(localStorage)) if(k.startsWith('hsm-')) localStorage.removeItem(k); }catch(e){}
+  try{ sessionStorage.clear(); }catch(e){}
+  location.reload();
 }
 function openMenu(v){
   if(dragging) cancelDrag(); if(petDrag) dropActor(); thumb();
