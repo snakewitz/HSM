@@ -83,7 +83,8 @@ checkProgress=function(dt){
 const MISCHIEF=new Set(['toBump','windup','dash','toJump','toSteal','nudge','toKnock']);
 const _updatePet=updatePet;
 updatePet=function(a,dt){
-  if(doneNow&&a.state!=='held'){
+  if(a.adminWild&&a.mood>=55) a.adminWild=false; // Admin hat die Leiste gesenkt: bis sie wieder voll ist, gilt die Ruhe nicht
+  if(doneNow&&a.state!=='held'&&!a.adminWild){
     a.mood=Math.max(a.mood,90); a.grace=Math.max(a.grace,1);
     if(MISCHIEF.has(a.state)){ a.state='idle'; a.t=1; }
     calm-=dt; if(calm<=0){ calm=rnd(10,16); if(a.state==='idle'||a.state==='wander') cheer(a,pick(['😌','💤','❤️','🎵'])); }

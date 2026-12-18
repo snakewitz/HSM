@@ -755,7 +755,7 @@ function renderAdmin(){
   } else {
     act('💤 Nickerchen',()=>{ if(!T.nap||!T.nap(a)) fail('Kein Rückzugsort im Raum'); });
     act('🛋 Ausruhen',()=>{ if(!T.rest||!T.rest(a)) fail('Kein Rückzugsort im Raum'); });
-    act('😾 Unfug',()=>{ a.mood=8; if(a.y>0.05&&!a.flyer){ a.y=0; const q=nearestFree(a.x,a.z,a.rad); a.x=q.x; a.z=q.z; }
+    act('😾 Unfug',()=>{ a.mood=8; a.adminWild=true; if(a.y>0.05&&!a.flyer){ a.y=0; const q=nearestFree(a.x,a.z,a.rad); a.x=q.x; a.z=q.z; }
       if(a.flyer){ a.state='idle'; a.t=0; if(!items.some(reachable)) fail('Nichts zum Umwerfen – erst etwas aufstellen'); }
       else if(!mischief(a)){ a.state='idle'; a.t=0; fail('Nichts zum Umwerfen – erst etwas aufstellen'); } });
     act('🥺 Betteln',()=>{ a.mood=Math.min(a.mood,45);
@@ -763,7 +763,7 @@ function renderAdmin(){
     act('🍪 Leckerli hinlegen',()=>{ const p=nearestFree(a.x+rnd(-1.5,1.5),a.z+rnd(-1.5,1.5),0.3); addTreat(p.x,p.z); });
   }
   r=el('div','grid',undefined,s);
-  btn('Aufmerksamkeit 0',()=>{ a.mood=0; a.grace=0; render(); },r,'soft');
+  btn('Aufmerksamkeit 0',()=>{ a.mood=0; a.grace=0; a.adminWild=true; render(); },r,'soft');
   btn('Aufmerksamkeit 100',()=>{ a.mood=100; render(); },r,'soft');
 }
 function toast(t){ const d=document.createElement('div'); d.className='panel toast'; d.textContent=t; document.body.appendChild(d); setTimeout(()=>d.remove(),1800); }
