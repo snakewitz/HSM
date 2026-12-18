@@ -58,7 +58,7 @@
 </head>
 <body>
 <canvas id="c"></canvas>
-<div id="tl"><div id="tlhead"><b id="lvl"></b><span id="ver">v0.50 · 18.12.2026</span></div><p id="hint"></p></div>
+<div id="tl"><div id="tlhead"><b id="lvl"></b><span id="ver">v0.51 · 18.12.2026</span></div><p id="hint"></p></div>
 <div id="tr">
   <div id="head"><span id="score">0</span><span id="stat"></span></div>
   <div id="more">
@@ -1948,8 +1948,9 @@ const cheer=(a,txt)=>popupAt(new T.Vector3(a.x,a.y+1.7,a.z),txt,'info');
 /* ----- Streicheln, Hochheben ----- */
 function petActor(a){
   if(a.kind==='vac'){ a.off=!a.off; a.t=0; vacHum(!a.off); cheer(a,a.off?'Aus 💤':'An!'); sfx.pop(); return; }
-  if(a.petCd>0) return;
-  a.petCd=1.2; S.pets++; a.mood=Math.min(100,a.mood+22); cheer(a,pick(['❤️','💕','🥰'])); voice(a);
+  // keine Sperre: jeder Klick füllt die Leiste; nur der Laut kommt nicht öfter als etwa alle 0,35 s
+  S.pets++; a.mood=Math.min(100,a.mood+22); cheer(a,pick(['❤️','💕','🥰']));
+  if(a.petCd<=0){ a.petCd=0.35; voice(a); }
   if(a.state!=='jump'){ a.state='petted'; a.t=2.2; }
 }
 function liftActor(a){
@@ -2533,9 +2534,9 @@ requestAnimationFrame(frame);
 </script>
 <script src="ipad.js?v=48"></script>
 <script src="mittelalter.js?v=40"></script>
-<script src="raeume.js?v=44"></script>
+<script src="raeume.js?v=51"></script>
 <script src="kit.js?v=48"></script>
-<script src="musterraeume.js?v=49"></script>
+<script src="musterraeume.js?v=51"></script>
 <script src="raeume2000.js?v=48"></script>
 <script src="raeumeburg.js?v=36"></script>
 <script src="vielfalt.js?v=36"></script>
