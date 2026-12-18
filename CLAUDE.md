@@ -47,6 +47,7 @@ Die Skripte überschreiben nacheinander globale Funktionen; die Reihenfolge in `
 | `vielfalt.js` | zusätzliche Gegenstände für alle Räume (je Raum eigene) |
 | `nachschub.js` | Nachschub je Raum: weitere eigene Gegenstände und Möbel, damit Stauraum fast voll wird (Puffer 1–2 Plätze je Stauraum-Möbel); alte Spielstände bekommen fehlende Dinge in die Kisten |
 | `tueren.js` | Je Raum eine Tür, logisch gesetzt und in allen Möbel-Anordnungen frei: Zimmertür (Dachzimmer, Wohnzimmer, Spa-Bad), Sondertür (Diner-Schwingtür, Baumhaus-Falltür), Burg-Rundbogentür. Anklicken öffnet kurz (Blick dahinter, eigener Klang), das Tier schaut nach; davor bleibt Boden frei. Neue Level brauchen einen Eintrag in `DOORS` |
+| `tierklaenge.js` | Echte Tierklänge aus Aufnahmen (`klaenge/`, Quellen und Lizenzen in `klaenge/QUELLEN.txt`, bei neuen Klängen dort eintragen). Bisher der Hund: Bellen beim Streicheln, Grummeln beim Hochheben und vor Unfug; Welpe im Tutorial heller |
 | `farben.js` | Farbpaletten je Raum (`KIT.palette`) |
 | `themen.js` | Raum-Themen (🎨/C): färbt Wände, Rahmen, Boden, Leisten, Balken, Deko je Raum um (4 Themen + Original je Level, `THEMEN`); Möbel, Items, Kisten, Tiere bleiben. Neue Level brauchen einen Eintrag |
 | `fertig.js` | Fertig-Moment mit Erinnerungsfoto im Album, zufriedene Tiere im fertigen Raum, Rückgängig (Strg+Z), ruhige Musik |

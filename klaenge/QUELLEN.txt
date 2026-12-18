@@ -1,0 +1,12 @@
+Tierklänge – Quellen und Lizenzen (bearbeitet: zugeschnitten, ausgeblendet, normalisiert, neu abgetastet)
+
+hund_bell1.mp3, hund_bell2.mp3, hund_bell3.mp3
+  aus „Barking of a dog.ogg“ von Amada44, CC BY-SA 3.0
+  https://commons.wikimedia.org/wiki/File:Barking_of_a_dog.ogg
+  Die bearbeiteten Dateien stehen ebenfalls unter CC BY-SA 3.0.
+
+hund_grummeln.mp3
+  aus „Dogs'-Expectation-about-Signalers'-Body-Size-by-Virtue-of-Their-Growls-pone.0015175.s006.ogg“
+  von Faragó T, Pongrácz P, Miklósi Á, Huber L, Virányi Z, Range F (PLoS ONE 2010), CC BY 2.5
+  https://commons.wikimedia.org/wiki/File:Dogs%27-Expectation-about-Signalers%27-Body-Size-by-Virtue-of-Their-Growls-pone.0015175.s006.ogg
+  (zusätzlich gefiltert 60 Hz–5 kHz und entrauscht)
