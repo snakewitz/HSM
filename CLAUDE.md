@@ -39,7 +39,7 @@ Die Skripte überschreiben nacheinander globale Funktionen; die Reihenfolge in `
 |---|---|
 | `index.html` | Grundspiel: Darstellung, Eingabe, Tiere, Speichern, Klänge |
 | `mittelalter.js` | Kapitel 2: Burg-Aktionen, Geheimfach, fliegende Bücher |
-| `raeume.js` | Gegenstände, Sets, Schrankansichten: erster Klick öffnet nur, Klick ins Innere gibt die Ansicht (Schubladen und niedrige Schränke von oben, hohe von vorn), Klick auf Tür/Front schließt |
+| `raeume.js` | Gegenstände, Sets, Schrankansichten: erster Klick öffnet nur, Klick ins Innere gibt die Ansicht (Schubladen und niedrige Schränke von oben, hohe von vorn), Klick auf Tür/Front schließt. Mit passendem Item in der Hand 0,4 s über Schrank/Schublade: geht auf und fokussiert, nach dem Ablegen zurück und zu |
 | `kit.js` | Baukasten für Räume: Vieleck-Wände, aufstellbare Möbel (wandern mit allem darauf/darin), WASD/Pfeile, Stimmung, Anklickdinge |
 | `musterraeume.js` | Wohnzimmer und Thronsaal |
 | `raeume2000.js` | Dachzimmer, Retro-Diner, Spa-Bad, Baumhaus |

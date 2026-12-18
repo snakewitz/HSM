@@ -372,8 +372,62 @@ updateFurn=function(dt){
   if(focus){ if(!focus.c.target) leave(false); else fillBar(); }
 };
 
+/* Mit einem Item in der Hand kurz über einem Schrank oder einer Schublade verweilen:
+   geht auf und die Ansicht fokussiert darauf (nur wenn das Item hineinpasst).
+   Nach dem Ablegen geht die Ansicht zurück und der Schrank schließt sich wieder. */
+const DWELL=0.4, AWAY=1.0, BACK=0.35;
+let hov={c:null,t:0}, auto=null, openAtGrab=null;   // auto: {c,wasOpen,away,drop}; openAtGrab: was beim Hochnehmen schon offen war
+function contUnderPointer(){
+  ray.setFromCamera(ndc,camera);
+  const hit=ray.intersectObjects(furns.filter(f=>f.g.visible).map(f=>f.g),true).find(h=>h.object.visible&&h.object.material!==OUT_MAT);
+  if(!hit) return null;
+  let f=null;
+  for(let q=hit.object;q;q=q.parent){ if(q.userData.cont&&conts.includes(q.userData.cont)) return q.userData.cont; const ff=furns.find(x=>x.g===q); if(ff){ f=ff; break; } }
+  if(!f) return null;
+  const own=conts.filter(c=>c.f===f||surfs.some(s=>s.cont===c&&s.furn===f)); if(!own.length) return null;
+  if(own.length===1) return own[0];
+  const p=hit.point; let best=null, bd=1e9;   // der Fachkasten, dessen Böden dem Treffer am nächsten liegen
+  for(const c of own) for(const s of surfs){ if(s.cont!==c||!s.o) continue; const l=toLocal(s,p.x,p.z), d=Math.max(0,Math.abs(l.u)-s.hw)+Math.max(0,Math.abs(l.v)-s.hd)+Math.max(0,s.y-p.y,p.y-(s.y+Math.min(s.clear,1.6))); if(d<bd){ bd=d; best=c; } }
+  return bd<0.6?best:null;
+}
+function fitsIn(it,c){
+  for(const s of surfs){
+    if(s.cont!==c) continue;
+    if(s.rail){ if(HANG[it.type]&&railSlots(it,s).length) return true; continue; }
+    if(s.o&&slotsFor(it,s).list.length) return true;
+  }
+  return false;
+}
+function autoFocus(dt){
+  const it=dragging&&dragging.item;
+  if(it&&!openAtGrab) openAtGrab=new Set(conts.filter(c=>c.target===1)); else if(!it) openAtGrab=null;
+  if(auto&&!it){   // abgelegt: kurz zeigen, dann zurück
+    auto.drop+=dt;
+    if(auto.drop>=BACK){ const a=auto; auto=null; if(focus&&focus.c===a.c) leave(!a.wasOpen); else if(!a.wasOpen) setOpen(a.c,false); }
+    return;
+  }
+  if(!it||it.def.mobel||it.def.wall){ hov={c:null,t:0}; return; }
+  if(focus&&!auto) return;   // selbst geöffnete Ansicht bleibt wie sie ist
+  const c=contUnderPointer();
+  if(auto){
+    if(c===auto.c){ auto.away=0; hov={c:null,t:0}; return; }
+    if(!c){ auto.away+=dt; if(auto.away>=AWAY){ const a=auto; auto=null; leave(!a.wasOpen); } return; }
+  }
+  if(!c||c.locked||!fitsIn(it,c)){ hov={c:null,t:0}; return; }
+  if(hov.c!==c){ hov={c,t:0}; return; }
+  hov.t+=dt; if(hov.t<DWELL) return;
+  hov={c:null,t:0};
+  if(auto){ const a=auto; auto=null; if(!a.wasOpen) setOpen(a.c,false); }
+  const wasOpen=!!(openAtGrab&&openAtGrab.has(c));
+  if(!wasOpen) setOpen(c,1);
+  enter(c); if(focus&&focus.c===c) auto={c,wasOpen,away:0,drop:0};
+}
+const _updateFurn2=updateFurn;
+updateFurn=function(dt){ _updateFurn2(dt); try{ autoFocus(dt); }catch(e){ auto=null; if(!window._afErr){ window._afErr=1; console.warn('autoFocus',e); } } };
+
 const _loadLevel=loadLevel;
 loadLevel=function(n){
+  auto=null; hov={c:null,t:0}; openAtGrab=null;
   leave(false); ghosts=[]; EL=EL0; TARGET.copy(HOME); lamp.intensity=0; celebrated.clear();
   _loadLevel(n);
 };
@@ -383,5 +437,5 @@ if(S.rev!==19){
   if(Object.keys(S.levels).length) localStorage.setItem('hsm-save-1-vor-0.19',JSON.stringify(S));
   S.levels={}; S.rev=19; persist();
 }
-window.HSM_NAH={HOME,enter,leave,inside,get focus(){ return focus; },SETS};
+window.HSM_NAH={HOME,enter,leave,inside,get focus(){ return focus; },SETS,get auto(){ return auto; },dbg:()=>{ const c=contUnderPointer(); return {hov:hov.c?conts.indexOf(hov.c):-1,t:+hov.t.toFixed(2),under:c?conts.indexOf(c):-1,fits:(c&&dragging)?fitsIn(dragging.item,c):null,drag:!!dragging}; }};
 })();
