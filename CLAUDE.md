@@ -10,7 +10,7 @@ Live: https://snakewitz.github.io/HSM/ (GitHub Pages, gebaut aus `main`).
 - Getestete Spieländerungen dürfen ohne Rückfrage committet und gepusht werden (Vorgabe des Besitzers).
 - Erst testen, dann pushen. Live ist eine Änderung erst, wenn sie in `main` liegt. Kann eine Sitzung nur einen eigenen Zweig pushen, einen Pull Request öffnen und Bescheid sagen.
 - Commit-Autor: `snakewitz <snakewitz@users.noreply.github.com>`.
-- Bei jedem Push die Versionsanzeige in `index.html` (`id="ver"`) um 0.1 erhöhen, Datum aktualisieren und die neue Nummer nennen. Bei geänderten Skripten auch `?v=` hochsetzen.
+- Versionen heißen „Beta NN“ (früher v0.NN, Beta 68 = v0.68). Bei jedem Push die Anzeige in `index.html` (`id="ver"`, Format `Beta 69 · TT.MM.JJJJ`) um 1 erhöhen, Datum aktualisieren und die neue Nummer nennen. Bei geänderten Skripten auch `?v=` hochsetzen (gleiche Zahl).
 
 ## Vorgaben zum Spieldesign
 - Kapitel in verschiedenen Zeitaltern: Kapitel 1 sind fünf Räume der 2000er, Kapitel 2 eine Ritterburg.
