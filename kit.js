@@ -45,18 +45,54 @@ const palInfo=(m,hex,leaf,relax)=>{
   return h;
 };
 const palMeshes=(g,useC0)=>{ const out=[]; g.traverse(m=>{ if(!m.isMesh||m.material===OUT_MAT||!m.material.color||m.material.map) return; const u=m.userData; if(useC0&&u.c0===undefined) u.c0=m.material.color.getHex(); out.push([m,useC0?u.c0:m.material.color.getHex()]); }); return out; };
-function palApply(g,hex,useC0,leaf){
-  const list=palMeshes(g,useC0); let ref=null, relax=false;
-  const vol=m=>{ const gm=m.geometry; if(!gm.boundingBox) gm.computeBoundingBox(); const s=new T.Vector3(); gm.boundingBox.getSize(s); return Math.max(0.001,s.x*s.y*s.z*Math.abs(m.scale.x*m.scale.y*m.scale.z)); };
-  // Hauptfarbe = größter Farbanteil. Ist sie grau/dunkel (Stein, Eisen, Chrom), wird das ganze Möbel eingefärbt, sonst nur die kräftigen und hellen Teile
-  { const cnt={}; let best=0, dom=null; for(const [m,c] of list){ if(palInfo(m,c,leaf,true)){ cnt[c]=(cnt[c]||0)+vol(m); if(cnt[c]>best){ best=cnt[c]; dom=m; } } }
-    if(!dom) return; const dc=list.find(e=>e[0]===dom)[1]; relax=!palInfo(dom,dc,leaf,false); }
-  { const cnt={}; let best=0; for(const [m,c] of list){ if(palInfo(m,c,leaf,relax)){ cnt[c]=(cnt[c]||0)+vol(m); if(cnt[c]>best){ best=cnt[c]; ref=c; } } } }
-  if(ref===null) return;
-  const rl={}; new T.Color(ref).getHSL(rl); const P={}; new T.Color(hex).getHSL(P);
-  for(const [m,c] of list){ const h=palInfo(m,c,leaf,relax); if(!h) continue; m.material.color.setHSL(P.h,P.s,Math.min(0.93,Math.max(0.1,P.l+(h.l-rl.l)*0.9))); }
+// Farbschema je Palettenfarbe: Haupt-, Akzent- und Detailfarbe, dazu passende Veredelung für Metall, Holz und Weiß.
+// Hergeleitet aus der Farbe selbst, damit alle Möbel einer Farbe im Raum denselben Stil haben.
+function palScheme(hex){
+  const P={}; new T.Color(hex).getHSL(P); const warm=P.h<0.17||P.h>0.88, wrap=x=>(x%1+1)%1;
+  return {main:P,
+    accent:{h:wrap(P.h+(warm?0.06:-0.06)),s:Math.min(0.55,P.s*0.6),l:Math.min(0.86,Math.max(0.72,P.l+0.25))},
+    detail:{h:wrap(P.h+(warm?-0.05:0.05)),s:Math.min(0.75,P.s*0.85),l:Math.max(0.22,P.l-0.24)},
+    metal:warm?{h:0.11,s:0.45,l:0.6}:{h:wrap(P.h),s:0.08,l:0.74},   // warm: Messing, kühl: Silber mit Hauch der Farbe
+    wood:warm?{dh:0.0,ds:1.05,dl:-0.04}:{dh:0.005,ds:0.75,dl:0.08}, // warm: dunkleres Holz, kühl: helles Holz
+    cream:{h:P.h,s:0.22}};
 }
-const palTintable=g=>palMeshes(g,true).some(([m,c])=>palInfo(m,c,false,true));
+const palKind=(m,hex,leaf)=>{
+  if(m.material.emissive&&m.material.emissive.getHex()) return null;
+  const c=new T.Color(hex), h={}; c.getHSL(h); const ch=Math.max(c.r,c.g,c.b)-Math.min(c.r,c.g,c.b);
+  if(leaf&&h.h>0.2&&h.h<0.47) return null;
+  if(ch<0.14) return h.l<0.16?null:h.l>0.72?['cream',h]:['metal',h];
+  if(h.h>0.03&&h.h<0.13&&h.l<0.74&&h.s<0.8) return ['wood',h];
+  return ['col',h];
+};
+function palApply(g,hex,useC0,leaf){
+  const list=palMeshes(g,useC0), S=palScheme(hex);
+  const vol=m=>{ const gm=m.geometry; let A=gm.userData.area;   // echte Oberfläche (sichtbarer Anteil eines Teils)
+    if(A===undefined){ A=0; const P=gm.attributes.position, I=gm.index, n=I?I.count:P.count, va=new T.Vector3(), vb=new T.Vector3(), vc=new T.Vector3();
+      for(let i=0;i<n;i+=3){ const i0=I?I.getX(i):i, i1=I?I.getX(i+1):i+1, i2=I?I.getX(i+2):i+2; va.fromBufferAttribute(P,i0); vb.fromBufferAttribute(P,i1); vc.fromBufferAttribute(P,i2); A+=vb.sub(va).cross(vc.sub(va)).length()/2; }
+      gm.userData.area=A; }
+    const sc=Math.abs(m.scale.x*m.scale.y*m.scale.z)**(2/3); return Math.max(0.0001,A*sc/2); };
+  const ent=list.map(([m,c])=>{ const k=palKind(m,c,leaf); return k&&{m,c,k:k[0],h:k[1],v:vol(m)}; }).filter(Boolean);
+  if(!ent.length) return;
+  // Farbfamilien (ähnlicher Farbton) nach Größe ordnen: 1. Haupt-, 2. Akzent-, weitere Detailfarbe
+  const sum=k=>ent.filter(e=>e.k===k).reduce((a,e)=>a+e.v,0), vc=sum('col'), vw=sum('wood'), vm=sum('metal');
+  // nur winzige farbige Teile: dann trägt das größte Material (Holz, Stein/Metall) die Hauptfarbe
+  let pool=ent.filter(e=>e.k==='col');
+  if(vc<0.25*Math.max(vw,vm)) pool=vw>=vm?ent.filter(e=>e.k==='wood'):ent.filter(e=>e.k==='metal');
+  if(!pool.length) pool=ent.filter(e=>e.k==='wood'); if(!pool.length) pool=ent.filter(e=>e.k==='metal'); if(!pool.length) pool=ent;
+  const fam=[]; for(const e of pool){ const f=fam.find(f=>Math.min(Math.abs(f.h.h-e.h.h),1-Math.abs(f.h.h-e.h.h))<0.05&&Math.abs(f.h.s-e.h.s)<0.3); if(f){ f.list.push(e); f.v+=e.v; } else fam.push({h:e.h,list:[e],v:e.v}); }
+  fam.sort((a,b)=>b.v-a.v);
+  const role=new Map(); fam.forEach((f,i)=>{ const R=i===0?S.main:i===1?S.accent:S.detail; const ref=f.list.reduce((a,b)=>b.v>a.v?b:a).h; for(const e of f.list) role.set(e,{R,ref}); });
+  const set=(m,h,s,l)=>m.material.color.setHSL(h,Math.max(0,Math.min(1,s)),Math.min(0.93,Math.max(0.08,l)));
+  for(const e of ent){
+    const r=role.get(e);
+    if(r){ set(e.m,r.R.h,r.R.s,r.R.l+(e.h.l-r.ref.l)*0.9); continue; }
+    if(e.k==='metal'){ const M=S.metal; set(e.m,M.h,M.s*Math.min(1,e.h.l/0.55),e.h.l+(M.l-0.65)*0.4); }
+    else if(e.k==='wood'){ const W=S.wood; set(e.m,e.h.h+W.dh,e.h.s*W.ds,e.h.l+W.dl); }
+    else if(e.k==='cream'){ set(e.m,S.cream.h,S.cream.s*(1-e.h.l)*2.5,e.h.l); }
+    else if(e.k==='col'){ set(e.m,S.detail.h,S.detail.s,S.detail.l+(e.h.l-0.5)*0.5); }
+  }
+}
+const palTintable=g=>palMeshes(g,true).some(([m,c])=>palKind(m,c,false));
 function palette(n,list,leaf){
   const d=ROOMS[n]; d.palette=list; d.leaf=leaf||[];
   for(const key of new Set(lst(d.items).filter(k=>MOBEL[k]))){
