@@ -34,11 +34,21 @@ col('strickmuetze',[0xe0526a],[[0x6ca8e0],[0x6cc4a8]]);
 more('kleidung','flipflops,guertel,strickmuetze,haarreif'); more('deko','lipgloss,einhorn,glaetteisen'); more('kram','maeppchen');
 neu(0,'glaetteisen,lipgloss*3,einhorn,flipflops*2,haarreif*2,einhorn,maeppchen,guertel*2,strickmuetze*2');
 mobel('m_haengesessel','Hängesessel',1.6,1.6,3.3,(g,i)=>{
-  cy(g,0.7,0.75,0.08,0x8d96a8,0,0.04,0,{},20); stick(g,[0.5,0.08,0],[0.5,3.2,0],0.05,0x8d96a8); stick(g,[0.5,3.2,0],[0,3.0,0],0.05,0x8d96a8);
-  const egg=new T.Group(); egg.position.set(0,1.7,0); g.add(egg); stick(g,[0,3.0,0],[0,2.5,0],0.02,0x6a4128);
-  sp(egg,0.62,0xd9ac72,0,0,0,{s:[1,1.15,1]}); sp(egg,0.52,0xfff3d6,0,-0.06,0.2,{s:[0.95,1,0.75]}); sp(egg,0.32,i===1?0x6ca8e0:0x9a82d0,0,-0.35,0.25,{s:[1.1,0.4,1]});
-  if(i===2) cy(egg,0.64,0.64,0.06,0xd9ac72,0,0.55,0,{},20);
-},[],[0xd9ac72,0xfff3d6],[[0xf4ece0,0xd8cff2],[0x6a4a38,0xf0a080]]);
+  // Gestell: runder Fuß, gebogener Ständer, Arm mit Kette
+  const ST=0x8d96a8, RAT=0xd9ac72, KIS=i===1?0x6ca8e0:i===2?0xf29a4a:0x9a82d0;
+  cy(g,0.7,0.75,0.08,ST,0,0.04,0,{},20); stick(g,[0.55,0.08,-0.35],[0.62,2.4,-0.45],0.05,ST); stick(g,[0.62,2.4,-0.45],[0.35,3.05,-0.2],0.05,ST); stick(g,[0.35,3.05,-0.2],[0,3.1,0],0.05,ST);
+  stick(g,[0,3.1,0],[0,2.55,0],0.018,0x55586a);
+  // Korb aus Rattan: vorne offen, Rippen von oben nach unten über den Rücken, Querringe hinten
+  const egg=new T.Group(); egg.position.set(0,1.75,0); egg.rotation.x=-0.12; g.add(egg);
+  const RX_=0.62, RY=0.78;
+  add(egg,new T.TorusGeometry(RX_,0.07,6,28),RAT,0,0,0.02,{s:[1,RY/RX_,1],out:0.015});
+  for(let k=-3;k<=3;k++) add(egg,new T.TorusGeometry(RX_,0.03,4,16,Math.PI),RAT,0,0,0,{r:[0,RX+k*0.38,-RX],s:[RY/RX_,1,1],out:0.01});
+  [-0.5,-0.2,0.15,0.45].forEach(y=>{ const r=RX_*Math.sqrt(1-(y/RY)**2); add(egg,new T.TorusGeometry(r,0.025,4,16,Math.PI),RAT,0,y,0,{r:[-RX,0,0],out:0.01}); });
+  add(egg,new T.TorusGeometry(0.1,0.04,5,12),RAT,0,RY+0.06,0,{out:0.01});
+  // Polster: Sitzkissen unten, Rückenkissen hinten, kleines Zierkissen
+  sp(egg,0.46,KIS,0,-0.5,-0.06,{s:[1,0.3,0.85]}); sp(egg,0.42,KIS,0,-0.05,-0.3,{s:[1,1.15,0.38]});
+  sp(egg,0.16,i===2?0xfff3d6:0xfff3d6,0.2,-0.28,0.08,{s:[1,0.8,0.5],r:[0,0,0.3]});
+},[],[0xd9ac72,0x9a82d0],[[0xf4ece0,0x6ca8e0],[0x6a4a38,0xf29a4a]]);
 neu(0,'m_haengesessel');
 
 /* ---------- 2 Retro-Diner ---------- */
