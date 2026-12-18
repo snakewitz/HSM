@@ -375,8 +375,8 @@ updateFurn=function(dt){
 /* Mit einem Item in der Hand kurz über einem Schrank oder einer Schublade verweilen:
    geht auf und die Ansicht fokussiert darauf (nur wenn das Item hineinpasst).
    Nach dem Ablegen geht die Ansicht zurück und der Schrank schließt sich wieder. */
-const DWELL=0.4, AWAY=1.0, BACK=0.35;
-let hov={c:null,t:0}, auto=null, openAtGrab=null;   // auto: {c,wasOpen,away,drop}; openAtGrab: was beim Hochnehmen schon offen war
+const DWELL=0.4, AWAY=1.0, BACK=0.35, SWITCH=0.8, COOL=0.7; // SWITCH: Wechsel zu einer anderen Schublade braucht länger; COOL: Ruhe nach dem Öffnen (Kamera fährt noch)
+let cool=0, hov={c:null,t:0}, auto=null, openAtGrab=null;   // auto: {c,wasOpen,away,drop}; openAtGrab: was beim Hochnehmen schon offen war
 function contUnderPointer(){
   ray.setFromCamera(ndc,camera);
   const hit=ray.intersectObjects(furns.filter(f=>f.g.visible).map(f=>f.g),true).find(h=>h.object.visible&&h.object.material!==OUT_MAT);
@@ -408,19 +408,22 @@ function autoFocus(dt){
   }
   if(!it||it.def.mobel||it.def.wall){ hov={c:null,t:0}; return; }
   if(focus&&!auto) return;   // selbst geöffnete Ansicht bleibt wie sie ist
+  cool-=dt; if(cool>0){ hov={c:null,t:0}; return; }
   const c=contUnderPointer();
   if(auto){
-    if(c===auto.c){ auto.away=0; hov={c:null,t:0}; return; }
+    // zielt die Ablage-Vorschau schon in die offene Schublade, bleibt sie offen, egal was der Strahl sonst trifft
+    const aim=typeof hover!=='undefined'&&hover&&hover.surf&&hover.surf.cont===auto.c;
+    if(c===auto.c||aim){ auto.away=0; hov={c:null,t:0}; return; }
     if(!c){ auto.away+=dt; if(auto.away>=AWAY){ const a=auto; auto=null; leave(!a.wasOpen); } return; }
   }
   if(!c||c.locked||!fitsIn(it,c)){ hov={c:null,t:0}; return; }
   if(hov.c!==c){ hov={c,t:0}; return; }
-  hov.t+=dt; if(hov.t<DWELL) return;
+  hov.t+=dt; if(hov.t<(auto?SWITCH:DWELL)) return;
   hov={c:null,t:0};
   if(auto){ const a=auto; auto=null; if(!a.wasOpen) setOpen(a.c,false); }
   const wasOpen=!!(openAtGrab&&openAtGrab.has(c));
   if(!wasOpen) setOpen(c,1);
-  enter(c); if(focus&&focus.c===c) auto={c,wasOpen,away:0,drop:0};
+  enter(c); cool=COOL; if(focus&&focus.c===c) auto={c,wasOpen,away:0,drop:0};
 }
 const _updateFurn2=updateFurn;
 updateFurn=function(dt){ _updateFurn2(dt); try{ autoFocus(dt); }catch(e){ auto=null; if(!window._afErr){ window._afErr=1; console.warn('autoFocus',e); } } };
