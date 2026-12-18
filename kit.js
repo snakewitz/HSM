@@ -192,12 +192,12 @@ function footprint(m,x,z,face){
   if(typeof face==='number'||(face&&face.length===2)){   // schräg: echte Ecken, Rechteck = umschließender Kasten
     const q=yawOf(face), c=Math.cos(q), s=Math.sin(q), pts=[[-1,-1],[1,-1],[-1,1],[1,1]].map(([a,b])=>[x+a*m.w/2*c+b*m.d/2*s,z-a*m.w/2*s+b*m.d/2*c]);
     const xs=pts.map(p=>p[0]), zs=pts.map(p=>p[1]), x0=Math.min(...xs), x1=Math.max(...xs), z0=Math.min(...zs), z1=Math.max(...zs);
-    return {x0,x1,z0,z1,hw:(x1-x0)/2,hd:(z1-z0)/2,pts};
+    return {x0,x1,z0,z1,hw:(x1-x0)/2,hd:(z1-z0)/2,pts,ob:{o:{x,z},t:{x:c,z:-s},n:{x:s,z:c},hw:m.w/2,hd:m.d/2}};
   }
-  const s=face==='E'||face==='W', hw=(s?m.d:m.w)/2, hd=(s?m.w:m.d)/2; return {x0:x-hw,x1:x+hw,z0:z-hd,z1:z+hd,hw,hd};
+  const s=face==='E'||face==='W', hw=(s?m.d:m.w)/2, hd=(s?m.w:m.d)/2; return {x0:x-hw,x1:x+hw,z0:z-hd,z1:z+hd,hw,hd,ob:{o:{x,z},t:{x:1,z:0},n:{x:0,z:1},hw,hd}};
 }
 const corners=r=>r.pts||[[r.x0,r.z0],[r.x1,r.z0],[r.x0,r.z1],[r.x1,r.z1]];
-const overlap=(a,b)=>a.x0<b.x1-0.02&&a.x1>b.x0+0.02&&a.z0<b.z1-0.02&&a.z1>b.z0+0.02;
+const overlap=(a,b)=>a.x0<b.x1-0.02&&a.x1>b.x0+0.02&&a.z0<b.z1-0.02&&a.z1>b.z0+0.02&&rectsOverlap(a,b);
 function canPlace(key,x,z,face){
   const m=MOBEL[key], r=footprint(m,x,z,face), d=ROOMS[levelIdx];
   if(r.x0<ROOM.x0-0.01||r.x1>ROOM.x1+0.01||r.z0<ROOM.z0-0.01||r.z1>ROOM.z1+0.01) return 'Passt nicht in den Raum';
@@ -208,10 +208,10 @@ function canPlace(key,x,z,face){
   for(const i of items){
     if(!isOn(i)||!i.baseSurf) continue;
     const k=i.baseSurf.kind;
-    if(k==='floor'||k==='rug'){ if(Math.hypot(i.x-clamp(i.x,r.x0,r.x1),i.z-clamp(i.z,r.z0,r.z1))<i.r*0.7) return 'Da liegt etwas am Boden'; }
+    if(k==='floor'||k==='rug'){ if(rectDist(r,i.x,i.z)<i.r*0.7) return 'Da liegt etwas am Boden'; }
     else if(k==='wall'&&i.y<m.h){
       const G=geo(walls[i.baseSurf.i]), e=dimsOf(i);
-      for(const s of [-1,-0.5,0,0.5,1]){ const px=i.x+G.t.x*e.hx*s, pz=i.z+G.t.z*e.hx*s; if(Math.hypot(px-clamp(px,r.x0,r.x1),pz-clamp(pz,r.z0,r.z1))<0.55) return 'Da hängt etwas an der Wand'; }
+      for(const s of [-1,-0.5,0,0.5,1]){ const px=i.x+G.t.x*e.hx*s, pz=i.z+G.t.z*e.hx*s; if(rectDist(r,px,pz)<0.55) return 'Da hängt etwas an der Wand'; }
     }
   }
   return '';
@@ -259,7 +259,7 @@ function mobelHover(it_){
   }
   const why=canPlace(it_.type,x,z,it_.face);
   it_.yaw=yawOf(it_.face);
-  return {mobel:true,valid:!why,reason:why,x,y:0,z,surf:floorSurf,t,hw:r.hw,hd:r.hd};
+  const ob=footprint(m,x,z,it_.face).ob; return {mobel:true,valid:!why,reason:why,x,y:0,z,surf:floorSurf,t,hw:r.hw,hd:r.hd,ob};
 }
 // 8 Einrastpunkte (alle 45°) für alle Möbel; stufenlos (Menü): R gedrückt halten
 const turnMobel=(it_,dir)=>{
@@ -295,7 +295,7 @@ updateHover=function(dt){
     overBox=bh&&hover&&bh.distance<hover.t?ownerOf(bh.object).box:null;
     if(overBox&&(!overBox.open||overBox.toss)) overBox=null;
     footMark.visible=!!hover&&!overBox;
-    if(footMark.visible){ footMark.position.set(hover.x,0.09,hover.z); footMark.scale.set(hover.hw*2,hover.hd*2,1); footMark.material.color.set(hover.valid?0x7dffa8:0xff6b7d); }
+    if(footMark.visible){ footMark.position.set(hover.x,0.09,hover.z); if(hover.ob){ footMark.scale.set(hover.ob.hw*2,hover.ob.hd*2,1); footMark.rotation.z=Math.atan2(-hover.ob.t.z,hover.ob.t.x); } else { footMark.scale.set(hover.hw*2,hover.hd*2,1); footMark.rotation.z=0; } footMark.material.color.set(hover.valid?0x7dffa8:0xff6b7d); }
     return;
   }
   footMark.visible=false; _updateHover(dt);
