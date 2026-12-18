@@ -10,3 +10,31 @@ hund_grummeln.mp3
   von Faragó T, Pongrácz P, Miklósi Á, Huber L, Virányi Z, Range F (PLoS ONE 2010), CC BY 2.5
   https://commons.wikimedia.org/wiki/File:Dogs%27-Expectation-about-Signalers%27-Body-Size-by-Virtue-of-Their-Growls-pone.0015175.s006.ogg
   (zusätzlich gefiltert 60 Hz–5 kHz und entrauscht)
+
+katze_miau1.mp3, katze_miau2.mp3, katze_miau3.mp3
+  aus „Felis silvestris catus meows.ogg“ von Tobias Puderer, CC BY-SA 3.0
+  https://commons.wikimedia.org/wiki/File:Felis_silvestris_catus_meows.ogg
+  Die bearbeiteten Dateien stehen ebenfalls unter CC BY-SA 3.0.
+
+katze_schnurr.mp3
+  aus „Purr (10 sec loopable).ogg“ von Insanejeff (englische Wikipedia), gemeinfrei (Public Domain)
+  https://commons.wikimedia.org/wiki/File:Purr_(10_sec_loopable).ogg
+
+gans_1.mp3, gans_2.mp3
+  aus „Geese Honking (loud).ogg“ von U.S. Fish and Wildlife Service (Hausgänse/Graugänse), gemeinfrei (Public Domain)
+  https://commons.wikimedia.org/wiki/File:Geese_Honking_(loud).ogg
+  (zusätzlich Hochpass 150 Hz)
+
+eule_1.mp3, eule_2.mp3
+  aus „Strix aluco male.oga“ (Waldkauz-Männchen) von Vianney Bajart, CC BY-SA 4.0
+  https://commons.wikimedia.org/wiki/File:Strix_aluco_male.oga
+  Die bearbeiteten Dateien stehen ebenfalls unter CC BY-SA 4.0.
+
+narr_lachen.mp3
+  aus „Laughter.ogg“ von ezwa (pdsounds.org), gemeinfrei (Public Domain)
+  https://commons.wikimedia.org/wiki/File:Laughter.ogg
+
+narr_glocke.mp3
+  aus „Sleigh bells.wav“ von The Midnite Wolf, CC0 1.0
+  https://commons.wikimedia.org/wiki/File:Sleigh_bells.wav
+  (zusätzlich Hochpass 300 Hz)
