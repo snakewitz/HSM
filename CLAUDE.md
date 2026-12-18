@@ -47,7 +47,7 @@ Die Skripte überschreiben nacheinander globale Funktionen; die Reihenfolge in `
 | `vielfalt.js` | zusätzliche Gegenstände für alle Räume (je Raum eigene) |
 | `nachschub.js` | Nachschub je Raum: weitere eigene Gegenstände und Möbel, damit Stauraum fast voll wird (Puffer 1–2 Plätze je Stauraum-Möbel); alte Spielstände bekommen fehlende Dinge in die Kisten |
 | `tueren.js` | Je Raum eine Tür, logisch gesetzt und in allen Möbel-Anordnungen frei: Zimmertür (Dachzimmer, Wohnzimmer, Spa-Bad), Sondertür (Diner-Schwingtür, Baumhaus-Falltür), Burg-Rundbogentür. Anklicken öffnet kurz (Blick dahinter, eigener Klang), das Tier schaut nach; davor bleibt Boden frei. Neue Level brauchen einen Eintrag in `DOORS` |
-| `tierklaenge.js` | Echte Tierklänge aus Aufnahmen (`klaenge/`, Quellen und Lizenzen in `klaenge/QUELLEN.txt`, bei neuen Klängen dort eintragen). Bisher der Hund: Bellen beim Streicheln, Grummeln beim Hochheben und vor Unfug; Welpe im Tutorial heller |
+| `tierklaenge.js` | Echte Tierklänge aus Aufnahmen (`klaenge/`, Quellen und Lizenzen in `klaenge/QUELLEN.txt`, bei neuen Klängen dort eintragen). Hund (Bellen, Grummeln beim Hochheben und vor Unfug, Welpe heller), Katze (Miau, Schnurren beim Hochheben), Gans, Narr (Lachen, Schellen beim Hochheben), Eule. Fehlt eine Datei, bleibt der Synth-Klang. Noch offen: Hase, Schildkröte, Saugroboter, Hermelin, Drache (Dateinamen stehen in `FILES`) |
 | `farben.js` | Farbpaletten je Raum (`KIT.palette`) |
 | `themen.js` | Raum-Themen (🎨/C): färbt Wände, Rahmen, Boden, Leisten, Balken, Deko je Raum um (4 Themen + Original je Level, `THEMEN`); Möbel, Items, Kisten, Tiere bleiben. Neue Level brauchen einen Eintrag |
 | `fertig.js` | Fertig-Moment mit Erinnerungsfoto im Album, zufriedene Tiere im fertigen Raum, Rückgängig (Strg+Z), ruhige Musik |
@@ -56,7 +56,7 @@ Die Skripte überschreiben nacheinander globale Funktionen; die Reihenfolge in `
 | `fotos.js` | verschlüsselte Fotos |
 
 Level-Reihenfolge: 0–4 Dachzimmer, Retro-Diner, Wohnzimmer, Spa-Bad, Baumhaus; 5–9 Turmgemach, Gewölbeküche, Thronsaal, Schmiede, Zauberturm; 10 Tutorial (nur übers Menü, zählt nicht als Fortschritt, keine Sticker).
-Tiere: Hund, Katze, Saugroboter, Schildkröte, Hase; in der Burg Hermelin (5), Gans (6), Narr, Eule, Drache. Erinnerungsfotos liegen in `localStorage` unter `hsm-fotos-N` (N = Spielstand).
+Tiere: Hund, Katze, Saugroboter, Schildkröte, Hase; in der Burg Hermelin (5), Gans (6), Narr (7), Drache (8), Eule (9). Erinnerungsfotos liegen in `localStorage` unter `hsm-fotos-N` (N = Spielstand).
 
 ## Ablegen und Drehen
 Alle Möbelflächen haben Einrastplätze im Raster 0,25 (Lage der Fläche: `o`, `t`, `n`, `hw`, `hd`, `yaw`; `toLocal`/`toWorldS`). Gleiche Items (jede Variante) bekommen bündige Plätze daneben, flache/niedrige stapeln sich (`stackOf`). R dreht alles in 8 Stufen, außer stufenlos ist an. Nichts geht kaputt; Tiere werfen nur herunter.
