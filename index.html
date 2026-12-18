@@ -58,7 +58,7 @@
 </head>
 <body>
 <canvas id="c"></canvas>
-<div id="tl"><div id="tlhead"><b id="lvl"></b><span id="ver">v0.51 · 18.12.2026</span></div><p id="hint"></p></div>
+<div id="tl"><div id="tlhead"><b id="lvl"></b><span id="ver">v0.52 · 18.12.2026</span></div><p id="hint"></p></div>
 <div id="tr">
   <div id="head"><span id="score">0</span><span id="stat"></span></div>
   <div id="more">
@@ -2041,7 +2041,7 @@ function updatePet(a,dt){
       else if(r===2){ a.state='idle'; a.t=1; }
       break; }
     case 'eat': if(a.t<=0){ a.state='idle'; a.t=rnd(2,3); } break;
-    case 'toBump': { const r=walkTo(a,a.bp.x,a.bp.z,2.4,dt); if(r===1){ a.state='windup'; a.t=1.4; cheer(a,'❗'); sfx.bark(); } else if(r===2){ a.state='idle'; a.t=1.5; } break; }
+    case 'toBump': { const r=walkTo(a,a.bp.x,a.bp.z,2.4,dt); if(r===1){ a.state='windup'; a.t=1.4; cheer(a,'❗'); (sfx.growl||sfx.bark)(); } else if(r===2){ a.state='idle'; a.t=1.5; } break; }
     case 'windup': { turnTo(a,Math.atan2(a.cp.x-a.x,a.cp.z-a.z),dt); if(a.t<=0){ a.state='dash'; a.t=1.2; } break; }
     case 'dash': { a.fast=true; const r=walkTo(a,a.cp.x,a.cp.z,6.5,dt); if(r!==0||a.t<=0){ a.state='hit'; a.t=0.55; dogHit(a); } break; }
     case 'hit': if(a.t<=0){ a.state='recoil'; a.t=0.5; } break;
@@ -2542,6 +2542,7 @@ requestAnimationFrame(frame);
 <script src="vielfalt.js?v=36"></script>
 <script src="nachschub.js?v=50"></script>
 <script src="tueren.js?v=50"></script>
+<script src="tierklaenge.js?v=52"></script>
 <script src="farben.js?v=31"></script>
 <script src="themen.js?v=48"></script>
 <script src="fertig.js?v=40"></script>
