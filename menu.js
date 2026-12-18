@@ -682,7 +682,7 @@ function render0(){
   btn('📷 Foto',()=>{ closeMenu(); setTimeout(()=>$('bPhoto').click(),60); },row);
   el('div','ver',$('ver').textContent,box);
 }
-function head(box,title){ const t=el('div','top',undefined,box); btn('←',()=>{ view='main'; render(); },t,'back'); el('h2','',title,t); }
+function head(box,title){ const t=el('div','top',undefined,box); btn('←',()=>{ if(view==='admin') closeMenu(); else { view='main'; render(); } },t,'back'); el('h2','',title,t); }
 function sec(box,t){ const s=el('div','sec',undefined,box); el('div','st',t,s); return s; }
 function toggle(parent,label,on,fn){ const b=btn('',fn,parent,'tg'+(on?' on':'')); el('span','',label,b); el('i','',undefined,b); return b; }
 /* Einstellungen (gelten für das ganze Gerät) */
@@ -848,7 +848,7 @@ addEventListener('keydown',e=>{ if((e.ctrlKey||e.metaKey)&&e.code==='KeyS'){ e.p
 // Esc öffnet und schließt das Menü (wenn gerade nichts getragen wird)
 window.HSM_KEYGATE=e=>{
   if(open&&e.target&&e.target.tagName==='INPUT'&&e.key!=='Escape') return false;
-  if(e.code==='KeyL'&&!e.repeat&&!e.ctrlKey&&!e.metaKey&&!e.altKey&&!tut&&!run&&!dragging&&!petDrag&&(!open||view!=='admin')){ if(!open) openMenu('admin'); else { view='admin'; render(); } return true; }
+  if(e.code==='KeyL'&&!e.repeat&&!e.ctrlKey&&!e.metaKey&&!e.altKey&&!tut&&!run&&!dragging&&!petDrag){ if(open&&view==='admin'){ if(document.activeElement&&document.activeElement.tagName==='INPUT') return false; closeMenu(); } else if(!open) openMenu('admin'); else { view='admin'; render(); } return true; }
   if(open){ if(e.key==='Escape'){ if(view!=='main'){ view='main'; render(); } else closeMenu(); } return true; }
   if(e.key==='Escape'&&!dragging&&!petDrag&&!boxDrag&&!HSM_NAH.focus&&$('album').hidden){ openMenu(); return true; }
   return false;
