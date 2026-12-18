@@ -30,7 +30,7 @@ Live: https://snakewitz.github.io/HSM/ (GitHub Pages, gebaut aus `main`).
 - Alles bisher Gewünschte: R dreht in 8 Schritten, F wechselt Variante und Farbe (bleibt auch nach Fehlplatzierung), weiche beruhigende Klänge, passende Item-Anzahl.
 - Eine eigene Tür in `tueren.js` (logisch platziert, nicht hinter Möbeln oder Fenstern, in allen Anordnungen frei).
 - Eigene Raum-Themen in `themen.js`. Fenster sitzen ganz in der Wand (nicht im Dach), nichts verdeckt sie.
-- Beispiele des Besitzers aus einem Level gelten immer für alle Level; per Skript über alle Level prüfen.
+- Beispiele des Besitzers aus einem Level gelten immer für alle Level; per Skript über alle Level prüfen. Ausnahme: Das Tutorial (Level 10) bleibt bei neuen Updates unverändert.
 
 ## Aufbau
 Die Skripte überschreiben nacheinander globale Funktionen; die Reihenfolge in `index.html` ist wichtig.
@@ -48,7 +48,7 @@ Die Skripte überschreiben nacheinander globale Funktionen; die Reihenfolge in `
 | `nachschub.js` | Nachschub je Raum: weitere eigene Gegenstände und Möbel, damit Stauraum fast voll wird (Puffer 1–2 Plätze je Stauraum-Möbel); alte Spielstände bekommen fehlende Dinge in die Kisten |
 | `tueren.js` | Je Raum eine Tür, logisch gesetzt und in allen Möbel-Anordnungen frei: Zimmertür (Dachzimmer, Wohnzimmer, Spa-Bad), Sondertür (Diner-Schwingtür, Baumhaus-Falltür), Burg-Rundbogentür. Anklicken öffnet kurz (Blick dahinter, eigener Klang), das Tier schaut nach; davor bleibt Boden frei. Neue Level brauchen einen Eintrag in `DOORS` |
 | `tierklaenge.js` | Echte Tierklänge aus Aufnahmen (`klaenge/`, Quellen in `klaenge/QUELLEN.txt`). Kapitel 1: Hund (Bellen, Grummeln beim Hochheben und vor Unfug, Welpe heller), Katze (Miau, Schnurren beim Hochheben), Saugroboter (kein Dauerbrummen; Saugerlaut in wechselnder Tonhöhe beim Anstoßen und Hochheben), Schildkröte (Stöhnen; Klavier-Akkord nur solange sie in der Hand ist), Hase (Laute; eigener Laut beim Hochheben). Kapitel 2 (Gans, Narr, Eule; Hermelin, Drache offen) wird später neu gemacht. Fehlt eine Datei, bleibt der Synth-Klang |
-| `rueckzug.js` | Rückzugsort je Level (`HSM_RUECKZUG`, Liegeplatz `HSM_RUECKZUG_SPOT`): Hundekörbchen, Kratzbaum, Ladestation, Steinhöhle, Heuhäuschen, Samtkörbchen, Strohnest, Kissenhaufen, Goldhort, Sitzstange, Welpenkörbchen. Neue Level brauchen einen Eintrag |
+| `rueckzug.js` | Rückzugsort je Level (`HSM_RUECKZUG`, Liegeplatz `HSM_RUECKZUG_SPOT`): Hundekörbchen, Kratzbaum, Ladestation, Steinhöhle, Heuhäuschen, Samtkörbchen, Strohnest, Kissenhaufen, Goldhort, Sitzstange (Tutorial ohne). Neue Level brauchen einen Eintrag |
 | `tiere.js` | Tierverhalten: Wegfinden (A*), Tragen ohne durch Möbel zu rutschen, Absetzen auf freien Möbelflächen, Rückzugsort (verschiebbar, niedrige auch auf Möbel, hohe nur Boden) mit Ausruhen (Leiste sinkt halb so schnell) und seltenem Nickerchen (alle 3–5 min, ~20 s, füllt auf); Saugroboter fährt zur Ladestation |
 | `farben.js` | Farbpaletten je Raum (`KIT.palette`) |
 | `themen.js` | Raum-Themen (🎨/C): färbt Wände, Rahmen, Boden, Leisten, Balken, Deko je Raum um (4 Themen + Original je Level, `THEMEN`); Möbel, Items, Kisten, Tiere bleiben. Neue Level brauchen einen Eintrag |

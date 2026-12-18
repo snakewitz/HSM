@@ -136,7 +136,7 @@ it('rz_welpenkorb','Welpenkörbchen',0.48,0.26,g=>{
   sp(g,0.07,0xff7a3a,0.22,0.21,0.1,{out:0.02});
 },{rueckzug:true,low:true});
 
-window.HSM_RUECKZUG={0:'rz_hundekorb',1:'rz_kratzbaum',2:'rz_ladestation',3:'rz_steinhoehle',4:'rz_heuhaus',5:'rz_samtkorb',6:'rz_strohnest',7:'rz_kissenhaufen',8:'rz_goldhort',9:'rz_sitzstange',10:'rz_welpenkorb'};
+window.HSM_RUECKZUG={0:'rz_hundekorb',1:'rz_kratzbaum',2:'rz_ladestation',3:'rz_steinhoehle',4:'rz_heuhaus',5:'rz_samtkorb',6:'rz_strohnest',7:'rz_kissenhaufen',8:'rz_goldhort',9:'rz_sitzstange'};
 // Liegeplatz je Gegenstand (lokal, y = Höhe der Liegefläche über dem Boden des Gegenstands):
 window.HSM_RUECKZUG_SPOT={
   rz_hundekorb:{x:0,z:0,y:0.17}, rz_kratzbaum:{x:0.1,z:0,y:1.64}, rz_ladestation:{x:0,z:0.15,y:0},
