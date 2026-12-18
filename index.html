@@ -58,7 +58,7 @@
 </head>
 <body>
 <canvas id="c"></canvas>
-<div id="tl"><div id="tlhead"><b id="lvl"></b><span id="ver">v0.53 · 18.12.2026</span></div><p id="hint"></p></div>
+<div id="tl"><div id="tlhead"><b id="lvl"></b><span id="ver">v0.54 · 18.12.2026</span></div><p id="hint"></p></div>
 <div id="tr">
   <div id="head"><span id="score">0</span><span id="stat"></span></div>
   <div id="more">
@@ -1132,9 +1132,18 @@ const LEVELS=[
 ];
 
 /* ---------- Hilfsfunktionen: Geometrie & Kollision ---------- */
+// Sperrflächen als echte (auch schräg gedrehte) Rechtecke: o Mitte, t/n Achsen, hw/hd halbe Maße
+function obbOf(r){ if(r.ob) return r.ob; if(r.t&&r.o&&r.n&&r.hw!==undefined) return r; return {o:{x:(r.x0+r.x1)/2,z:(r.z0+r.z1)/2},t:{x:1,z:0},n:{x:0,z:1},hw:(r.x1-r.x0)/2,hd:(r.z1-r.z0)/2}; }
+function rectPt(r,x,z){ const b=obbOf(r), dx=x-b.o.x, dz=z-b.o.z, lx=dx*b.t.x+dz*b.t.z, lz=dx*b.n.x+dz*b.n.z, cx=clamp(lx,-b.hw,b.hw), cz=clamp(lz,-b.hd,b.hd);
+  return {x:b.o.x+cx*b.t.x+cz*b.n.x,z:b.o.z+cx*b.t.z+cz*b.n.z,in:Math.abs(lx)<b.hw&&Math.abs(lz)<b.hd,lx,lz,b}; }
+function rectDist(r,x,z){ const p=rectPt(r,x,z); return p.in?0:Math.hypot(x-p.x,z-p.z); }
+function rectsOverlap(a,b,m=0.02){ const A=obbOf(a), B=obbOf(b), dx=B.o.x-A.o.x, dz=B.o.z-A.o.z;
+  for(const v of [A.t,A.n,B.t,B.n]){ const pa=Math.abs(A.t.x*v.x+A.t.z*v.z)*A.hw+Math.abs(A.n.x*v.x+A.n.z*v.z)*A.hd, pb=Math.abs(B.t.x*v.x+B.t.z*v.z)*B.hw+Math.abs(B.n.x*v.x+B.n.z*v.z)*B.hd;
+    if(Math.abs(dx*v.x+dz*v.z)>=pa+pb-m) return false; }
+  return true; }
 function isBlocked(x,z,rad){
   if(x<ROOM.x0+rad||x>ROOM.x1-rad||z<ROOM.z0+rad||z>ROOM.z1-rad) return true;
-  for(const r of blocked) if(x>r.x0-rad&&x<r.x1+rad&&z>r.z0-rad&&z<r.z1+rad) return true;
+  for(const r of blocked) if(x>r.x0-rad&&x<r.x1+rad&&z>r.z0-rad&&z<r.z1+rad&&rectDist(r,x,z)<rad+1e-6) return true;
   return false;
 }
 const inRug=(x,z)=>x>=RUG.x0&&x<=RUG.x1&&z>=RUG.z0&&z<=RUG.z1;
@@ -1361,10 +1370,11 @@ function resolveAt(item,s,x,z){
       if(d<md){ const ux=d>1e-4?dx/d:Math.cos(k), uz=d>1e-4?dz/d:Math.sin(k); x+=ux*(md-d+0.01); z+=uz*(md-d+0.01); moved=true; }
     }
     if(fl) for(const r of blocked){
-      const cx=clamp(x,r.x0,r.x1), cz=clamp(z,r.z0,r.z1), dx=x-cx, dz=z-cz, d=Math.hypot(dx,dz), md=item.r*0.8;
+      const P=rectPt(r,x,z), dx=x-P.x, dz=z-P.z, d=P.in?0:Math.hypot(dx,dz), md=item.r*0.8;
       if(d<md){
-        if(d<1e-4){ const dl=x-r.x0,dr=r.x1-x,dt=z-r.z0,db=r.z1-z,m=Math.min(dl,dr,dt,db);
-          if(m===dl)x=r.x0-md; else if(m===dr)x=r.x1+md; else if(m===dt)z=r.z0-md; else z=r.z1+md; }
+        if(P.in){ const B=P.b, dl=P.lx+B.hw, dr=B.hw-P.lx, dt=P.lz+B.hd, db=B.hd-P.lz, m=Math.min(dl,dr,dt,db);
+          let lx=P.lx, lz=P.lz; if(m===dl) lx=-B.hw-md; else if(m===dr) lx=B.hw+md; else if(m===dt) lz=-B.hd-md; else lz=B.hd+md;
+          x=B.o.x+lx*B.t.x+lz*B.n.x; z=B.o.z+lx*B.t.z+lz*B.n.z; }
         else { x+=dx/d*(md-d+0.01); z+=dz/d*(md-d+0.01); }
         moved=true;
       }
@@ -1373,7 +1383,7 @@ function resolveAt(item,s,x,z){
   }
   let ok=true;
   for(const o of others) if(Math.hypot(x-o.x,z-o.z)<(item.r+o.r)*0.86-0.05) ok=false;
-  if(fl) for(const r of blocked){ const cx=clamp(x,r.x0,r.x1), cz=clamp(z,r.z0,r.z1); if(Math.hypot(x-cx,z-cz)<item.r*0.8-0.05) ok=false; }
+  if(fl) for(const r of blocked){ if(rectDist(r,x,z)<item.r*0.8-0.05) ok=false; }
   return {x,z,ok};
 }
 function evalPlacement(item,b){
@@ -1395,7 +1405,7 @@ function evalPlacement(item,b){
     const p=list.reduce((m,q)=>Math.hypot(q.x-b.px,q.z-b.pz)<Math.hypot(m.x-b.px,m.z-b.pz)?q:m);
     return {valid:true,reason:'',x:p.x,y:s.y,z:p.z,sup:{kind:'surf',surf:s},surf:s,slot:true,list,t:b.t};
   }
-  if(fl) for(const r of blocked) if(b.px>r.x0&&b.px<r.x1&&b.pz>r.z0&&b.pz<r.z1) return {valid:false,reason:'Hier steht schon etwas',x:b.px,y:s.y,z:b.pz,sup:null,surf:s,t:b.t};
+  if(fl) for(const r of blocked) if(rectPt(r,b.px,b.pz).in) return {valid:false,reason:'Hier steht schon etwas',x:b.px,y:s.y,z:b.pz,sup:null,surf:s,t:b.t};
   if(s.slots){
     const sl=slotsFor(item,s);
     if(!sl.list.length) return {valid:false,reason:sl.reason,x:b.px,y:s.y,z:b.pz,sup:null,surf:s,slot:true,list:[],t:b.t};
@@ -2422,9 +2432,9 @@ function placeBox(b,x,z){
 function boxSpotFree(b,x,z){
   const r={x0:x-1.0,x1:x+1.0,z0:z-0.75,z1:z+0.75};
   for(const [px,pz] of [[r.x0,r.z0],[r.x1,r.z0],[r.x0,r.z1],[r.x1,r.z1],[x,z]]) if(isBlocked(px,pz,0)) return 'Hier steht schon etwas';
-  for(const q of blocked) if(r.x0<q.x1-0.02&&r.x1>q.x0+0.02&&r.z0<q.z1-0.02&&r.z1>q.z0+0.02) return 'Hier steht schon etwas';
+  for(const q of blocked) if(q!==b.rect&&rectsOverlap(r,q)) return 'Hier steht schon etwas';
   for(const it of items){ if(!isOn(it)||!it.baseSurf||(it.baseSurf.kind!=='floor'&&it.baseSurf.kind!=='rug')) continue;
-    if(Math.hypot(it.x-clamp(it.x,r.x0,r.x1),it.z-clamp(it.z,r.z0,r.z1))<it.r*0.7) return 'Da liegt etwas am Boden'; }
+    if(rectDist(r,it.x,it.z)<it.r*0.7) return 'Da liegt etwas am Boden'; }
   return '';
 }
 function liftBox(b){
@@ -2535,7 +2545,7 @@ requestAnimationFrame(frame);
 <script src="ipad.js?v=48"></script>
 <script src="mittelalter.js?v=40"></script>
 <script src="raeume.js?v=51"></script>
-<script src="kit.js?v=48"></script>
+<script src="kit.js?v=54"></script>
 <script src="musterraeume.js?v=51"></script>
 <script src="raeume2000.js?v=48"></script>
 <script src="raeumeburg.js?v=36"></script>
