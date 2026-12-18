@@ -295,10 +295,12 @@ updateVac=function(a,dt){
 // Admin: Ausruhen bzw. Nickerchen sofort auslösen (geht zum Rückzugsort)
 function rastNow(a,nap){
   if(!a||a.state==='held') return false;
-  if(a.kind==='vac'){ a.dockCd=0; if(a.state!=='dock') a.state='idle'; return true; }
-  if(RESTING(a.state)&&a.rz){ if(nap){ a.state='nap'; a.t=20; a.zz=0.4; a.napT=0; } else { a.state='rest'; a.t=rnd(14,26); } return true; }
-  unpose(a); a.state='idle'; a.t=1; a.restCd=0; a.napT=nap?1e9:0; a.napNext=nap?1:rnd(180,300);
-  const ok=goRest(a); if(!ok){ a.napT=0; a.napNext=rnd(180,300); } return ok;
+  const it=RZ(); if(!it) return false; const p=restSpot(it);
+  unpose(a); a._path=null; a.goRest=null; puff(a.x,a.y+0.3,a.z,0.8);
+  a.x=p.x; a.z=p.z; a.heading=it.yaw;
+  if(a.kind==='vac'){ a.off=false; a.rz=it; a.state='dock'; a.dt_=20; a.dockCd=rnd(60,110); }
+  else { a.y=p.y; beginRest(a,it); if(nap){ a.state='nap'; a.t=20; a.zz=0.4; a.napT=0; a.napNext=rnd(180,300); } }
+  puff(a.x,a.y+0.3,a.z,0.8); placeActor(a); return true;
 }
 window.HSM_TIERE={plan,restSpot,RZ,spotOn,rest:a=>rastNow(a,false),nap:a=>rastNow(a,true)};
 })();

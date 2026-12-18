@@ -748,12 +748,20 @@ function renderAdmin(){
   if(UI) toggle(s,'Einfrieren',UI.frozen,()=>{ UI.frozen=!UI.frozen; render(); });
   r=el('div','grid',undefined,s);
   const act=(t,fn)=>btn(t,()=>{ if(a.state==='held') return; a.grace=0; fn(); closeMenu(); },r,'soft');
-  act('💤 Nickerchen',()=>{ if(T.nap&&!T.nap(a)) toast('Rückzugsort nicht erreichbar'); });
-  act('🛋 Ausruhen',()=>{ if(T.rest&&!T.rest(a)) toast('Rückzugsort nicht erreichbar'); });
-  act('😾 Unfug',()=>{ a.mood=8; if(a.kind==='vac'||a.flyer||typeof mischief!=='function'||!mischief(a)){ a.state='idle'; a.t=0; } });
-  act('🥺 Betteln',()=>{ a.mood=Math.min(a.mood,45); if(a.kind==='vac') return;
-    a.wp=a.flyer?{x:rnd(-2,3),y:a.kind==='eule'?1.6:0.8,z:rnd(0,3)}:nearestFree(rnd(-2,3),rnd(0,3),a.rad); a.state='toBeg'; });
-  act('🍪 Leckerli',()=>{ const p=nearestFree(a.x+rnd(-1.5,1.5),a.z+rnd(-1.5,1.5),0.3); addTreat(p.x,p.z); });
+  const fail=t=>toast(t);
+  if(a.kind==='vac'){
+    act('🔌 Zur Ladestation',()=>{ if(!T.rest||!T.rest(a)) fail('Keine Ladestation im Raum'); });
+    act(a.off?'▶ Einschalten':'⏸ Ausschalten',()=>{ a.off=!a.off; a.t=0; if(a.state==='dock'||a.state==='toDock') a.state='idle'; });
+  } else {
+    act('💤 Nickerchen',()=>{ if(!T.nap||!T.nap(a)) fail('Kein Rückzugsort im Raum'); });
+    act('🛋 Ausruhen',()=>{ if(!T.rest||!T.rest(a)) fail('Kein Rückzugsort im Raum'); });
+    act('😾 Unfug',()=>{ a.mood=8; if(a.y>0.05&&!a.flyer){ a.y=0; const q=nearestFree(a.x,a.z,a.rad); a.x=q.x; a.z=q.z; }
+      if(a.flyer){ a.state='idle'; a.t=0; if(!items.some(reachable)) fail('Nichts zum Umwerfen – erst etwas aufstellen'); }
+      else if(!mischief(a)){ a.state='idle'; a.t=0; fail('Nichts zum Umwerfen – erst etwas aufstellen'); } });
+    act('🥺 Betteln',()=>{ a.mood=Math.min(a.mood,45);
+      a.wp=a.flyer?{x:rnd(-2,3),y:a.kind==='eule'?1.6:0.8,z:rnd(0,3)}:nearestFree(rnd(-2,3),rnd(0,3),a.rad); a.state='toBeg'; });
+    act('🍪 Leckerli hinlegen',()=>{ const p=nearestFree(a.x+rnd(-1.5,1.5),a.z+rnd(-1.5,1.5),0.3); addTreat(p.x,p.z); });
+  }
   r=el('div','grid',undefined,s);
   btn('Aufmerksamkeit 0',()=>{ a.mood=0; a.grace=0; render(); },r,'soft');
   btn('Aufmerksamkeit 100',()=>{ a.mood=100; render(); },r,'soft');
