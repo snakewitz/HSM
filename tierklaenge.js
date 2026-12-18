@@ -7,7 +7,7 @@
    ========================================================= */
 (()=>{
 const FILES={
-  bell:['hund_bell1','hund_bell2','hund_bell3'], grummeln:['hund_grummeln'],
+  bell:['hund_bell1','hund_bell2','hund_bell3','hund_bell4','hund_bell5'], grummeln:['hund_grummeln'],
   miau:['katze_miau1','katze_miau2','katze_miau3'], schnurr:['katze_schnurr'],
   gans:['gans_1','gans_2'],
   narr:['narr_lachen'], glocke:['narr_glocke'],
@@ -17,7 +17,7 @@ const FILES={
   // hermelin:['hermelin_1','hermelin_2'], drache:['drache_1','drache_2'], feuer:['drache_feuer']
 };
 const raw={}, buf={}; let decoding=false;
-for(const k in FILES) for(const n of FILES[k]) fetch('klaenge/'+n+'.mp3?v=2').then(r=>r.ok?r.arrayBuffer():null).then(b=>{ if(b) raw[n]=b; }).catch(()=>{});
+for(const k in FILES) for(const n of FILES[k]) fetch('klaenge/'+n+'.mp3?v=3').then(r=>r.ok?r.arrayBuffer():null).then(b=>{ if(b) raw[n]=b; }).catch(()=>{});
 function decode(){   // erst wenn es den Audio-Kontext gibt (nach dem ersten Klick)
   if(decoding||!AC) return; decoding=true;
   for(const n in raw){ const b=raw[n]; delete raw[n]; AC.decodeAudioData(b.slice(0),d=>{ buf[n]=d; },()=>{}); }

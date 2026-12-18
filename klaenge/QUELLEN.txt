@@ -38,3 +38,7 @@ narr_glocke.mp3
   aus „Sleigh bells.wav“ von The Midnite Wolf, CC0 1.0
   https://commons.wikimedia.org/wiki/File:Sleigh_bells.wav
   (zusätzlich Hochpass 300 Hz)
+
+hund_bell1.mp3 bis hund_bell5.mp3 (ersetzen die früheren Beller)
+  aus „miniature dachshund bark indoors“ von ligidium, freesound.org (Nr. 192236), CC0
+  https://freesound.org/s/192236/
