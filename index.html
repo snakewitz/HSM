@@ -58,7 +58,7 @@
 </head>
 <body>
 <canvas id="c"></canvas>
-<div id="tl"><div id="tlhead"><b id="lvl"></b><span id="ver">v0.60 · 18.12.2026</span></div><p id="hint"></p></div>
+<div id="tl"><div id="tlhead"><b id="lvl"></b><span id="ver">v0.61 · 18.12.2026</span></div><p id="hint"></p></div>
 <div id="tr">
   <div id="head"><span id="score">0</span><span id="stat"></span></div>
   <div id="more">
@@ -2118,7 +2118,7 @@ function updateVac(a,dt){
   else {
     let stop=false;
     for(const it of items){
-      if(it.state!=='placed'||!it.sup||it.sup.kind!=='surf') continue;
+      if(it.state!=='placed'||!it.sup||it.sup.kind!=='surf'||it.def.rueckzug) continue;
       const k=it.sup.surf.kind; if(k!=='floor'&&k!=='rug') continue;
       const ddx=it.x-nx, ddz=it.z-nz, d=Math.hypot(ddx,ddz), md=a.rad+it.r*0.7;
       if(d<md){
@@ -2555,10 +2555,12 @@ requestAnimationFrame(frame);
 <script src="nachschub.js?v=50"></script>
 <script src="tueren.js?v=53"></script>
 <script src="tierklaenge.js?v=57"></script>
+<script src="rueckzug.js?v=61"></script>
+<script src="tiere.js?v=61"></script>
 <script src="farben.js?v=31"></script>
 <script src="themen.js?v=48"></script>
 <script src="fertig.js?v=40"></script>
-<script src="menu.js?v=47"></script>
+<script src="menu.js?v=48"></script>
 <script>resize(); loadLevel(LEVELS[S.level]?S.level:0);</script>
 </body>
 </html>
