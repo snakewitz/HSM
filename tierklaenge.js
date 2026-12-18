@@ -58,7 +58,7 @@ liftActor=function(a){
 };
 // Saugroboter: kein Dauerbrummen mehr; beim Anstoßen und Hochheben ein kurzer Saugerlaut in wechselnder Tonhöhe
 let vacT=0;
-function vacSnd(){ if(time-vacT<0.7) return; vacT=time; play('sauger',0.4,0.75+Math.random()*0.6); }
+function vacSnd(){ if(time-vacT<0.7) return; vacT=time; play('sauger',0.02,0.75+Math.random()*0.6); }
 const _vacHum=vacHum; vacHum=function(){ _vacHum(false); };
 const _updateVac=updateVac;
 updateVac=function(a,dt){ const h=a.heading; _updateVac(a,dt); if(a.state!=='held'&&!a.off&&Math.abs(a.heading-h)>1.5) vacSnd(); };

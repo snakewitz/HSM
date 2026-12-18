@@ -44,7 +44,7 @@ function einraeumen(){
     items.splice(items.indexOf(it),1); scene.remove(it.group); left.push(k);
   }
   queue.push(...left);
-  done(); return n+' Dinge eingeräumt'+(left.length?', '+left.length+' bleiben in den Kisten (z. B. Wandbilder)':'');
+  kistenWeg(); done(); return n+' Dinge eingeräumt'+(left.length?', '+left.length+' bleiben in den Kisten (z. B. Wandbilder)':'');
 }
 // Wandbild: freien Platz an einer Wand suchen (wie wallPlacement, nur ohne Zeiger)
 function wand(it){
@@ -69,9 +69,16 @@ function leeren(){
   const out=items.filter(i=>i.type!==rz&&(isOn(i)||i.state==='falling'));
   out.sort((a,b)=>depthOf(b)-depthOf(a));
   for(const it of out){ try{ detach(it); }catch(e){} items.splice(items.indexOf(it),1); scene.remove(it.group); queue.push(keyOf(it)); }
-  done(); return out.length+' Dinge zurück in die Kisten';
+  tossed=[]; done(); loadLevel(levelIdx); // Kisten kommen wieder
+  return out.length+' Dinge zurück in die Kisten';
 }
+// leere Kisten wegräumen (wie Wegwerfen, ohne Animation)
+function kistenWeg(){ for(const b of boxes.slice()) if(!b.toss&&isEmpty(b)){ if(!tossed.includes(b.cat)) tossed.push(b.cat); removeBox(b); } }
+// Kisten kurz aus dem Weg, damit Möbel den ganzen Boden nutzen können
+function ohneKisten(fn){ const rs=boxes.map(b=>b.rect); for(const r of rs){ const i=blocked.indexOf(r); if(i>=0) blocked.splice(i,1); }
+  try{ return fn(); } finally { for(const r of rs) if(!blocked.includes(r)) blocked.push(r); } }
 function leckerli(){ treatsLeft=5; treatClock=0; return 'Leckerli wieder voll (5)'; }
 window.HSM_ADMIN_TOOLS={moebel,einraeumen,leeren,leckerli,
-  alles(){ return moebel()+' · '+einraeumen(); }};
+  alles(){ const a=ohneKisten(moebel), b=einraeumen(); const m=queue.filter(k=>k.startsWith('m_')).length;
+    return a+' · '+b+(queue.length?' · Rest in Kisten: '+queue.length+(m?' (davon '+m+' Möbel)':''):' · alles verräumt'); }};
 })();
