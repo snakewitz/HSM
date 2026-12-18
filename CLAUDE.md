@@ -54,6 +54,8 @@ Die Skripte überschreiben nacheinander globale Funktionen; die Reihenfolge in `
 | `themen.js` | Raum-Themen (🎨/C): färbt Wände, Rahmen, Boden, Leisten, Balken, Deko je Raum um (4 Themen + Original je Level, `THEMEN`); Möbel, Items, Kisten, Tiere bleiben. Neue Level brauchen einen Eintrag |
 | `fertig.js` | Fertig-Moment mit Erinnerungsfoto im Album, zufriedene Tiere im fertigen Raum, Rückgängig (Strg+Z), ruhige Musik |
 | `menu.js` | Hauptmenü (Esc/☰), 💾 von Hand speichern (Knopf, Menü, Strg+S): drei Spielstände, Einstellungen (stufenlos drehen, `hsm-glatt`), Kapitelkarten mit Schloss, Tutorial-Level „Umzugstag“ mit Welpe. Im Tutorial macht ein Pixel-Zeiger (iPad: Stift + Finger) jeden Schritt mit echten, danach zurückgesetzten Eingaben vor; echte Eingaben beenden die Vorführung (`HSM_INPUTGATE` in ipad.js) |
+| `oberflaeche.js` | Schlichte Oberfläche: oben rechts nur Fortschritt (alte Knöpfe versteckt im DOM, Tasten gehen weiter), Steuerungshilfe als Overlay, Lautstärke-Regler, Level-Pfeile links/rechts (Umlauf im Kapitel, nicht im Tutorial) mit Rutsch-Übergang (`HSM_UI`) |
+| `adminwerkzeug.js` | Admin-Testwerkzeuge (`HSM_ADMIN_TOOLS`): Möbel aufstellen, alles einräumen, Raum füllen/leeren, Leckerli |
 | `ipad.js` | iPad: Apple Pencil greift, Finger schieben/zoomen/drehen, Leiste unten links |
 | `fotos.js` | verschlüsselte Fotos |
 
@@ -73,5 +75,8 @@ Mit einem lokalen Webserver ausliefern und im Browser alle elf Level laden (Kons
 ## Niemals ins Repository (es ist öffentlich)
 Unverschlüsselte Fotos, das Foto-Passwort, der geheime Link sowie lokale Dateien aus der Fehlersuche.
 
+## Admin-Menü
+Taste L, Passwort `1234-admin` (nur Schutz vor versehentlichem Öffnen, der Code ist öffentlich), gilt bis zum Neuladen. Enthält Kapitel 2 freischalten, Alles zurücksetzen, Level direkt laden, Raum-Werkzeuge und Tier-Steuerung (einfrieren, Nickerchen, Unfug, Betteln, Aufmerksamkeit 0/100). Test- und Admin-Funktionen gehören nur dorthin.
+
 ## Offen
-Die vorübergehenden Knöpfe „Kapitel 2 freischalten (Test)“ im Kapitel-Menü und „Alles zurücksetzen (Test)“ im Hauptmenü (löscht alle `hsm-`-Einträge) werden entfernt, sobald der Besitzer mit dem Testen fertig ist. Spielstände vielleicht später online.
+Spielstände vielleicht später online.

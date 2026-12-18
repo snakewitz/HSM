@@ -584,6 +584,51 @@ body.menu #tl,body.menu #tr,body.menu #hand,body.menu #tip,body.menu .mood,body.
 body.menu #demo{display:none}
 body.tut .toast{margin-top:92px}
 @media (max-width:700px){ #menu h1{font-size:34px} }
+#menu{animation:mFade .28s ease-out}
+@keyframes mFade{from{opacity:0}to{opacity:1}}
+#menu .mbox.in{animation:mIn .32s cubic-bezier(.2,.9,.3,1.15)}
+@keyframes mIn{from{opacity:0;transform:translateY(10px) scale(.98)}to{opacity:1;transform:none}}
+#menu .mbox{gap:10px}
+#menu button{transition:transform .16s cubic-bezier(.3,1.6,.5,1),box-shadow .16s,background .2s,opacity .2s,filter .2s}
+@media (hover:hover){ #menu button:not(:disabled):hover{transform:translateY(-2px);filter:brightness(1.06);box-shadow:0 6px 0 #9d8bd6}
+  #menu button.big:not(:disabled):hover{box-shadow:0 6px 0 #c79a2a} }
+#menu button:not(:disabled):active{transform:translateY(3px) scale(.985);box-shadow:0 1px 0 #9d8bd6;transition-duration:.05s}
+#menu button.big{font-size:24px;padding:17px 18px;margin-bottom:4px}
+#menu .dez{display:flex;flex-wrap:wrap;justify-content:center;gap:6px;margin:6px -40px 0}
+#menu .dez button,#menu button.dezent{font-size:13px;padding:6px 11px;border-radius:10px;background:rgba(241,232,255,.14);color:#f1e8ff;box-shadow:none;opacity:.6}
+#menu .dez button:hover,#menu button.dezent:hover{opacity:1;box-shadow:none;background:rgba(241,232,255,.24)}
+#menu button.dezent{align-self:center;margin-top:4px}
+#menu button.sure{opacity:1!important;background:#e0425a!important;color:#fff!important;box-shadow:0 3px 0 #8a1f33!important}
+#menu .top button.back{font-size:18px;padding:6px 13px;border-radius:12px}
+#menu .sec{background:rgba(30,22,52,.72);border-radius:14px;padding:10px 12px 12px;display:flex;flex-direction:column;gap:8px}
+#menu .st{font-size:11px;font-weight:900;letter-spacing:1.2px;text-transform:uppercase;color:#b9a9ec;opacity:.85}
+#menu .hint{margin:0;font-size:12px;color:#d5c9f5;opacity:.7;line-height:1.4}
+#menu .grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+#menu button.soft,#menu button.tg{font-size:14px;padding:9px 12px;border-radius:11px;box-shadow:0 3px 0 #9d8bd6}
+#menu button.tg{display:flex;align-items:center;justify-content:space-between;gap:10px;text-align:left}
+#menu button.tg i{flex:0 0 auto;width:30px;height:16px;border-radius:9px;background:#b9a9ec;position:relative;transition:background .2s}
+#menu button.tg i::after{content:'';position:absolute;left:2px;top:2px;width:12px;height:12px;border-radius:50%;background:#fff;transition:transform .22s cubic-bezier(.3,1.6,.5,1)}
+#menu button.tg.on i{background:#6fd58f} #menu button.tg.on i::after{transform:translateX(14px)}
+#menu .vol{display:flex;align-items:center;gap:10px;font-size:14px;font-weight:800;transition:opacity .2s}
+#menu .vol>span{width:62px} #menu .vol.mute input{opacity:.4}
+#menu .vol input{flex:1;-webkit-appearance:none;appearance:none;height:8px;border-radius:5px;outline:none;cursor:pointer;
+  background:linear-gradient(90deg,#ffd86b 0,#ffd86b var(--v,50%),#4a3f70 var(--v,50%))}
+#menu .vol input::-webkit-slider-thumb{-webkit-appearance:none;width:18px;height:18px;border-radius:50%;background:#fff3d6;box-shadow:0 2px 0 #9d8bd6;transition:transform .15s}
+#menu .vol input::-moz-range-thumb{width:18px;height:18px;border:0;border-radius:50%;background:#fff3d6;box-shadow:0 2px 0 #9d8bd6}
+#menu .vol input:active::-webkit-slider-thumb{transform:scale(1.25)}
+#menu button.mini{font-size:12px;padding:4px 0;width:42px;border-radius:8px;box-shadow:0 2px 0 #9d8bd6}
+#menu button.mini.off{background:#4a3f70;color:#d5c9f5;box-shadow:0 2px 0 #2a2145}
+#menu .adm{font-family:ui-monospace,Menlo,Consolas,monospace;width:min(760px,94vw);display:grid;grid-template-columns:1fr 1fr;gap:10px;align-items:start}
+#menu .adm .top{grid-column:1/-1} #menu .adm .sec{gap:6px}
+#menu .adm button.soft,#menu .adm button.tg{font-size:12px;padding:7px 9px}
+#menu .adm .lv button{font-size:12px;padding:6px 0}
+#menu .adm .st{text-transform:none;letter-spacing:0}
+#menu .lv{display:grid;grid-template-columns:repeat(5,1fr);gap:6px} #menu .lv button{font-size:14px;padding:7px 0}
+#menu .lv button.cur{background:#ffd86b;box-shadow:0 3px 0 #c79a2a}
+#menu input.pw{font:800 16px ui-monospace,monospace;padding:11px 13px;border-radius:12px;border:2px solid #8f7ccf;background:#1e1634;color:#fff;outline:none}
+#menu input.pw:focus{border-color:#ffd86b}
+#menu input.pw.shake{animation:shake .3s}
+@keyframes shake{25%{transform:translateX(-6px)}75%{transform:translateX(6px)}}
 `;
 document.head.appendChild(css);
 
@@ -609,44 +654,111 @@ document.addEventListener('visibilitychange',()=>{ if(document.hidden) thumb(); 
 
 function el(tag,cls,txt,parent){ const e=document.createElement(tag); if(cls) e.className=cls; if(txt!==undefined) e.textContent=txt; if(parent) parent.appendChild(e); return e; }
 function btn(txt,fn,parent,cls){ const b=el('button',cls||'',txt,parent); b.onclick=e=>{ e.stopPropagation(); audioInit(); sfx.pop(); fn(b); }; return b; }
+let shownView=null, adminMsg='', admin=false, sureReset=false, sureRestart=false;
 function render(){
   menu.innerHTML='';
+  const v=view; render0();
+  const box=menu.firstChild; if(box&&v!==shownView){ box.classList.add('in'); } shownView=v;
+}
+function render0(){
   if(view==='kapitel') return renderChapters();
   if(view==='slots') return renderSlots();
   if(view==='optionen') return renderOptions();
+  if(view==='admin') return admin?renderAdmin():renderPw();
+  sureReset=sureRestart=false;
   const box=el('div','mbox',undefined,menu);
   el('h1','','Home Sweet Mess',box);
   const cur=levelIdx===TUT?(tut?tut.back:S.level):levelIdx;
   el('p','sub','Spielstand '+SLOT+' · Kapitel '+chapterOf(cur)+' · '+roomTitle(cur),box);
   const fresh=!hasProgress(S);
   btn(tut?'▶ Weiter im Tutorial':fresh?'▶ Spielen':'▶ Weiterspielen',play,box,'big');
-  btn('📖 Kapitel',()=>{ view='kapitel'; render(); },box);
-  btn('💾 Spielstände',()=>{ view='slots'; confirmDel=0; render(); },box);
-  btn('🎓 Tutorial',startTutorial,box);
-  btn('⚙ Einstellungen',()=>{ view='optionen'; render(); },box);
-  btn('💾 Jetzt speichern',b=>{ saveNow(false); b.textContent='✓ Gespeichert'; b.disabled=true; setTimeout(()=>{ if(b.isConnected){ b.textContent='💾 Jetzt speichern'; b.disabled=false; } },1600); },box);
-  const row=el('div','row',undefined,box);
-  const ton=btn(muted?'🔇 Ton aus':'🔊 Ton an',()=>{ setMuted(!muted); ton.textContent=muted?'🔇 Ton aus':'🔊 Ton an'; },row);
-  const mus=btn(S.music?'🎵 Musik an':'🎵 Musik aus',()=>{ $('bMusic').click(); mus.textContent=S.music?'🎵 Musik an':'🎵 Musik aus'; },row);
-  // TEST: alles löschen, als hätte man die Seite noch nie geöffnet
-  const rs=btn('🧹 Alles zurücksetzen (Test)',()=>{
-    if(!rs.classList.contains('sure')){ rs.classList.add('sure'); rs.textContent='Wirklich alles löschen? Nochmal klicken'; return; }
-    resetAll();
-  },box,'test reset');
+  btn('Kapitel',()=>{ view='kapitel'; render(); },box);
+  btn('Einstellungen',()=>{ view='optionen'; render(); },box);
+  btn('Spielstände',()=>{ view='slots'; confirmDel=0; render(); },box);
+  const row=el('div','dez',undefined,box);
+  btn('🎓 Tutorial',startTutorial,row);
+  btn('💾 Speichern',b=>{ saveNow(false); b.textContent='✓ Gespeichert'; b.disabled=true; setTimeout(()=>{ if(b.isConnected){ b.textContent='💾 Speichern'; b.disabled=false; } },1600); },row);
+  btn('⭐ Album',()=>{ closeMenu(); $('bAlbum').click(); },row);
+  btn('📷 Foto',()=>{ closeMenu(); setTimeout(()=>$('bPhoto').click(),60); },row);
   el('div','ver',$('ver').textContent,box);
 }
-function head(box,title){ const t=el('div','top',undefined,box); btn('← Zurück',()=>{ view='main'; render(); },t); el('h2','',title,t); }
+function head(box,title){ const t=el('div','top',undefined,box); btn('←',()=>{ view='main'; render(); },t,'back'); el('h2','',title,t); }
+function sec(box,t){ const s=el('div','sec',undefined,box); el('div','st',t,s); return s; }
+function toggle(parent,label,on,fn){ const b=btn('',fn,parent,'tg'+(on?' on':'')); el('span','',label,b); el('i','',undefined,b); return b; }
 /* Einstellungen (gelten für das ganze Gerät) */
 function renderOptions(){
-  const box=el('div','mbox',undefined,menu); head(box,'⚙ Einstellungen');
+  const box=el('div','mbox',undefined,menu); head(box,'Einstellungen');
+  const UI=window.HSM_UI;
+  let s=sec(box,'Lautstärke');
+  if(UI) for(const [k,lab,isOn,flip] of [['sfx','Klänge',()=>!muted,()=>setMuted(!muted)],['mus','Musik',()=>S.music,()=>$('bMusic').click()]]){
+    const r=el('div','vol',undefined,s); el('span','',lab,r);
+    const inp=el('input','',undefined,r); inp.type='range'; inp.min=0; inp.max=100; inp.value=Math.round(UI.vol[k]*100);
+    const fill=()=>inp.style.setProperty('--v',inp.value+'%'); fill();
+    inp.oninput=()=>{ audioInit(); UI.setVol(k,inp.value/100); fill(); };
+    inp.onchange=()=>{ try{ sfx.pop(); }catch(e){} };
+    const t=btn(isOn()?'an':'aus',()=>{ flip(); t.textContent=isOn()?'an':'aus'; t.classList.toggle('off',!isOn()); r.classList.toggle('mute',!isOn()); },r,'mini'+(isOn()?'':' off'));
+    r.classList.toggle('mute',!isOn());
+  }
+  s=sec(box,'Darstellung');
+  const g=el('div','grid',undefined,s);
+  toggle(g,'Pixel-Look',pixel,()=>{ $('bPix').click(); render(); });
+  toggle(g,'Nacht',!!S.night,()=>{ $('bNight').click(); render(); });
+  btn('🎨 Raum-Thema wechseln',()=>$('bStyle').click(),s,'soft');
+  s=sec(box,'Steuerung');
   const on=smoothTurn();
-  const b=btn(on?'🔄 Stufenlos drehen: an':'🔄 Stufenlos drehen: aus',()=>{
-    try{ localStorage.setItem('hsm-glatt',smoothTurn()?'0':'1'); }catch(e){}
-    render();
-  },box,'big');
-  el('p','sub',on?(window.HSM_PEN?'Die Drehknöpfe drehen in kleinen Schritten, für Dinge und Möbel.':'R gedrückt halten dreht stufenlos, Shift+R andersherum. Gilt für Dinge und Möbel.')
-    :(window.HSM_PEN?'Die Drehknöpfe drehen in 8 Stufen (45°), für Dinge und Möbel.':'R dreht in 8 Stufen (45°), Shift+R andersherum. Gilt für Dinge und Möbel.'),box);
+  toggle(s,'Stufenlos drehen',on,()=>{ try{ localStorage.setItem('hsm-glatt',smoothTurn()?'0':'1'); }catch(e){} render(); });
+  el('p','hint',on?(window.HSM_PEN?'Die Drehknöpfe drehen in kleinen Schritten.':'R gedrückt halten dreht stufenlos, Shift+R andersherum.')
+    :(window.HSM_PEN?'Die Drehknöpfe drehen in 8 Stufen (45°).':'R dreht in 8 Stufen (45°), Shift+R andersherum.'),s);
+  if(UI) toggle(s,'Steuerungshilfe einblenden',UI.hilfe(),()=>{ UI.setHilfe(!UI.hilfe()); render(); });
+  if(levelIdx!==TUT){
+    const rs=btn(sureRestart?'Wirklich? Nochmal klicken – alles in diesem Raum geht zurück in die Kisten':'↺ Raum neu beginnen',()=>{
+      if(!sureRestart){ sureRestart=true; render(); return; }
+      sureRestart=false; closeMenu(); $('bRestart').click();
+    },box,'dezent'+(sureRestart?' sure':''));
+  }
 }
+/* Admin (Taste L, Passwort; nur für diese Sitzung) */
+function renderPw(){
+  const box=el('div','mbox adm',undefined,menu); head(box,'Admin');
+  const inp=el('input','pw',undefined,box); inp.type='password'; inp.placeholder='Passwort'; inp.autocomplete='off';
+  const msg=el('p','hint','',box);
+  const go=()=>{ if(inp.value==='1234-admin'){ admin=true; render(); } else { msg.textContent='Falsch.'; inp.value=''; inp.classList.remove('shake'); void inp.offsetWidth; inp.classList.add('shake'); } };
+  inp.addEventListener('keydown',e=>{ e.stopPropagation(); if(e.key==='Enter') go(); else if(e.key==='Escape'){ view='main'; render(); } });
+  btn('OK',go,box,'soft');
+  setTimeout(()=>inp.focus(),30);
+}
+function renderAdmin(){
+  const box=el('div','mbox adm',undefined,menu); head(box,'Admin');
+  const a=actors[0], UI=window.HSM_UI, T=window.HSM_TIERE||{};
+  let s=sec(box,'Fortschritt');
+  let r=el('div','grid',undefined,s);
+  toggle(r,'Kapitel 2 frei',!!S.travelled,()=>{ S.travelled=!S.travelled; persist(); render(); });
+  btn(sureReset?'Wirklich ALLES löschen?':'Alles zurücksetzen',()=>{ if(!sureReset){ sureReset=true; render(); return; } resetAll(); },r,'soft'+(sureReset?' sure':''));
+  s=sec(box,'Raum');
+  const AT=window.HSM_ADMIN_TOOLS;
+  if(AT){ r=el('div','grid',undefined,s);
+    for(const [k,t] of [['moebel','Alle Möbel aufstellen'],['einraeumen','Alles einräumen'],['alles','Raum komplett füllen'],['leeren','Raum leeren'],['leckerli','Leckerli auffüllen']])
+      btn(t,()=>{ let m; try{ m=AT[k](); }catch(e){ m='Fehler: '+e.message; } adminMsg=String(m==null?'':m); render(); },r,'soft');
+    if(adminMsg) el('p','hint',adminMsg,s); }
+  s=sec(box,'Level laden');
+  r=el('div','lv',undefined,s);
+  for(let n=0;n<TUT;n++){ const b=btn(String(n+1),()=>{ closeMenu(); if(levelIdx!==n) loadLevel(n); },r,n===levelIdx?'cur':''); b.title=roomTitle(n); }
+  s=sec(box,'Tier'+(a?' · '+a.kind+' · '+a.state+' · '+Math.round(a.mood||0)+'%':''));
+  if(!a){ el('p','hint','Kein Tier im Raum.',s); return; }
+  if(UI) toggle(s,'Einfrieren',UI.frozen,()=>{ UI.frozen=!UI.frozen; render(); });
+  r=el('div','grid',undefined,s);
+  const act=(t,fn)=>btn(t,()=>{ if(a.state==='held') return; a.grace=0; fn(); closeMenu(); },r,'soft');
+  act('💤 Nickerchen',()=>{ if(T.nap&&!T.nap(a)) toast('Rückzugsort nicht erreichbar'); });
+  act('🛋 Ausruhen',()=>{ if(T.rest&&!T.rest(a)) toast('Rückzugsort nicht erreichbar'); });
+  act('😾 Unfug',()=>{ a.mood=8; if(a.kind==='vac'||a.flyer||typeof mischief!=='function'||!mischief(a)){ a.state='idle'; a.t=0; } });
+  act('🥺 Betteln',()=>{ a.mood=Math.min(a.mood,45); if(a.kind==='vac') return;
+    a.wp=a.flyer?{x:rnd(-2,3),y:a.kind==='eule'?1.6:0.8,z:rnd(0,3)}:nearestFree(rnd(-2,3),rnd(0,3),a.rad); a.state='toBeg'; });
+  act('🍪 Leckerli',()=>{ const p=nearestFree(a.x+rnd(-1.5,1.5),a.z+rnd(-1.5,1.5),0.3); addTreat(p.x,p.z); });
+  r=el('div','grid',undefined,s);
+  btn('Aufmerksamkeit 0',()=>{ a.mood=0; a.grace=0; render(); },r,'soft');
+  btn('Aufmerksamkeit 100',()=>{ a.mood=100; render(); },r,'soft');
+}
+function toast(t){ const d=document.createElement('div'); d.className='panel toast'; d.textContent=t; document.body.appendChild(d); setTimeout(()=>d.remove(),1800); }
 function renderChapters(){
   const box=el('div','mbox wide',undefined,menu); head(box,'Kapitel');
   const cards=el('div','cards',undefined,box);
@@ -666,7 +778,6 @@ function renderChapters(){
       el('span','',(i+1)+' · '+roomTitle(n),b); el('span','',S.stickers['done'+n]?'✓':'',b); b.disabled=!c.open; }
     if(!c.open){ const l=el('div','lock',undefined,k); el('span','','🔒',l); el('div','','Räum erst alle Räume der 2000er fertig ein.',l); }
   }
-  if(!S.travelled) btn('🔓 Kapitel 2 freischalten (Test)',()=>{ S.travelled=true; persist(); render(); },box,'test');
 }
 function renderSlots(){
   const box=el('div','mbox wide',undefined,menu); head(box,'Spielstände');
@@ -728,6 +839,8 @@ function saveNow(show){
 addEventListener('keydown',e=>{ if((e.ctrlKey||e.metaKey)&&e.code==='KeyS'){ e.preventDefault(); e.stopImmediatePropagation(); if(!open) saveNow(true); } },true);
 // Esc öffnet und schließt das Menü (wenn gerade nichts getragen wird)
 window.HSM_KEYGATE=e=>{
+  if(open&&e.target&&e.target.tagName==='INPUT'&&e.key!=='Escape') return false;
+  if(e.code==='KeyL'&&!e.repeat&&!e.ctrlKey&&!e.metaKey&&!e.altKey&&!tut&&!run&&!dragging&&!petDrag&&(!open||view!=='admin')){ if(!open) openMenu('admin'); else { view='admin'; render(); } return true; }
   if(open){ if(e.key==='Escape'){ if(view!=='main'){ view='main'; render(); } else closeMenu(); } return true; }
   if(e.key==='Escape'&&!dragging&&!petDrag&&!boxDrag&&!HSM_NAH.focus&&$('album').hidden){ openMenu(); return true; }
   return false;

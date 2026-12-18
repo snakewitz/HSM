@@ -292,5 +292,13 @@ updateVac=function(a,dt){
   }
   a.g.position.set(a.x,0,a.z); a.g.rotation.y=a.heading;
 };
-window.HSM_TIERE={plan,restSpot,RZ,spotOn};
+// Admin: Ausruhen bzw. Nickerchen sofort auslösen (geht zum Rückzugsort)
+function rastNow(a,nap){
+  if(!a||a.state==='held') return false;
+  if(a.kind==='vac'){ a.dockCd=0; if(a.state!=='dock') a.state='idle'; return true; }
+  if(RESTING(a.state)&&a.rz){ if(nap){ a.state='nap'; a.t=20; a.zz=0.4; a.napT=0; } else { a.state='rest'; a.t=rnd(14,26); } return true; }
+  unpose(a); a.state='idle'; a.t=1; a.restCd=0; a.napT=nap?1e9:0; a.napNext=nap?1:rnd(180,300);
+  const ok=goRest(a); if(!ok){ a.napT=0; a.napNext=rnd(180,300); } return ok;
+}
+window.HSM_TIERE={plan,restSpot,RZ,spotOn,rest:a=>rastNow(a,false),nap:a=>rastNow(a,true)};
 })();
