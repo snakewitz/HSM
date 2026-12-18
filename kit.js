@@ -60,6 +60,7 @@ const palKind=(m,hex,leaf)=>{
   if(m.material.emissive&&m.material.emissive.getHex()) return null;
   const c=new T.Color(hex), h={}; c.getHSL(h); const ch=Math.max(c.r,c.g,c.b)-Math.min(c.r,c.g,c.b);
   if(leaf&&h.h>0.2&&h.h<0.47) return null;
+  if(h.h>0.47&&h.h<0.64&&h.l>0.76) return null;   // Spiegel und Glas behalten ihre Glasfarbe
   if(ch<0.14) return h.l<0.16?null:h.l>0.72?['cream',h]:['metal',h];
   if(h.h>0.03&&h.h<0.13&&h.l<0.74&&h.s<0.8) return ['wood',h];
   return ['col',h];
