@@ -28,6 +28,7 @@ Live: https://snakewitz.github.io/HSM/ (GitHub Pages, gebaut aus `main`).
 - Einheitliche Farben: Palette des Raums in `farben.js` eintragen (`KIT.palette`), jedes Möbel kann jede Palettenfarbe annehmen. Paletten dürfen sich zwischen Räumen unterscheiden.
 - Raumgröße und Grundrissform variabel und individuell.
 - Alles bisher Gewünschte: R dreht in 8 Schritten, F wechselt Variante und Farbe (bleibt auch nach Fehlplatzierung), weiche beruhigende Klänge, passende Item-Anzahl.
+- Eine eigene Tür in `tueren.js` (logisch platziert, nicht hinter Möbeln oder Fenstern, in allen Anordnungen frei).
 - Eigene Raum-Themen in `themen.js`. Fenster sitzen ganz in der Wand (nicht im Dach), nichts verdeckt sie.
 - Beispiele des Besitzers aus einem Level gelten immer für alle Level; per Skript über alle Level prüfen.
 
@@ -45,6 +46,7 @@ Die Skripte überschreiben nacheinander globale Funktionen; die Reihenfolge in `
 | `raeumeburg.js` | Turmzimmer, Gewölbeküche, Schmiede, Zauberturm |
 | `vielfalt.js` | zusätzliche Gegenstände für alle Räume (je Raum eigene) |
 | `nachschub.js` | Nachschub je Raum: weitere eigene Gegenstände und Möbel, damit Stauraum fast voll wird (Puffer 1–2 Plätze je Stauraum-Möbel); alte Spielstände bekommen fehlende Dinge in die Kisten |
+| `tueren.js` | Je Raum eine Tür, logisch gesetzt und in allen Möbel-Anordnungen frei: Zimmertür (Dachzimmer, Wohnzimmer, Spa-Bad), Sondertür (Diner-Schwingtür, Baumhaus-Falltür), Burg-Rundbogentür. Anklicken öffnet kurz (Blick dahinter, eigener Klang), das Tier schaut nach; davor bleibt Boden frei. Neue Level brauchen einen Eintrag in `DOORS` |
 | `farben.js` | Farbpaletten je Raum (`KIT.palette`) |
 | `themen.js` | Raum-Themen (🎨/C): färbt Wände, Rahmen, Boden, Leisten, Balken, Deko je Raum um (4 Themen + Original je Level, `THEMEN`); Möbel, Items, Kisten, Tiere bleiben. Neue Level brauchen einen Eintrag |
 | `fertig.js` | Fertig-Moment mit Erinnerungsfoto im Album, zufriedene Tiere im fertigen Raum, Rückgängig (Strg+Z), ruhige Musik |
