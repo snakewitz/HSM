@@ -42,3 +42,9 @@ narr_glocke.mp3
 hund_bell1.mp3 bis hund_bell5.mp3 (ersetzen die früheren Beller)
   aus „miniature dachshund bark indoors“ von ligidium, freesound.org (Nr. 192236), CC0
   https://freesound.org/s/192236/
+
+katze_miau1.mp3 bis katze_miau8.mp3 (ersetzen die früheren Miaus)
+  von trngle, freesound.org (Nr. 368006–368013, 362652), CC0
+
+hase_1/2/5/8.mp3, hase_hoch.mp3, kroete_1–3.mp3, kroete_hoch.mp3, sauger.mp3
+  vom Besitzer ausgesucht, freesound.org, CC0
