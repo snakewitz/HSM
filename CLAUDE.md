@@ -20,7 +20,7 @@ Live: https://snakewitz.github.io/HSM/ (GitHub Pages, gebaut aus `main`).
 - Keine Tipps und keine Wertung, wohin etwas gehört. Logisch angeordnete Räume, feste Einrastpunkte, nichts glitcht durcheinander, nichts flackert.
 - Tiere wollen vor allem Aufmerksamkeit und lassen sich hochheben; Unfug nur bei Vernachlässigung.
 - Stimmung: Blick nach draußen, Bewegung, eigene Raumklänge, Dinge zum Anklicken.
-- Große Räume beim Start ganz sichtbar; Mausrad zoomt, leeren Boden ziehen verschiebt. Die Kamerahöhe bleibt fest.
+- Große Räume beim Start ganz sichtbar; Mausrad zoomt, leeren Boden ziehen verschiebt, Q/E drehen. Rechte Maustaste halten und hoch/runter ziehen kippt die Ansicht (Rechtsklick = Standardwinkel, Einstellungen: Standard überschreiben/Reset, `HSM_CAM` in kit.js). Im Tutorial bleibt der Winkel fest.
 - Schlichte Oberfläche. Bisher nur für den PC.
 
 ## Voraussetzungen für jedes neue Level

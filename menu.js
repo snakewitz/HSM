@@ -711,7 +711,7 @@ function renderOptions(){
     :(window.HSM_PEN?'Die Drehknöpfe drehen in 8 Stufen (45°).':'R dreht in 8 Stufen (45°), Shift+R andersherum.'),s);
   if(UI) toggle(s,'Steuerungshilfe einblenden',UI.hilfe(),()=>{ UI.setHilfe(!UI.hilfe()); render(); });
   if(!window.HSM_PEN&&window.HSM_CAM){
-    el('p','hint','Rechte Maustaste halten und ziehen dreht die Ansicht, ein Rechtsklick springt zurück zum Standardwinkel.',s);
+    el('p','hint','Rechte Maustaste halten und nach oben oder unten ziehen kippt die Ansicht (links/rechts drehen: Q und E), ein Rechtsklick springt zurück zum Standardwinkel.',s);
     const saved=b=>{ const t=b.textContent; b.textContent='✓ Gespeichert'; b.disabled=true; setTimeout(()=>{ if(b.isConnected){ b.textContent=t; b.disabled=false; } },1400); };
     btn('Kamerawinkel-Standard überschreiben',b=>{ HSM_CAM.setDefault(); saved(b); },s,'soft');
     btn('Reset',b=>{ HSM_CAM.reset(); saved(b); },s,'soft');

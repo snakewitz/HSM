@@ -380,7 +380,7 @@ updateFurn=function(dt){
   _updateFurn(dt);
   const k=1-Math.exp(-dt*6);
   TARGET.lerp(focus?focus.to:HOME,k);
-  { const e=focus&&focus.top?TOP_EL:EL0; EL+=(e-EL)*k; if(Math.abs(e-EL)<0.002) EL=e; }
+  { const e=focus&&focus.top?TOP_EL:(window.HSM_CAM?HSM_CAM.el():EL0); EL+=(e-EL)*k; if(Math.abs(e-EL)<0.002) EL=e; }
   lamp.intensity+=((focus?0.75:0)-lamp.intensity)*k;
   if(focus){ if(!focus.c.target) leave(false); else fillBar(); }
 };
@@ -477,7 +477,7 @@ updateFurn=function(dt){ _updateFurn2(dt); try{ autoFocus(dt); }catch(e){ auto=n
 const _loadLevel=loadLevel;
 loadLevel=function(n){
   auto=null; hov={c:null,t:0}; openAtGrab=null; block=null; cool=0; showRing(0);
-  leave(false); ghosts=[]; EL=EL0; TARGET.copy(HOME); lamp.intensity=0; celebrated.clear();
+  leave(false); ghosts=[]; EL=window.HSM_CAM?HSM_CAM.el():EL0; TARGET.copy(HOME); lamp.intensity=0; celebrated.clear();
   _loadLevel(n);
 };
 
