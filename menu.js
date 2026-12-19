@@ -710,6 +710,13 @@ function renderOptions(){
   el('p','hint',on?(window.HSM_PEN?'Die Drehknöpfe drehen in kleinen Schritten.':'R gedrückt halten dreht stufenlos, Shift+R andersherum.')
     :(window.HSM_PEN?'Die Drehknöpfe drehen in 8 Stufen (45°).':'R dreht in 8 Stufen (45°), Shift+R andersherum.'),s);
   if(UI) toggle(s,'Steuerungshilfe einblenden',UI.hilfe(),()=>{ UI.setHilfe(!UI.hilfe()); render(); });
+  if(!window.HSM_PEN&&window.HSM_CAM){
+    el('p','hint','Rechte Maustaste halten und ziehen dreht die Ansicht, ein Rechtsklick springt zurück zum Standardwinkel.',s);
+    const saved=b=>{ const t=b.textContent; b.textContent='✓ Gespeichert'; b.disabled=true; setTimeout(()=>{ if(b.isConnected){ b.textContent=t; b.disabled=false; } },1400); };
+    btn('Kamerawinkel-Standard überschreiben',b=>{ HSM_CAM.setDefault(); saved(b); },s,'soft');
+    btn('Reset',b=>{ HSM_CAM.reset(); saved(b); },s,'soft');
+    el('p','hint','Überschreiben: der aktuelle Winkel wird zum Standard. Reset: der Standard ist wieder der Winkel des Spiels.',s);
+  }
   if(levelIdx!==TUT){
     const rs=btn(sureRestart?'Wirklich? Nochmal klicken – alles in diesem Raum geht zurück in die Kisten':'↺ Raum neu beginnen',()=>{
       if(!sureRestart){ sureRestart=true; render(); return; }

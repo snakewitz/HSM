@@ -579,6 +579,40 @@ loadLevel=function(n){
   // Möbel landen immer in der Möbel-Kiste
   queue=queue.map(k=>k.startsWith('m_')?k.split(':').slice(0,2).join(':'):k); applyNight();
 };
+/* ---------- Kamerawinkel: rechte Maustaste halten dreht die Ansicht, Rechtsklick springt zum Standardwinkel ---------- */
+const CAM_BUILTIN=Math.PI/4, CAM_KEY='hsm-camaz';
+const camDefault=()=>{ try{ const v=localStorage.getItem(CAM_KEY); if(v!==null&&isFinite(+v)) return +v; }catch(e){} return CAM_BUILTIN; };
+const camNear=t=>t+Math.round((azT-t)/(Math.PI*2))*Math.PI*2;   // gleicher Winkel, aber in der Nähe des aktuellen (kein Vollkreis-Zurückdrehen)
+const camOff=()=>Math.abs(azT-camNear(camDefault()))>0.02;
+function camHome(){ azT=camNear(camDefault()); }
+window.HSM_CAM={
+  builtin:CAM_BUILTIN, def:camDefault, home:camHome,
+  setDefault(){ try{ localStorage.setItem(CAM_KEY,String(((azT%(Math.PI*2))+Math.PI*2)%(Math.PI*2))); }catch(e){} },   // aktuellen Winkel zum neuen Standard machen
+  reset(){ try{ localStorage.removeItem(CAM_KEY); }catch(e){} camHome(); }                                          // zurück auf den Winkel des Spiels
+};
+az=azT=camDefault();
+{
+  let rd=null, swallow=false;
+  const usable=()=>levelIdx<10&&!dragging&&!petDrag&&!HSM_NAH.focus;
+  addEventListener('pointerdown',e=>{ if(e.button===2&&e.target===canvas&&e.pointerType==='mouse'&&usable()){ rd={x:e.clientX,moved:false}; swallow=false; } },true);
+  addEventListener('pointermove',e=>{
+    if(!rd) return;
+    if(!(e.buttons&2)||!usable()){ rd=null; return; }
+    const dx=e.clientX-rd.x; if(!rd.moved&&Math.abs(dx)<5) return;
+    rd.moved=true; rd.x=e.clientX; azT+=dx*0.008; az=azT; canvas.style.cursor='ew-resize';
+  },true);
+  addEventListener('pointerup',e=>{
+    if(e.button!==2||!rd) return;
+    if(rd.moved) swallow=true;                                  // war ein Drehen
+    else if(camOff()){ camHome(); sfx.pop(); swallow=true; }    // Rechtsklick: zurück zum Standardwinkel
+    rd=null;
+  },true);
+  // Rechtsklick ohne Drehen und schon am Standardwinkel: setzt wie bisher ein Leckerli
+  addEventListener('contextmenu',e=>{
+    if(e.target!==canvas||dragging||levelIdx>=10) return;
+    if(rd||swallow){ swallow=false; e.preventDefault(); e.stopImmediatePropagation(); }
+  },true);
+}
 /* einmal nach dem großen Umbau: alle Räume fangen neu an, der alte Stand bleibt als Sicherung */
 function start(){
   if(S.muster===2) return;

@@ -409,10 +409,12 @@ function contUnderPointer(){
   for(let q=hit.object;q;q=q.parent){ if(q.userData.cont&&conts.includes(q.userData.cont)) return q.userData.cont; const ff=furns.find(x=>x.g===q); if(ff){ f=ff; break; } }
   if(!f) return null;
   const own=conts.filter(c=>c.f===f||surfs.some(s=>s.cont===c&&s.furn===f)); if(!own.length) return null;
-  if(own.length===1) return own[0];
+  // Platte, Deckel oder Aufsatz über dem Fach zählen nicht: Dinge, die man oben abstellt, lösen keine Nahansicht aus
+  const topOf=c=>Math.max(...surfs.filter(s=>s.cont===c&&!s.rail&&s.clear<50).map(s=>s.y+s.clear),0);
+  if(own.length===1) return hit.point.y>topOf(own[0])+0.04?null:own[0];
   const p=hit.point; let best=null, bd=1e9;   // der Fachkasten, dessen Böden dem Treffer am nächsten liegen
   for(const c of own) for(const s of surfs){ if(s.cont!==c||!s.o) continue; const l=toLocal(s,p.x,p.z), d=Math.max(0,Math.abs(l.u)-s.hw)+Math.max(0,Math.abs(l.v)-s.hd)+Math.max(0,s.y-p.y,p.y-(s.y+Math.min(s.clear,1.6))); if(d<bd){ bd=d; best=c; } }
-  return bd<0.6?best:null;
+  return bd<0.6&&best&&p.y<=topOf(best)+0.04?best:null;
 }
 function fitsIn(it,c){
   for(const s of surfs){
