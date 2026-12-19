@@ -338,6 +338,17 @@ function leave(close){
   const f=focus; focus=null; doorsSee(f.c,false); if(close) f.c.target=0;
   azT=f.prev.az; zoomT=f.prev.zoom; bar.hidden=true;
 }
+// In der Draufsicht ist alles über dem Fach durchsichtig: dann darf die Ablage auch nicht dort oben landen
+// (vorher fing z. B. die Platte des TV-Schranks das Item ab, obwohl man in die offene Schublade zielte)
+const _surfaceHit=surfaceHit;
+surfaceHit=function(filter,item){
+  const all=_surfaceHit(filter,item);
+  if(!focus||!focus.top||!item) return all;
+  const c=focus.c, inC=h=>h&&h.cand&&((h.cand.surf&&h.cand.surf.cont===c)||(h.cand.item&&h.cand.item.baseSurf&&h.cand.item.baseSurf.cont===c));
+  if(inC(all)) return all;
+  const own=_surfaceHit(s=>s.cont===c&&(!filter||filter(s)),null);
+  return inC(own)?own:all;
+};
 // Klick ins Innere eines offenen Schranks / einer offenen Schublade (nicht auf Tür oder Front)
 function inside(){
   ray.setFromCamera(ndc,camera);
@@ -358,6 +369,8 @@ function inside(){
 // Erster Klick öffnet nur; die Ansicht kommt erst mit einem Klick ins Innere. Schließen beendet sie.
 const _setOpen=setOpen;
 setOpen=function(c,v){
+  // beim Ziehen öffnet nur noch das Verweilen (autoFocus) etwas; das sofortige Aufspringen des Grundspiels schloss sonst die fokussierte Nachbarschublade
+  if(v&&dragging&&!autoOpening) return;
   const was=c.target; _setOpen(c,v);
   if(was!==c.target&&!c.target&&focus&&focus.c===c) leave(false);
 };
@@ -374,9 +387,20 @@ updateFurn=function(dt){
 
 /* Mit einem Item in der Hand kurz über einem Schrank oder einer Schublade verweilen:
    geht auf und die Ansicht fokussiert darauf (nur wenn das Item hineinpasst).
-   Nach dem Ablegen geht die Ansicht zurück und der Schrank schließt sich wieder. */
-const DWELL=0.4, AWAY=1.0, BACK=0.35, SWITCH=0.8, COOL=0.7; // SWITCH: Wechsel zu einer anderen Schublade braucht länger; COOL: Ruhe nach dem Öffnen (Kamera fährt noch)
-let cool=0, block=null, hov={c:null,t:0}, auto=null, openAtGrab=null;   // auto: {c,wasOpen,away,drop}; openAtGrab: was beim Hochnehmen schon offen war
+   Nach dem Ablegen geht die Ansicht zurück und der Schrank schließt sich wieder.
+   Gegen Schleifen: Die Kamerafahrt schiebt andere Dinge unter den ruhenden Zeiger. Darum zählt nach jeder
+   Fahrt erst wieder, was der Zeiger danach selbst tut (Ruhepunkt p0, gesetzt wenn die Kamera steht). */
+const DWELL=0.4, SWITCH=0.45, AWAY=0.7, BACK=0.35, COOL=0.6, MOVED=8;   // MOVED: Pixel, ab denen der Zeiger als bewegt gilt
+let autoOpening=false, cool=0, block=null, hov={c:null,t:0}, auto=null, openAtGrab=null;   // auto: {c,wasOpen,away,drop,p0}; block: {c} bis der Zeiger c verlassen hat
+const dwRing=document.createElement('div');
+dwRing.style.cssText='position:fixed;left:0;top:0;width:30px;height:30px;margin:-15px 0 0 -15px;border-radius:50%;pointer-events:none;z-index:30;opacity:0;transition:opacity .12s;'+
+  '-webkit-mask:radial-gradient(circle,transparent 9px,#000 10px);mask:radial-gradient(circle,transparent 9px,#000 10px)';
+document.body.appendChild(dwRing);
+function showRing(f){
+  if(f<=0){ dwRing.style.opacity=0; return; }
+  dwRing.style.opacity=0.9; dwRing.style.transform=`translate(${ptr.x+18}px,${ptr.y+18}px)`;
+  dwRing.style.background=`conic-gradient(#ffe9a8 ${f*360}deg, rgba(255,255,255,.18) 0)`;
+}
 function contUnderPointer(){
   ray.setFromCamera(ndc,camera);
   const hit=ray.intersectObjects(furns.filter(f=>f.g.visible).map(f=>f.g),true).find(h=>h.object.visible&&h.object.material!==OUT_MAT);
@@ -398,43 +422,59 @@ function fitsIn(it,c){
   }
   return false;
 }
+function openAuto(c){
+  hov={c:null,t:0};
+  if(auto){ const a=auto; auto=null; if(!a.wasOpen) setOpen(a.c,false); }
+  const wasOpen=!!(openAtGrab&&openAtGrab.has(c));
+  if(!wasOpen){ autoOpening=true; try{ setOpen(c,1); } finally{ autoOpening=false; } }
+  enter(c); cool=COOL;
+  if(focus&&focus.c===c) auto={c,wasOpen,away:0,drop:0,p0:null};
+}
+function closeAuto(){
+  const a=auto; auto=null; hov={c:null,t:0}; block={c:a.c}; cool=COOL;
+  if(focus&&focus.c===a.c) leave(!a.wasOpen); else if(!a.wasOpen) setOpen(a.c,false);
+}
 function autoFocus(dt){
   const it=dragging&&dragging.item;
   if(it&&!openAtGrab) openAtGrab=new Set(conts.filter(c=>c.target===1)); else if(!it) openAtGrab=null;
   if(auto&&!it){   // abgelegt: kurz zeigen, dann zurück
-    auto.drop+=dt;
+    showRing(0); auto.drop+=dt;
     if(auto.drop>=BACK){ const a=auto; auto=null; if(focus&&focus.c===a.c) leave(!a.wasOpen); else if(!a.wasOpen) setOpen(a.c,false); }
     return;
   }
-  if(!it||it.def.mobel||it.def.wall){ hov={c:null,t:0}; if(!it) block=null; return; }
-  if(focus&&!auto) return;   // selbst geöffnete Ansicht bleibt wie sie ist
-  cool-=dt; if(cool>0){ hov={c:null,t:0}; return; }
+  if(!it||it.def.mobel||it.def.wall){ hov={c:null,t:0}; showRing(0); if(!it) block=null; return; }
+  if(focus&&!auto){ showRing(0); return; }   // selbst geöffnete Ansicht bleibt wie sie ist
+  if(cool>0){ cool-=dt; hov={c:null,t:0}; showRing(0); return; }   // Kamera fährt noch: nichts entscheiden
   const c=contUnderPointer();
-  // Zeiger seit dem Öffnen kaum bewegt: alles, was sich unter ihm ändert, kommt nur von der Kamerafahrt
-  const still=q=>q&&Math.hypot(ndc.x-q.x,ndc.y-q.y)<0.1;
-  if(auto&&still(auto.p0)){ auto.away=0; hov={c:null,t:0}; return; }
-  if(block&&!still(block.p)) block=null;
+  if(block&&c!==block.c) block=null;   // erst wenn der Zeiger die zugefahrene Schublade verlassen hat, darf sie wieder auf
   if(auto){
-    // zielt die Ablage-Vorschau schon in die offene Schublade, bleibt sie offen, egal was der Strahl sonst trifft
+    if(!auto.p0){ auto.p0={x:ptr.x,y:ptr.y}; }   // Kamera steht: Ruhepunkt merken
+    const moved=Math.hypot(ptr.x-auto.p0.x,ptr.y-auto.p0.y)>MOVED;
+    // zielt die Ablage-Vorschau in die offene Schublade, bleibt sie offen, egal was der Strahl sonst trifft
     const aim=typeof hover!=='undefined'&&hover&&hover.surf&&hover.surf.cont===auto.c;
-    if(c===auto.c||aim){ auto.away=0; hov={c:null,t:0}; return; }
-    if(!c){ auto.away+=dt; if(auto.away>=AWAY){ const a=auto; auto=null; block={c:a.c,p:{x:ndc.x,y:ndc.y}}; leave(!a.wasOpen); } return; }
+    if(!moved||aim||c===auto.c){ auto.away=0; hov={c:null,t:0}; showRing(0); return; }
+    if(c&&!c.locked&&fitsIn(it,c)){   // andere Schublade: nach kurzem Verweilen dorthin wechseln
+      auto.away=0;
+      if(hov.c!==c) hov={c,t:0};
+      hov.t+=dt; showRing(hov.t/SWITCH);
+      if(hov.t>=SWITCH){ showRing(0); openAuto(c); }
+      return;
+    }
+    hov={c:null,t:0}; showRing(0);
+    auto.away+=dt; if(auto.away>=AWAY) closeAuto();
+    return;
   }
-  if(!c||c.locked||!fitsIn(it,c)||(block&&block.c===c)){ hov={c:null,t:0}; return; }
-  if(hov.c!==c){ hov={c,t:0}; return; }
-  hov.t+=dt; if(hov.t<(auto?SWITCH:DWELL)) return;
-  hov={c:null,t:0};
-  if(auto){ const a=auto; auto=null; if(!a.wasOpen) setOpen(a.c,false); }
-  const wasOpen=!!(openAtGrab&&openAtGrab.has(c));
-  if(!wasOpen) setOpen(c,1);
-  enter(c); cool=COOL; if(focus&&focus.c===c) auto={c,wasOpen,away:0,drop:0,p0:{x:ndc.x,y:ndc.y}};
+  if(!c||c.locked||!fitsIn(it,c)||(block&&block.c===c)){ hov={c:null,t:0}; showRing(0); return; }
+  if(hov.c!==c){ hov={c,t:0}; }
+  hov.t+=dt; showRing(hov.t/DWELL);
+  if(hov.t>=DWELL){ showRing(0); openAuto(c); }
 }
 const _updateFurn2=updateFurn;
 updateFurn=function(dt){ _updateFurn2(dt); try{ autoFocus(dt); }catch(e){ auto=null; if(!window._afErr){ window._afErr=1; console.warn('autoFocus',e); } } };
 
 const _loadLevel=loadLevel;
 loadLevel=function(n){
-  auto=null; hov={c:null,t:0}; openAtGrab=null;
+  auto=null; hov={c:null,t:0}; openAtGrab=null; block=null; cool=0; showRing(0);
   leave(false); ghosts=[]; EL=EL0; TARGET.copy(HOME); lamp.intensity=0; celebrated.clear();
   _loadLevel(n);
 };
