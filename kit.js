@@ -318,7 +318,7 @@ function nextVariant(it_){
 addEventListener('keydown',e=>{
   if(e.code!=='KeyF') return;
   if(dragging&&dragging.item.def.mobel){ e.stopImmediatePropagation(); if(!e.repeat) nextVariant(dragging.item); return; }
-  if(!dragging&&ROOMS[levelIdx]&&!HSM_NAH.focus){ const f=fixedAt(); if(f){ e.stopImmediatePropagation(); if(!e.repeat) recolorFixed(f); } }
+  if(!dragging&&ROOMS[levelIdx]){ const t=colorTarget(); if(t){ e.stopImmediatePropagation(); if(!e.repeat) recolorTarget(t); } }
 },true);
 const _rotateSlot=rotateSlot;
 rotateSlot=function(dir){ if(dragging&&dragging.item.def.mobel){ turnMobel(dragging.item,dir); return; } _rotateSlot(dir); };
@@ -338,7 +338,7 @@ updateHover=function(dt){
   footMark.visible=false; _updateHover(dt);
   // klein unten in der Mitte: was man gerade in der Hand hat
   if(dragging&&!petDrag){ tip.textContent='✋ '+dragging.item.def.name; tip.hidden=false; }
-  if(!dragging&&!petDrag&&ROOMS[levelIdx]&&!HSM_NAH.focus&&fixedAt()){ tip.textContent=window.HSM_PEN?'Antippen: andere Farbe':'F andere Farbe'; tip.hidden=false; }
+  if(!dragging&&!petDrag&&ROOMS[levelIdx]){ const t=colorTarget(); if(t&&!(window.HSM_PEN&&t.kind!=='fixed')){ tip.textContent=window.HSM_PEN?'Antippen: andere Farbe':'F andere Farbe'; tip.hidden=false; } }
   if(!dragging&&!petDrag){ const o=pickAtPointer(); if(o&&o.tap) canvas.style.cursor='pointer'; else if(o&&o.mobel) canvas.style.cursor='grab'; else if(!o) canvas.style.cursor='move'; }
 };
 const _endDrag=endDrag;
@@ -516,6 +516,40 @@ function recolorFixed(f){
   const n=(ROOMS[levelIdx].palette||ROOMS[levelIdx].tints).length+1; tint[f.id]=((tint[f.id]||0)+1)%n; if(!tint[f.id]) delete tint[f.id];
   paint(f); sfx.pop(); const r=f.rect; puff((r.x0+r.x1)/2,1.2,(r.z0+r.z1)/2,0.9); saveGame();
 }
+/* F über etwas Platziertem (ohne Anklicken): feste Möbel, selbst aufgestellte Möbel und abgelegte Dinge wechseln ihre Farbe,
+   sofern sie andere Farboptionen haben. Im Tutorial bleibt alles beim Alten (nur feste Möbel). */
+const inTutorial=()=>levelIdx>=10;   // Level 10 = Tutorial (bleibt unverändert)
+function nextItemVariant(it){   // nächste Farbvariante gleicher Größe, sonst -1
+  const vs=VARIANTS[it.type]; if(!vs||vs.length<2||it.state!=='placed') return -1;
+  const dim=(x)=>[x.r||it.def.r,x.h||it.def.h].join(':'), cur=dim(variantOf(it.type,it.v));
+  for(let k=1;k<vs.length;k++){ const w=(it.v+k)%vs.length, x=vs[w]; if(!x.hide&&dim(x)===cur) return w; }
+  return -1;
+}
+function colorTarget(){
+  const o=pickAtPointer();
+  if(!inTutorial()){
+    if(o&&o.item&&nextItemVariant(o.item)>=0) return {kind:'item',it:o.item};
+    if(o&&o.mobel&&!HSM_NAH.focus&&(VARIANTS[o.mobel.k]||[]).filter(v=>!v.hide).length>=2&&placed.includes(o.mobel)) return {kind:'mobel',rec:o.mobel};
+  }
+  if(HSM_NAH.focus) return null;
+  const f=fixedAt(); return f?{kind:'fixed',f}:null;
+}
+function recolorTarget(t){
+  if(t.kind==='fixed') return recolorFixed(t.f);
+  if(t.kind==='item'){
+    const it=t.it, w=nextItemVariant(it); if(w<0) return;
+    it.v=w; const g=it.group; for(let i=g.children.length-1;i>=0;i--) g.remove(g.children[i]);
+    buildItem(g,it.type,it.v,it.stand||undefined); sfx.pop(); puff(it.x,it.y+it.h*0.5,it.z,0.5); saveGame(); return;
+  }
+  // selbst aufgestelltes Möbel: kurz aufnehmen, nächste Variante, am selben Platz wieder hinstellen (Inhalt wandert mit)
+  const rec=t.rec; lift(rec); const it_=dragging&&dragging.item; if(!it_) return;
+  dragging=null; hover=null; footMark.visible=false; tip.hidden=true;
+  nextVariant(it_);
+  items.splice(items.indexOf(it_),1); scene.remove(it_.group);
+  const bump=sfx.bump; sfx.bump=()=>{};
+  try{ settleLoad(commit(it_.type,it_.v,it_.home.x,it_.home.z,it_.home.face),it_); } finally{ sfx.bump=bump; }
+  saveGame();
+}
 function register(n,d){
   ROOMS[n]=d;
   BUILDERS[n]=()=>{
@@ -553,6 +587,6 @@ function start(){
 }
 /* Punkt lx/lz im Möbel-Raster einer Anordnung [x,z,Richtung] in Weltkoordinaten */
 const at=(p,lx,lz)=>{ const q=FACES[p[2]||'S'][2], c=Math.cos(q), s=Math.sin(q); return {x:p[0]+lx*c+lz*s,z:p[1]-lx*s+lz*c,ry:q}; };
-return {yawOf,ROOMS,MOBEL,palette,register,at,start,mobel,kasten,hot,it,col,legs,ring,liveCanvas,screen,deco,block,quiet,floorFor,polyShell,inPoly,canPlace,commit,footprint,fixedAt,recolorFixed,unplace,
+return {colorTarget,recolorTarget,nextItemVariant,yawOf,ROOMS,MOBEL,palette,register,at,start,mobel,kasten,hot,it,col,legs,ring,liveCanvas,screen,deco,block,quiet,floorFor,polyShell,inPoly,canPlace,commit,footprint,fixedAt,recolorFixed,unplace,
   get placed(){ return placed; },get amb(){ return amb; },get home(){ return HOME; }};
 })();
