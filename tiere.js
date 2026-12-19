@@ -189,6 +189,10 @@ const RESTING=s=>s==='rest'||s==='nap'||s==='toRest';
 function unpose(a){
   if(!a._posed) return; a._posed=false;
   a.g.scale.set(1,1,1); if(a.head) a.head.rotation.x=0;
+  const o=a._o; if(!o) return;   // Kapitel-1-Haltung zurücksetzen
+  a.body.position.y=o.by; a.body.scale.set(1,1,1); a.inner.rotation.copy(o.ir);
+  a.head.position.copy(o.hp); a.head.rotation.copy(o.hr); a.head.scale.set(1,1,1);
+  a.tail.rotation.copy(o.tr); a.legs.forEach((l,i)=>{ l.position.copy(o.lp[i]); l.rotation.set(0,0,0); l.scale.set(1,1,1); });
 }
 function beginRest(a,it){
   a.rz=it; a.state='rest'; a.t=rnd(14,26); a.goRest=null; a.moving=false;
@@ -211,13 +215,44 @@ pickPetGoal=function(a){
   if(a.y<=0.05&&!treats.length&&a.mood>=40&&(a.restCd||0)<=0&&Math.random()<0.45&&goRest(a)) return;
   _pick(a);
 };
-function pose(a,dt){
+function pose1(a,dt){
   a._posed=true; const nap=a.state==='nap', k=Math.min(1,dt*6);
   const sy=nap?0.78:0.86; a.g.scale.x+=(1.06-a.g.scale.x)*k; a.g.scale.z+=(1.06-a.g.scale.z)*k; a.g.scale.y+=(sy-a.g.scale.y)*k;
   if(a.legs) a.legs.forEach(l=>l.rotation.x*=1-k);
   if(a.head) a.head.rotation.x+=((nap?0.45:0.1)-a.head.rotation.x)*k;
   if(a.tail){ a.tailT=(a.tailT||0)+dt*(nap?0.8:2); a.tail.rotation.y=Math.sin(a.tailT)*0.3; }
   if(a.wings) a.wings.forEach((w,i)=>w.rotation.z=(i?1:-1)*0.1);
+}
+/* Kapitel 1: eigene Haltungen. Ausruhen = entspannt daliegen und sich umsehen, Nickerchen = einrollen und atmen. */
+const CH1=k=>k==='dog'||k==='cat'||k==='turtle'||k==='rabbit';
+function pose(a,dt){
+  if(!CH1(a.kind)||!a.body||!a.legs||a.legs.length<4) return pose1(a,dt);
+  a._posed=true;
+  if(!a._o) a._o={by:a.body.position.y,hp:a.head.position.clone(),hr:a.head.rotation.clone(),tr:a.tail.rotation.clone(),ir:a.inner.rotation.clone(),lp:a.legs.map(l=>l.position.clone())};
+  const o=a._o, nap=a.state==='nap', k=Math.min(1,dt*4), t=(a.poseT=(a.poseT||0)+dt), kind=a.kind;
+  const to=(obj,prop,v,kk)=>{ obj[prop]+=(v-obj[prop])*(kk||k); };
+  const sway=(f,amp)=>Math.sin(t*f)*amp*Math.max(0,Math.min(1,Math.sin(t*f*0.5)*3));   // schaut sich um, hält dann kurz still
+  const br=Math.sin(t*(nap?1.3:(kind==='rabbit'?3:2)));
+  // Zielwerte je Tier und Zustand
+  const P={y:o.by,front:0,back:0,legS:1,headX:0,headY:0,headZ:o.hp.z,headS:1,tailX:o.tr.x,tailY:0};
+  if(kind==='dog'){
+    Object.assign(P,{y:nap?0.25:0.27,front:-1.35,back:1.25,headX:nap?0.7:0.05,headY:nap?0.6:sway(0.9,0.6),tailY:nap?0.8:Math.sin(t*1.6)*0.3});
+  } else if(kind==='cat'){
+    Object.assign(P,{y:nap?0.18:0.2,legS:0.28,headX:nap?0.85:0.05,headY:nap?0.4:sway(0.8,0.55),tailX:-1.45,tailY:nap?1.1:Math.sin(t*0.9)*0.3});
+  } else if(kind==='rabbit'){
+    Object.assign(P,{y:nap?0.24:0.27,legS:0.3,headX:nap?0.65:0.1,headY:nap?0.3:sway(1.1,0.5),tailY:0});
+    if(!nap) P.headS=1+Math.sin(t*14)*0.025*Math.max(0,Math.sin(t*0.7));   // Näschen zuckt
+  } else {   // Schildkröte
+    Object.assign(P,{y:nap?0.26:0.3,legS:nap?0.2:0.4,headX:0,headY:nap?0:sway(0.7,0.7),headZ:nap?o.hp.z-0.22:o.hp.z,headS:nap?0.55:1});
+  }
+  to(a.body.position,'y',P.y+br*0.008);
+  a.body.scale.y+=((1+br*(nap?0.035:0.02))-a.body.scale.y)*Math.min(1,dt*8);
+  to(a.inner.rotation,'x',0); to(a.inner.rotation,'z',0);
+  to(a.head.rotation,'x',P.headX); to(a.head.rotation,'y',P.headY); to(a.head.position,'z',P.headZ);
+  to(a.head.scale,'x',P.headS); to(a.head.scale,'y',P.headS); to(a.head.scale,'z',P.headS);
+  a.legs.forEach((l,i)=>{ to(l.rotation,'x',i<2?P.front:P.back); to(l.scale,'y',P.legS); });
+  to(a.tail.rotation,'x',P.tailX); to(a.tail.rotation,'y',P.tailY);
+  a.g.scale.set(1,1,1);
 }
 const _upd=updatePet;
 updatePet=function(a,dt){

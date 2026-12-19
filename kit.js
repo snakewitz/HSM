@@ -529,7 +529,8 @@ function colorTarget(){
   const o=pickAtPointer();
   if(!inTutorial()){
     if(o&&o.item&&nextItemVariant(o.item)>=0) return {kind:'item',it:o.item};
-    if(o&&o.mobel&&!HSM_NAH.focus&&(VARIANTS[o.mobel.k]||[]).filter(v=>!v.hide).length>=2&&placed.includes(o.mobel)) return {kind:'mobel',rec:o.mobel};
+    const rec=o&&(o.mobel||(o.cont&&placed.find(r=>r.furn===o.cont.f)));   // auch über Schublade oder Tür eines aufgestellten Möbels
+    if(rec&&!HSM_NAH.focus&&(VARIANTS[rec.k]||[]).filter(v=>!v.hide).length>=2&&placed.includes(rec)) return {kind:'mobel',rec};
   }
   if(HSM_NAH.focus) return null;
   const f=fixedAt(); return f?{kind:'fixed',f}:null;

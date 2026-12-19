@@ -9,10 +9,13 @@
 (()=>{
 const {it}=KIT, RX=Math.PI/2;
 const ring=(g,R,t,c,y,o)=>add(g,new T.TorusGeometry(R,t,7,22),c,0,y,0,Object.assign({r:[RX,0,0]},o||{}));
+// Kapitel 1: Rückzugsorte größer, damit die Tiere (Dackel ~1,6 lang) wirklich hineinpassen
+const K={rz_hundekorb:1.6,rz_kratzbaum:1.4,rz_ladestation:1.6,rz_steinhoehle:1.6,rz_heuhaus:1.5};
+const rz=(key,name,r,h,build,opts)=>it(key,name,r*K[key],h*K[key],g=>{ const s=new T.Group(); s.scale.setScalar(K[key]); g.add(s); build(s); },opts);
 const glow=(c,e,i)=>({out:0,m:{emissive:e,emissiveIntensity:i||0.9,color:c}});
 
 /* 0 Dachzimmer, Dackel: ovales gepolstertes Körbchen mit Knochen */
-it('rz_hundekorb','Hundekörbchen',0.62,0.32,g=>{
+rz('rz_hundekorb','Hundekörbchen',0.62,0.32,g=>{
   cy(g,0.58,0.55,0.1,0x8a5a3a,0,0.05,0,{s:[1,1,0.8]},20);
   ring(g,0.5,0.1,0xb07a4a,0.2,{s:[1,0.8,1]});
   cy(g,0.44,0.44,0.08,0xd85a5a,0,0.13,0,{s:[1,1,0.8],out:0.03},20);
@@ -23,7 +26,7 @@ it('rz_hundekorb','Hundekörbchen',0.62,0.32,g=>{
 },{rueckzug:true,low:true});
 
 /* 1 Retro-Diner, Katze: Kratzbaum mit Höhle, Plattform und Spielball */
-it('rz_kratzbaum','Kratzbaum',0.6,1.65,g=>{
+rz('rz_kratzbaum','Kratzbaum',0.6,1.65,g=>{
   bx(g,1.0,0.08,0.9,0x5ac8c8,0,0.04,0);
   bx(g,0.5,0.45,0.5,0xff8fb0,-0.22,0.305,0);
   cy(g,0.13,0.13,0.02,0x2a1f3d,-0.22,0.3,0.255,{r:[RX,0,0],out:0},16);
@@ -37,7 +40,7 @@ it('rz_kratzbaum','Kratzbaum',0.6,1.65,g=>{
 },{rueckzug:true,low:false});
 
 /* 2 Wohnzimmer, Saugroboter: flache Ladestation mit Turm und LED */
-it('rz_ladestation','Ladestation',0.6,0.42,g=>{
+rz('rz_ladestation','Ladestation',0.6,0.42,g=>{
   bx(g,1.0,0.04,0.8,0x3a3a44,0,0.02,0.1);
   bx(g,0.7,0.4,0.18,0xe8e8ec,0,0.2,-0.35);
   bx(g,0.7,0.06,0.2,0x3a3a44,0,0.43,-0.35);
@@ -48,10 +51,10 @@ it('rz_ladestation','Ladestation',0.6,0.42,g=>{
 },{rueckzug:true,low:false});
 
 /* 3 Spa-Bad, Schildkröte: Steinhöhle mit kleiner Wärmelampe */
-it('rz_steinhoehle','Steinhöhle',0.6,0.5,g=>{
+rz('rz_steinhoehle','Steinhöhle',0.6,0.5,g=>{
   bx(g,0.95,0.04,0.8,0xc8b48a,0,0.02,0);
-  add(g,new T.SphereGeometry(0.36,8,6,0,Math.PI*2,0,Math.PI/2),0x9a958c,-0.12,0.04,0,{s:[1.1,0.85,1]});
-  cy(g,0.16,0.16,0.02,0x2a1f3d,-0.12,0.13,0.37,{r:[RX,0,0],s:[1.2,1,1],out:0},12);
+  add(g,new T.SphereGeometry(0.36,8,6,0,Math.PI*2,0,Math.PI/2),0x9a958c,-0.12,0.04,-0.2,{s:[1.1,0.85,1]});   // Höhle steht hinten, davor ist Platz zum Liegen
+  cy(g,0.16,0.16,0.02,0x2a1f3d,-0.12,0.13,0.17,{r:[RX,0,0],s:[1.2,1,1],out:0},12);
   [[0.15,0.3,0.1],[-0.38,0.28,0.08],[0.1,-0.28,0.09]].forEach(s=>add(g,new T.DodecahedronGeometry(s[2]),0xb0aca2,s[0],0.06,s[1]));
   stick(g,[0.36,0.04,-0.22],[0.36,0.48,-0.22],0.02,0x4a4a52);
   stick(g,[0.36,0.48,-0.22],[0.2,0.46,-0.1],0.015,0x4a4a52);
@@ -60,7 +63,7 @@ it('rz_steinhoehle','Steinhöhle',0.6,0.5,g=>{
 },{rueckzug:true,low:true});
 
 /* 4 Baumhaus, Hase: Holzhäuschen mit Heudach und runder Tür */
-it('rz_heuhaus','Heuhäuschen',0.55,0.5,g=>{
+rz('rz_heuhaus','Heuhäuschen',0.55,0.5,g=>{
   bx(g,0.7,0.3,0.55,0xa87a4a,0,0.15,0);
   cy(g,0.12,0.12,0.02,0x3a2416,0,0.13,0.28,{r:[RX,0,0],out:0},14);
   bx(g,0.6,0.05,0.25,0xe8d070,0,0.03,0.42,{out:0.03});
@@ -138,10 +141,15 @@ it('rz_welpenkorb','Welpenkörbchen',0.48,0.26,g=>{
 
 window.HSM_RUECKZUG={0:'rz_hundekorb',1:'rz_kratzbaum',2:'rz_ladestation',3:'rz_steinhoehle',4:'rz_heuhaus',5:'rz_samtkorb',6:'rz_strohnest',7:'rz_kissenhaufen',8:'rz_goldhort',9:'rz_sitzstange'};
 // Liegeplatz je Gegenstand (lokal, y = Höhe der Liegefläche über dem Boden des Gegenstands):
-window.HSM_RUECKZUG_SPOT={
-  rz_hundekorb:{x:0,z:0,y:0.17}, rz_kratzbaum:{x:0.1,z:0,y:1.64}, rz_ladestation:{x:0,z:0.15,y:0},
-  rz_steinhoehle:{x:-0.12,z:0.3,y:0.04}, rz_heuhaus:{x:0,z:0.4,y:0.06}, rz_samtkorb:{x:0,z:0,y:0.25},
-  rz_strohnest:{x:0,z:0,y:0.11}, rz_kissenhaufen:{x:0,z:0,y:0.38}, rz_goldhort:{x:0,z:0,y:0.24},
-  rz_sitzstange:{x:0,z:0,y:1.64}, rz_welpenkorb:{x:0,z:0,y:0.14}
-};
+window.HSM_RUECKZUG_SPOT=(()=>{
+  const S={
+    rz_hundekorb:{x:0,z:0,y:0.17}, rz_kratzbaum:{x:0.1,z:0,y:1.64}, rz_ladestation:{x:0,z:0.15,y:0},
+    rz_steinhoehle:{x:-0.1,z:0.28,y:0.04}, rz_heuhaus:{x:0,z:0.4,y:0.06}, rz_samtkorb:{x:0,z:0,y:0.25},
+    rz_strohnest:{x:0,z:0,y:0.11}, rz_kissenhaufen:{x:0,z:0,y:0.38}, rz_goldhort:{x:0,z:0,y:0.24},
+    rz_sitzstange:{x:0,z:0,y:1.64}, rz_welpenkorb:{x:0,z:0,y:0.14}
+  };
+  for(const k in K){ const q=S[k]; S[k]={x:q.x*K[k],z:q.z*K[k],y:q.y*K[k]}; }
+  return S;
+})();
+
 })();
