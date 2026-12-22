@@ -189,7 +189,9 @@ const RESTING=s=>s==='rest'||s==='nap'||s==='toRest';
 function unpose(a){
   if(!a._posed) return; a._posed=false;
   a.g.scale.set(1,1,1); if(a.head) a.head.rotation.x=0;
-  const o=a._o; if(!o) return;   // Kapitel-1-Haltung zurücksetzen
+  const o=a._o; if(!o) return;   // Haltung zurücksetzen
+  if(o.fly){ a.inner.rotation.copy(o.ir); a.inner.position.copy(o.ip); a.inner.scale.set(1,1,1); if(a.wings) a.wings.forEach(w=>w.rotation.set(0,0,0)); return; }
+  a.body.rotation.set(0,0,0); a.tail.rotation.copy(o.tr);
   a.body.position.y=o.by; a.body.scale.set(1,1,1); a.inner.rotation.copy(o.ir);
   a.head.position.copy(o.hp); a.head.rotation.copy(o.hr); a.head.scale.set(1,1,1);
   a.tail.rotation.copy(o.tr); a.legs.forEach((l,i)=>{ l.position.copy(o.lp[i]); l.rotation.set(0,0,0); l.scale.set(1,1,1); });
@@ -224,17 +226,34 @@ function pose1(a,dt){
   if(a.wings) a.wings.forEach((w,i)=>w.rotation.z=(i?1:-1)*0.1);
 }
 /* Kapitel 1: eigene Haltungen. Ausruhen = entspannt daliegen und sich umsehen, Nickerchen = einrollen und atmen. */
-const CH1=k=>k==='dog'||k==='cat'||k==='turtle'||k==='rabbit';
+const CH1=k=>k==='dog'||k==='cat'||k==='turtle'||k==='rabbit'||k==='hermelin'||k==='gans'||k==='narr';
+/* Kapitel 2, Flieger ohne Beine: Eule sitzt aufgeplustert auf der Stange, Drache liegt zusammengerollt auf dem Hort */
+function poseFly(a,dt){
+  a._posed=true;
+  if(!a._o) a._o={fly:1,ir:a.inner.rotation.clone(),ip:a.inner.position.clone()};
+  const nap=a.state==='nap', k=Math.min(1,dt*4), t=(a.poseT=(a.poseT||0)+dt), owl=a.kind==='eule';
+  const to=(obj,prop,v)=>{ obj[prop]+=(v-obj[prop])*k; };
+  const sway=(f,amp)=>Math.sin(t*f)*amp*Math.max(0,Math.min(1,Math.sin(t*f*0.5)*3));
+  const br=Math.sin(t*(nap?1.2:2)), I=a.inner;
+  const sx=nap?1.05:1, sy=(nap?(owl?0.86:0.8):1)+br*(nap?0.035:0.02);
+  to(I.scale,'x',sx); to(I.scale,'z',sx); I.scale.y+=(sy-I.scale.y)*Math.min(1,dt*8);
+  to(I.position,'y',a._o.ip.y+(owl?0:(nap?-0.14:-0.09)));
+  to(I.rotation,'x',nap?(owl?0.22:0.32):0);
+  to(I.rotation,'y',nap?(owl?0.3:0.5):sway(owl?0.7:0.6,owl?0.75:0.45));
+  if(a.wings) a.wings.forEach((w,i)=>{ const d=owl?0.12:(nap?1.05:0.75); w.rotation.z+=((i?-1:1)*d-w.rotation.z)*k; });
+  a.g.scale.set(1,1,1);
+}
 function pose(a,dt){
+  if((a.kind==='eule'||a.kind==='drache')&&a.inner) return poseFly(a,dt);
   if(!CH1(a.kind)||!a.body||!a.legs||a.legs.length<4) return pose1(a,dt);
   a._posed=true;
   if(!a._o) a._o={by:a.body.position.y,hp:a.head.position.clone(),hr:a.head.rotation.clone(),tr:a.tail.rotation.clone(),ir:a.inner.rotation.clone(),lp:a.legs.map(l=>l.position.clone())};
-  const o=a._o, nap=a.state==='nap', k=Math.min(1,dt*4), t=(a.poseT=(a.poseT||0)+dt), kind=a.kind;
+  const o=a._o, nap=a.state==='nap', k=Math.min(1,dt*4), t=(a.poseT=(a.poseT||0)+dt), kind=a.species||a.kind;
   const to=(obj,prop,v,kk)=>{ obj[prop]+=(v-obj[prop])*(kk||k); };
   const sway=(f,amp)=>Math.sin(t*f)*amp*Math.max(0,Math.min(1,Math.sin(t*f*0.5)*3));   // schaut sich um, hält dann kurz still
   const br=Math.sin(t*(nap?1.3:(kind==='rabbit'?3:2)));
   // Zielwerte je Tier und Zustand
-  const P={y:o.by,front:0,back:0,legS:1,headX:0,headY:0,headZ:o.hp.z,headS:1,tailX:o.tr.x,tailY:0};
+  const P={y:o.by,front:0,back:0,legS:1,headX:0,headY:0,headZ:o.hp.z,headS:1,tailX:o.tr.x,tailY:0,tailZ:o.tr.z,bodyX:0};
   if(kind==='dog'){
     Object.assign(P,{y:nap?0.25:0.27,front:-1.35,back:1.25,headX:nap?0.7:0.05,headY:nap?0.6:sway(0.9,0.6),tailY:nap?0.8:Math.sin(t*1.6)*0.3});
   } else if(kind==='cat'){
@@ -242,6 +261,12 @@ function pose(a,dt){
   } else if(kind==='rabbit'){
     Object.assign(P,{y:nap?0.24:0.27,legS:0.3,headX:nap?0.65:0.1,headY:nap?0.3:sway(1.1,0.5),tailY:0});
     if(!nap) P.headS=1+Math.sin(t*14)*0.025*Math.max(0,Math.sin(t*0.7));   // Näschen zuckt
+  } else if(kind==='hermelin'){   // Hermelin: Brotlaib, Schwanz um den Körper
+    Object.assign(P,{y:nap?0.3:0.31,legS:0.28,headX:nap?0.75:0.05,headY:nap?0.55:sway(1,0.6),tailX:nap?0.2:0.25,tailY:nap?1.0:Math.sin(t*1.4)*0.35});
+  } else if(kind==='gans'){   // Gans brütet: Hals aufrecht, im Schlaf auf den Rücken gelegt
+    Object.assign(P,{y:nap?0.25:0.27,legS:0.2,headX:nap?-1.45:-0.1,headY:nap?0:sway(0.8,0.8),tailX:nap?0.1:0.05,tailY:nap?0:Math.sin(t*2.2)*0.25});
+  } else if(kind==='narr'){   // Narr sitzt mit ausgestreckten Beinen, Hut wippt; im Schlaf nach vorn gesackt
+    Object.assign(P,{y:nap?0.1:0.12,front:-1.45,back:nap?-0.9:-0.6,headX:nap?0.75:0.05,headY:nap?0.3:sway(0.9,0.7),bodyX:nap?0.3:0,tailZ:Math.sin(t*(nap?0.8:1.7))*(nap?0.1:0.22)});
   } else {   // Schildkröte
     Object.assign(P,{y:nap?0.26:0.3,legS:nap?0.2:0.4,headX:0,headY:nap?0:sway(0.7,0.7),headZ:nap?o.hp.z-0.22:o.hp.z,headS:nap?0.55:1});
   }
@@ -251,7 +276,7 @@ function pose(a,dt){
   to(a.head.rotation,'x',P.headX); to(a.head.rotation,'y',P.headY); to(a.head.position,'z',P.headZ);
   to(a.head.scale,'x',P.headS); to(a.head.scale,'y',P.headS); to(a.head.scale,'z',P.headS);
   a.legs.forEach((l,i)=>{ to(l.rotation,'x',i<2?P.front:P.back); to(l.scale,'y',P.legS); });
-  to(a.tail.rotation,'x',P.tailX); to(a.tail.rotation,'y',P.tailY);
+  to(a.tail.rotation,'x',P.tailX); to(a.tail.rotation,'y',P.tailY); to(a.tail.rotation,'z',P.tailZ); to(a.body.rotation,'x',P.bodyX);
   a.g.scale.set(1,1,1);
 }
 const _upd=updatePet;

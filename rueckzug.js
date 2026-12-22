@@ -10,7 +10,7 @@
 const {it}=KIT, RX=Math.PI/2;
 const ring=(g,R,t,c,y,o)=>add(g,new T.TorusGeometry(R,t,7,22),c,0,y,0,Object.assign({r:[RX,0,0]},o||{}));
 // Kapitel 1: Rückzugsorte größer, damit die Tiere (Dackel ~1,6 lang) wirklich hineinpassen
-const K={rz_hundekorb:1.6,rz_kratzbaum:1.4,rz_ladestation:1.6,rz_steinhoehle:1.6,rz_heuhaus:1.5};
+const K={rz_hundekorb:1.6,rz_kratzbaum:1.4,rz_ladestation:1.6,rz_steinhoehle:1.6,rz_heuhaus:1.5,rz_samtkorb:1.6,rz_strohnest:1.5,rz_kissenhaufen:1.5,rz_goldhort:1.6,rz_sitzstange:1.3};
 const rz=(key,name,r,h,build,opts)=>it(key,name,r*K[key],h*K[key],g=>{ const s=new T.Group(); s.scale.setScalar(K[key]); g.add(s); build(s); },opts);
 const glow=(c,e,i)=>({out:0,m:{emissive:e,emissiveIntensity:i||0.9,color:c}});
 
@@ -73,7 +73,7 @@ rz('rz_heuhaus','Heuhäuschen',0.55,0.5,g=>{
 },{rueckzug:true,low:true});
 
 /* 5 Turmgemach, Hermelin: kleines Körbchen mit Samtkissen und Goldquasten */
-it('rz_samtkorb','Samtkörbchen',0.45,0.26,g=>{
+rz('rz_samtkorb','Samtkörbchen',0.45,0.26,g=>{
   cy(g,0.42,0.34,0.18,0x6a4a2a,0,0.09,0,{},8);
   ring(g,0.4,0.04,0x8a6a3a,0.19);
   bx(g,0.56,0.1,0.56,0x7a1a3a,0,0.2,0,{r:[0,Math.PI/4,0]});
@@ -84,7 +84,7 @@ it('rz_samtkorb','Samtkörbchen',0.45,0.26,g=>{
 },{rueckzug:true,low:true});
 
 /* 6 Gewölbeküche, Gans: großes Strohnest mit Ei */
-it('rz_strohnest','Strohnest',0.6,0.3,g=>{
+rz('rz_strohnest','Strohnest',0.6,0.3,g=>{
   ring(g,0.42,0.16,0xd8b050,0.14,{s:[1,1,1.4]});
   cy(g,0.4,0.36,0.1,0xb88a38,0,0.06,0,{},14);
   for(let i=0;i<10;i++){ const a=i*0.63, r=0.5+(i%3)*0.04;
@@ -93,7 +93,7 @@ it('rz_strohnest','Strohnest',0.6,0.3,g=>{
 },{rueckzug:true,low:true});
 
 /* 7 Thronsaal, Narr: Haufen bunter Kissen mit Quasten und Narrenschelle */
-it('rz_kissenhaufen','Kissenhaufen',0.65,0.42,g=>{
+rz('rz_kissenhaufen','Kissenhaufen',0.65,0.42,g=>{
   const K=[[0xd83a3a,-0.22,0.07,-0.12,0.1],[0x3a6ad8,0.24,0.07,0.04,-0.4],[0x3ab86a,-0.02,0.07,0.28,0.5],[0xe8c040,0.02,0.19,-0.02,0.3],[0xa04ac8,-0.03,0.3,0.03,-0.2]];
   K.forEach(k=>{ sp(g,0.26,k[0],k[1],k[2]+0.01,k[3],{r:[0,k[4],0],s:[1,0.3,0.82]});
     [-1,1].forEach(s=>sp(g,0.025,0xf4e4a0,k[1]+Math.cos(k[4])*0.25*s,k[2],k[3]-Math.sin(k[4])*0.25*s,{out:0})); });
@@ -103,7 +103,7 @@ it('rz_kissenhaufen','Kissenhaufen',0.65,0.42,g=>{
 },{rueckzug:true,low:true});
 
 /* 8 Schmiede, Drache: Goldmünzenhaufen mit Edelsteinen und Pokal */
-it('rz_goldhort','Goldhort',0.65,0.4,g=>{
+rz('rz_goldhort','Goldhort',0.65,0.4,g=>{
   const G={m:{color:0xe8c040,metalness:0.6,roughness:0.35,emissive:0x5a4000,emissiveIntensity:0.3}};
   add(g,new T.SphereGeometry(0.58,10,6,0,Math.PI*2,0,Math.PI/2),0xe8c040,0,0,0,Object.assign({s:[1,0.4,0.9]},G));
   for(let i=0;i<12;i++){ const a=i*2.4, r=0.3+(i%4)*0.08;
@@ -116,7 +116,7 @@ it('rz_goldhort','Goldhort',0.65,0.4,g=>{
 },{rueckzug:true,low:true});
 
 /* 9 Zauberturm, Eule: Sitzstange auf Ständer mit Nistkasten */
-it('rz_sitzstange','Sitzstange',0.55,1.85,g=>{
+rz('rz_sitzstange','Sitzstange',0.55,1.85,g=>{
   cy(g,0.4,0.45,0.08,0x5a3a22,0,0.04,0,{},12);
   stick(g,[0,0.08,0],[0,1.6,0],0.05,0x7a5030);
   stick(g,[-0.45,1.6,0],[0.45,1.6,0],0.04,0x8a6038);
