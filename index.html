@@ -58,7 +58,7 @@
 </head>
 <body>
 <canvas id="c"></canvas>
-<div id="tl"><div id="tlhead"><b id="lvl"></b><span id="ver">Beta 76 · 22.12.2026</span></div><p id="hint"></p></div>
+<div id="tl"><div id="tlhead"><b id="lvl"></b><span id="ver">Beta 77 · 22.12.2026</span></div><p id="hint"></p></div>
 <div id="tr">
   <div id="head"><span id="score">0</span><span id="stat"></span></div>
   <div id="more">
@@ -78,7 +78,7 @@
     <button id="bAlbum" title="Sticker-Album">⭐</button>
     <button id="bUI" title="Anzeige ausblenden (H)">👁</button>
   </div>
-  <div id="help">Ziehen oder Klick-Klick<br>Schrank/Schublade anklicken: öffnen<br>Ins Innere klicken: Ansicht<br>R: drehen (8 Stufen, stufenlos im Menü)<br>F: Buch / Variante<br>WASD / Pfeile: bewegen<br>N: Nacht<br>C: Raum-Thema<br>O: Foto<br>Tier: klicken = streicheln, ziehen = tragen<br>Rechtsklick: Leckerli<br>Q/E halten: Raum drehen<br>Mausrad</div>
+  <div id="help">Ziehen oder Klick-Klick<br>Schrank/Schublade anklicken: öffnen<br>Ins Innere klicken: Ansicht<br>R: drehen (8 Stufen, stufenlos im Menü)<br>F: Buch / Variante<br>WASD / Pfeile: bewegen<br>N: Nacht<br>C: Raum-Thema<br>O: Foto<br>Licht: klicken zum Einstellen, Mausrad dimmt<br>Tier: klicken = streicheln, ziehen = tragen<br>Rechtsklick: Leckerli<br>Q/E halten: Raum drehen<br>Mausrad</div>
   </div>
 </div>
 <div id="album" class="panel" hidden></div>
@@ -2009,7 +2009,7 @@ function pickPetGoal(a){
   a.wp=randFreePoint(a.rad); a.state='wander';
 }
 // Nur offen liegende Dinge sind erreichbar, Schränke und Schubladen sind sicher
-const reachable=i=>i.state==='placed'&&!i.above&&i.rootF&&!i.baseSurf.cont;
+const reachable=i=>i.state==='placed'&&!i.above&&i.rootF&&!i.baseSurf.cont&&!i.def.licht;
 const freeItemsOn=f=>items.filter(i=>reachable(i)&&i.rootF===f);
 function mischief(a){
   if(a.kind==='dog'){
@@ -2122,7 +2122,7 @@ function updateVac(a,dt){
       const k=it.sup.surf.kind; if(k!=='floor'&&k!=='rug') continue;
       const ddx=it.x-nx, ddz=it.z-nz, d=Math.hypot(ddx,ddz), md=a.rad+it.r*0.7;
       if(d<md){
-        if(it.above){ stop=true; continue; }
+        if(it.above||it.def.licht){ stop=true; continue; }
         const ux=d>1e-3?ddx/d:dx, uz=d>1e-3?ddz/d:dz, px=nx+ux*md, pz=nz+uz*md;
         if(isBlocked(px,pz,it.r*0.8)){ stop=true; continue; }
         it.x=px; it.z=pz; refreshFloorSup(it);
@@ -2544,7 +2544,7 @@ function frame(now){
 
 requestAnimationFrame(frame);
 </script>
-<script src="ipad.js?v=48"></script>
+<script src="ipad.js?v=77"></script>
 <script src="mittelalter.js?v=40"></script>
 <script src="raeume.js?v=74"></script>
 <script src="kit.js?v=74"></script>
@@ -2558,12 +2558,14 @@ requestAnimationFrame(frame);
 <script src="tierklaenge.js?v=65"></script>
 <script src="rueckzug.js?v=75"></script>
 <script src="tiere.js?v=76"></script>
-<script src="adminwerkzeug.js?v=64"></script>
+<script src="adminwerkzeug.js?v=77"></script>
 <script src="farben.js?v=31"></script>
 <script src="themen.js?v=48"></script>
 <script src="fertig.js?v=66"></script>
-<script src="menu.js?v=74"></script>
+<script src="menu.js?v=77"></script>
 <script src="oberflaeche.js?v=63"></script>
+<script src="lichtmodelle.js?v=77"></script>
+<script src="lichter.js?v=77"></script>
 <script>resize(); loadLevel(LEVELS[S.level]?S.level:0);</script>
 </body>
 </html>

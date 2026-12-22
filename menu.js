@@ -638,7 +638,7 @@ function slotData(n){
   if(n===+SLOT) return S;
   try{ return JSON.parse(ls.get('hsm-save-'+n)); }catch(e){ return null; }
 }
-const hasProgress=s=>!!s&&(Object.entries(s.levels||{}).some(([k,l])=>+k!==TUT&&l&&((l.items&&l.items.some(e=>!(ITEMDEF[e.t]&&ITEMDEF[e.t].rueckzug)))||(l.mobel&&l.mobel.length)))||Object.keys(s.stickers||{}).length>0);
+const hasProgress=s=>!!s&&(Object.entries(s.levels||{}).some(([k,l])=>+k!==TUT&&l&&((l.items&&l.items.some(e=>!(ITEMDEF[e.t]&&ITEMDEF[e.t].rueckzug)))||(l.mobel&&l.mobel.length)||(l.licht&&l.licht.length)))||Object.keys(s.stickers||{}).length>0);
 function thumb(){
   if(!loaded) return;
   try{
