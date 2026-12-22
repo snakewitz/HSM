@@ -1,6 +1,6 @@
 /* =========================================================
    Katalog und Mülleimer (frei, sobald ein Kapitel geschafft ist)
-   - Aufgeschlagenes Heft unten: Register je Raum (links 2000er, rechts Burg), Rubriken, Suche
+   - Aufgeschlagenes Heft unten: Register je Raum (links und rechts je ein Kapitel aus kapitel.js), Rubriken, Suche
    - Alles daraus lässt sich in JEDEM Raum aufstellen, beliebig oft, ohne den Fortschritt zu ändern
      (it.kat an Dingen, rec.g an aufgestellten Möbeln, im Spielstand e.k bzw. mobel[].g)
    - Mülleimer beim Ziehen (oder Entf): löscht Dinge und aufgestellte Möbel, Strg+Z holt sie zurück.
@@ -9,20 +9,18 @@
    ========================================================= */
 (function(){
 const T=THREE, V3=T.Vector3, MAX=320;
-const KAP=[{von:0,n:5,name:'Die 2000er'},{von:5,n:5,name:'Die Ritterburg'}];
-const FARB=['#d98a9a','#d0564e','#8a6fc0','#4f9a94','#6f9c4c','#8a4a86','#b8703a','#a83a44','#5f6a7c','#3f57a8'];
+const farb=n=>(KAPITEL[kapVon(n)].farben||[])[platzIn(n)]||'#8b7464';
 const ruhe=matchMedia('(prefers-reduced-motion:reduce)');
-const imTut=()=>levelIdx>=10;
-const geschafft=k=>!!S.katalog||(k===0&&!!S.travelled)||Array.from({length:5},(_,i)=>i+KAP[k].von).every(n=>S.stickers['done'+n]);
-const frei=()=>KAP.map((_,k)=>k).filter(geschafft);
-const kapVon=n=>n<5?0:1;
+const imTut=()=>istTut();
+const geschafft=k=>!!S.katalog||(!!KAPITEL[k+1]&&kapOffen(k+1))||kapFertig(k);
+const frei=()=>KAPITEL.map((_,k)=>k).filter(geschafft);
 const raumName=n=>LEVELS[n].title.replace(/^.*?·\s*/,'');
 
 /* ---------- Inhalt ---------- */
 let LISTE=null;
 function liste(){
   if(LISTE) return LISTE; LISTE=[]; const da=new Set();
-  for(let n=0;n<10;n++){ let nr=0;
+  for(const n of alleRaeume()){ let nr=0;
     for(const t of LEVELS[n].items){ const d=ITEMDEF[t]; if(da.has(t)||!d||d.licht||d.lichtkiste||d.rueckzug) continue; da.add(t);
       const c=d.mobel?'moebel':d.wall?'wand':typeCat(t); LISTE.push({t,n,nr:++nr,c,name:d.name||t,s:norm(d.name||t)}); } }
   const reihe=c=>c==='moebel'?0:c==='wand'?1:c==='kram'?9:5;
@@ -76,6 +74,7 @@ css.textContent=`
 #kat .regl button,#kat .regr button{width:116px;height:42px;padding:0 9px;display:flex;align-items:center;font-size:12.5px;font-weight:800;line-height:1.05;color:#fff;background:var(--f);text-shadow:0 1px 1px rgba(40,10,20,.45);transition:width .15s}
 #kat .regl button{border-radius:9px 0 0 9px;box-shadow:inset -8px 0 8px -7px rgba(30,10,20,.6)} #kat .regr button{border-radius:0 9px 9px 0;box-shadow:inset 8px 0 8px -7px rgba(30,10,20,.6)}
 #kat .regl button:hover,#kat .regr button:hover{width:122px} #kat .regl button.an,#kat .regr button.an{width:128px;box-shadow:none} #kat .regl button.hier::after,#kat .regr button.hier::after{content:"";width:7px;height:7px;border-radius:50%;background:#fff;margin-left:auto;flex:none}
+#kat .regl button.mehr{height:26px;font-size:11px}
 #kat .regl button.schloss,#kat .regr button.schloss{background:#6d6470;opacity:.65;cursor:default;width:96px}
 #kat .heft{position:relative;flex:1;min-width:0;height:276px;display:flex;perspective:1900px;border-radius:7px;box-shadow:0 0 0 3px var(--reg),0 7px 0 3px rgba(20,12,30,.55),0 16px 34px rgba(10,5,25,.5)}
 #kat .seite{position:relative;width:50%;height:100%;box-sizing:border-box;padding:40px 14px 22px;background:linear-gradient(90deg,var(--pap) 0 84%,#e2d2b2 97%,#cbb793);border-radius:6px 0 0 6px;overflow:hidden}
@@ -114,7 +113,7 @@ document.body.appendChild(el);
 const q=s=>el.querySelector(s), heft=q('.heft'), such=q('#katsuch');
 let offen=false, reg=-1, rub='', seite=0, sp=4, treffer=[], dreht=null;
 const wahlV={};
-let zuletzt=[]; try{ zuletzt=JSON.parse(localStorage.getItem('hsm-kat-zuletzt'))||[]; }catch(e){}
+let paar=0; let zuletzt=[]; try{ zuletzt=JSON.parse(localStorage.getItem('hsm-kat-zuletzt'))||[]; }catch(e){}
 const proSeite=()=>sp*2, seiten=()=>Math.max(1,Math.ceil(treffer.length/(proSeite()*2)));
 const erlaubt=()=>liste().filter(e=>geschafft(kapVon(e.n)));
 function filtern(){
@@ -128,7 +127,7 @@ function karte(e){
   const b=document.createElement('button'); b.className='kart'; b.dataset.t=e.t; b.title=e.name+(ITEMDEF[e.t].mobel?' (Möbel)':ITEMDEF[e.t].wall?' (für die Wand)':'')+' – ziehen oder anklicken';
   const V=sicht(e.t), v0=wahlV[e.t]===undefined?V[0]||0:wahlV[e.t], c=document.createElement('canvas'); c.width=c.height=160;
   const mal=v=>{ const i=bild(e.t,v), g=c.getContext('2d'); g.clearRect(0,0,160,160); if(i) g.drawImage(i,0,0); }; if(bilder.has(e.t+':'+v0)) mal(v0); else reihen(()=>{ if(c.isConnected) mal(v0); });
-  const nr=document.createElement('i'); nr.textContent=(e.n%5+1)+'.'+String(e.nr).padStart(2,'0'); const n=document.createElement('b'); n.textContent=e.name; b.append(c,nr,n);
+  const nr=document.createElement('i'); nr.textContent=(platzIn(e.n)+1)+'.'+String(e.nr).padStart(2,'0'); const n=document.createElement('b'); n.textContent=e.name; b.append(c,nr,n);
   const punkte=()=>{ const tu=tupfer(e.t); if(!tu.length) return; const d=document.createElement('div'); d.className='tupf';
     tu.slice(0,5).forEach(x=>{ const s=document.createElement('span'); s.style.setProperty('--c',x.f); if(x.v===v0) s.className='an'; s.title='Diese Farbe'; s.addEventListener('pointerdown',ev=>{ ev.stopPropagation(); ev.preventDefault(); wahlV[e.t]=x.v; mal(x.v); d.querySelectorAll('span').forEach(y=>y.classList.toggle('an',y===s)); audioInit(); tone('triangle',900,1050,0.05,0.07); }); d.appendChild(s); }); b.appendChild(d); }; if(tupf[e.t]) punkte(); else reihen(()=>{ if(b.isConnected) punkte(); });
   b.addEventListener('pointerdown',ev=>nehmen(e,ev)); b.addEventListener('keydown',ev=>{ if(ev.key==='Enter'&&!ev.repeat){ ev.stopPropagation(); inDieHand(e); } }); return b;
@@ -140,17 +139,19 @@ function seiteBauen(nr,rechts){
   return s;
 }
 function register(box,k){
-  box.innerHTML=''; const da=geschafft(k);
-  for(let i=0;i<KAP[k].n;i++){ const n=KAP[k].von+i, b=document.createElement('button'); b.style.setProperty('--f',FARB[n]); b.dataset.k=da?i+1:'🔒';
-    if(!da){ b.className='schloss'; b.textContent='🔒'; b.title='Erst '+KAP[k].name+' fertig einräumen'; b.onclick=()=>sfx.nope(); }
+  box.innerHTML=''; if(!KAPITEL[k]) return; const da=geschafft(k);
+  for(const [i,n] of KAPITEL[k].raeume.entries()){ const b=document.createElement('button'); b.style.setProperty('--f',farb(n)); b.dataset.k=da?i+1:'🔒';
+    if(!da){ b.className='schloss'; b.textContent='🔒'; b.title='Erst '+KAPITEL[k].name+' fertig einräumen'; b.onclick=()=>sfx.nope(); }
     else { b.textContent=raumName(n); b.title=raumName(n)+(n===levelIdx?' (hier bist du)':''); b.className=(n===reg&&!such.value&&rub!=='zuletzt'?'an':'')+(n===levelIdx?' hier':''); b.onclick=()=>{ const vor=n>reg; reg=n; if(rub==='zuletzt') rub=''; such.value=''; seite=0; zeigen(vor?1:-1); }; }
     box.appendChild(b); }
 }
 function zeigen(richt){
   if(dreht) dreht(); spaeter.length=0; spaeterVor.length=0;
   const basis=filtern(); if(rub&&rub!=='zuletzt'&&!treffer.length&&basis.length){ rub=''; filtern(); }
-  seite=clamp(seite,0,seiten()-1); el.style.setProperty('--reg',such.value||rub==='zuletzt'?'#8b7464':FARB[reg]);
-  register(q('.regl'),0); register(q('.regr'),1);
+  seite=clamp(seite,0,seiten()-1); el.style.setProperty('--reg',such.value||rub==='zuletzt'?'#8b7464':farb(reg));
+  // links und rechts je ein Kapitel; ab dem dritten blättert ein Knopf zum nächsten Paar
+  register(q('.regl'),paar*2); register(q('.regr'),paar*2+1);
+  if(KAPITEL.length>2){ const b=document.createElement('button'), P=Math.ceil(KAPITEL.length/2); b.className='mehr'; b.dataset.k='⏳'; b.style.setProperty('--f','#6b5a7a'); b.textContent='⏳ Andere Zeit'; b.title='Andere Kapitel zeigen'; b.onclick=()=>{ paar=(paar+1)%P; audioInit(); sfx.pop(); zeigen(0); }; q('.regl').appendChild(b); }
   const R_=q('.rub'), C=[...new Set((rub==='zuletzt'?[]:basis).map(e=>e.c))]; R_.innerHTML='';
   const kn=(t,k)=>{ const b=document.createElement('button'); b.textContent=t; if(k===rub) b.className='an'; b.onclick=()=>{ rub=k; if(k==='zuletzt') such.value=''; seite=0; zeigen(1); }; R_.appendChild(b); };
   kn('Alles',''); for(const c of C) kn(rubrik(c),c); if(zuletzt.length) kn('Zuletzt','zuletzt');
@@ -171,7 +172,7 @@ function blaettern(d){ const z=clamp(seite+d,0,seiten()-1); if(z===seite) return
 function masse(){ const w=(heft.clientWidth||900)/2-28, n=clamp(Math.floor((w+6)/96),2,6); if(n!==sp){ seite=Math.floor(seite*sp/n); sp=n; return true; } return false; }
 function auf(){
   if(imTut()||!frei().length||HSM_NAH.focus){ sfx.nope(); return; }
-  if(window.HSM_LICHT) HSM_LICHT.wahlZu(); offen=true; if(reg<0||!geschafft(kapVon(reg))) reg=geschafft(kapVon(levelIdx))?levelIdx:KAP[frei()[0]].von;
+  if(window.HSM_LICHT) HSM_LICHT.wahlZu(); offen=true; if(reg<0||!geschafft(kapVon(reg))) reg=geschafft(kapVon(levelIdx))?levelIdx:KAPITEL[frei()[0]].raeume[0]; paar=kapVon(reg)>>1;
   el.hidden=false; masse(); zeigen(0); void el.offsetWidth; el.classList.remove('zu'); document.body.classList.add('katauf'); knopf();
   noise(0.2,0.18,'bandpass',1500,0,0.08); [392,523,659].forEach((f,i)=>tone('sine',f,null,0.4,0.05,0.05+i*0.05));
 }
@@ -310,7 +311,7 @@ window.HSM_KEYGATE=e=>{ if(e.key==='Escape'&&offen&&!dragging&&!document.body.cl
 const kb=document.createElement('button'); kb.id='bKat'; kb.textContent='📖'; kb.title='Katalog (K)'; kb.addEventListener('click',e=>{ e.stopPropagation(); audioInit(); kb.classList.remove('neu'); if(offen) zu(true); else auf(); }); $('tlhead').insertBefore(kb,$('bSave').nextSibling);
 function knopf(){
   const f=frei(); kb.style.display=f.length&&!imTut()?'':'none'; const war=S.katGesehen||0;
-  if(f.length>war&&!imTut()&&loaded){ S.katGesehen=f.length; persist(); LISTE=null; kb.classList.add('neu'); setTimeout(()=>{ toast(f.length>1?'📖 Neue Seiten im Katalog: '+KAP[f[f.length-1]].name:'📖 Der Katalog ist da (Taste K)'); try{ sfx.chime(); }catch(e){} },1200); }
+  if(f.length>war&&!imTut()&&loaded){ S.katGesehen=f.length; persist(); LISTE=null; kb.classList.add('neu'); setTimeout(()=>{ toast(f.length>1?'📖 Neue Seiten im Katalog: '+KAPITEL[f[f.length-1]].name:'📖 Der Katalog ist da (Taste K)'); try{ sfx.chime(); }catch(e){} },1200); }
 }
 setInterval(()=>{ if(loaded&&!document.body.classList.contains('menu')) knopf(); },2500);
 window.HSM_KATALOG={auf,zu,knopf,liste,hol,loeschen,frei,bild,tupfer,zeigen,get offen(){ return offen; },get weg(){ return weg; },get treffer(){ return treffer; },suche(s){ such.value=s; seite=0; zeigen(0); },raum(n){ reg=n; rub=''; such.value=''; seite=0; zeigen(0); }};

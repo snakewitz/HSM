@@ -59,7 +59,7 @@
 </head>
 <body>
 <canvas id="c"></canvas>
-<div id="tl"><div id="tlhead"><b id="lvl"></b><span id="ver">Beta 80 · 22.12.2026</span></div><p id="hint"></p></div>
+<div id="tl"><div id="tlhead"><b id="lvl"></b><span id="ver">Beta 81 · 22.12.2026</span></div><p id="hint"></p></div>
 <div id="tr">
   <div id="head"><span id="score">0</span><span id="stat"></span></div>
   <div id="more">
@@ -305,7 +305,7 @@ function boxSpot(){
 const BOX_S=1.2;
 // Was von selbst leuchtet (Aufkleber, Fenster bei Tag, Blätter) wird bei „Licht aus“ mit abgedunkelt; f = Farbfaktor in der Nacht
 let nachtMats=[];
-function nachtDunkel(m,f){ const c=m.color.clone(); m.userData.nacht=n=>{ m.color.copy(c); if(n) m.color.multiply(new T.Color(f)); }; nachtMats.push(m); if(levelIdx<10) m.userData.nacht(S.night); return m; }
+function nachtDunkel(m,f){ const c=m.color.clone(); m.userData.nacht=n=>{ m.color.copy(c); if(n) m.color.multiply(new T.Color(f)); }; nachtMats.push(m); if(!istTut()) m.userData.nacht(S.night); return m; }
 function labelMat(text){
   const t=ctex(256,128,(k,w,h)=>{
     k.fillStyle='#f7e6c4'; k.fillRect(0,0,w,h); k.strokeStyle='#7a4a1a'; k.lineWidth=8; k.strokeRect(4,4,w-8,h-8);
@@ -1102,7 +1102,10 @@ function buildItem(g,type,v,stand){
   if(stand==='hang') HANG[type](g); else if(stand) buildBooksUpright(g); else if(type==='bild'&&x.paint) buildPicture(g,x.paint); else (x.build||ITEMDEF[type].build)(g);
   if(x.map) g.traverse(m=>{ if(m.isMesh&&m.material!==OUT_MAT&&m.material.color){ const n=x.map[m.material.color.getHex()]; if(n!==undefined) m.material.color.setHex(n); } });
   if(x.recolor) x.recolor(g);
+  // Bilder, Poster, Karten leuchten von selbst: bei „Licht aus“ mit abdunkeln (nur im Raum, nicht auf den Katalogbildern)
+  if(!ITEMDEF[type].licht) g.traverse(m=>{ if(m.isMesh&&m.material!==OUT_MAT&&m.material.isMeshBasicMaterial){ const c=m.material.color.clone(); m.onBeforeRender=(r,sc)=>{ m.material.color.copy(c); if(S.night&&sc===scene&&!istTut()) m.material.color.multiply(BILD_NACHT); }; } });
 }
+const BILD_NACHT=new T.Color(0x3c4470);
 function buildPicture(g,paint){
   const f=new T.Group(); f.rotation.x=-0.18; g.add(f);
   bx(f,0.8,1.0,0.07,0x6a4a8a,0,0.55,0,{out:0.03});
@@ -1120,6 +1123,7 @@ let dragging=null, hover=null, overBox=false;
 let press=null, petDrag=null;
 const ray=new T.Raycaster(), ndc=new T.Vector2(0,0), ptr={x:0,y:0};
 
+const TUTORIAL=10, istTut=n=>(n===undefined?levelIdx:n)===TUTORIAL;   // fester Platz, neue Kapitel beginnen bei 11 (kapitel.js)
 const LEVELS=[
   {title:'1 · Dachzimmer',actor:'dog',bg:'#4a3a78,#2a2145,#1c1630',
    hint:'Räum die Kiste aus, so wie es dir gefällt. Der Dackel will ab und zu gestreichelt werden.',
@@ -2281,13 +2285,13 @@ function checkProgress(dt){
 /* ----- Tag und Nacht ----- */
 const glows=[]; for(let i=0;i<10;i++){ const p=new T.PointLight(0xffc877,0,6.5,1.6); scene.add(p); glows.push(p); }
 // So stark wird der Hintergrund ums Zimmer bei „Licht aus“ abgedunkelt: helle Himmel mehr, dunkle weniger
-function nachtTief(){ if(!S.night||levelIdx>=10) return 0; const c=new T.Color(LEVELS[levelIdx].bg.split(',')[0]), h=0.3*c.r+0.59*c.g+0.11*c.b; return clamp(1-0.075/Math.max(h,0.01),0.5,0.9).toFixed(2); }
+function nachtTief(){ if(!S.night||istTut()) return 0; const c=new T.Color(LEVELS[levelIdx].bg.split(',')[0]), h=0.3*c.r+0.59*c.g+0.11*c.b; return clamp(1-0.075/Math.max(h,0.01),0.5,0.9).toFixed(2); }
 function applyNight(){
   const n=S.night;
   hemi.intensity=n?0.34:0.8; hemi.color.set(n?0x8d9cff:0xfff4e6);
   sun.intensity=n?0.22:0.85; sun.color.set(n?0x9db4ff:0xfff0dd);
   for(const m of glasses) m.color.set(n?0x27305e:0xcfeaff);
-  if(levelIdx<10) for(const m of nachtMats) m.userData.nacht(n);
+  if(!istTut()) for(const m of nachtMats) m.userData.nacht(n);
   document.body.style.setProperty('--dunkel',nachtTief());
   $('bNight').textContent=n?'🌙':'☀️';
 }
@@ -2579,10 +2583,11 @@ function frame(now){
 
 requestAnimationFrame(frame);
 </script>
+<script src="kapitel.js?v=81"></script>
 <script src="ipad.js?v=79"></script>
-<script src="mittelalter.js?v=40"></script>
+<script src="mittelalter.js?v=81"></script>
 <script src="raeume.js?v=74"></script>
-<script src="kit.js?v=79"></script>
+<script src="kit.js?v=81"></script>
 <script src="musterraeume.js?v=74"></script>
 <script src="raeume2000.js?v=79"></script>
 <script src="raeumeburg.js?v=79"></script>
@@ -2598,12 +2603,12 @@ requestAnimationFrame(frame);
 <script src="adminwerkzeug.js?v=79"></script>
 <script src="farben.js?v=79"></script>
 <script src="themen.js?v=48"></script>
-<script src="fertig.js?v=66"></script>
-<script src="menu.js?v=79"></script>
-<script src="oberflaeche.js?v=79"></script>
+<script src="fertig.js?v=81"></script>
+<script src="menu.js?v=81"></script>
+<script src="oberflaeche.js?v=81"></script>
 <script src="lichtmodelle.js?v=77"></script>
-<script src="lichter.js?v=77"></script>
-<script src="katalog.js?v=78"></script>
+<script src="lichter.js?v=81"></script>
+<script src="katalog.js?v=81"></script>
 <script src="schildkroete.js?v=80"></script>
 <script>resize(); loadLevel(LEVELS[S.level]?S.level:0);</script>
 </body>

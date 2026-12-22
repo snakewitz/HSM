@@ -24,6 +24,7 @@ Live: https://snakewitz.github.io/HSM/ (GitHub Pages, gebaut aus `main`).
 - Schlichte Oberfläche. Bisher nur für den PC.
 
 ## Voraussetzungen für jedes neue Level
+**Neue Kapitel und Räume immer nach dem Bauplan in `KAPITEL.md` bauen** (Steckbrief, Maße, Eintragstellen, Abnahme) und mit `node werkzeuge/raumpruefung.js` prüfen.
 - Eigene Items und eigene Möbel (nichts aus anderen Räumen wiederholen).
 - Einheitliche Farben: Palette des Raums in `farben.js` eintragen (`KIT.palette`), jedes Möbel kann jede Palettenfarbe annehmen. Paletten dürfen sich zwischen Räumen unterscheiden.
 - Raumgröße und Grundrissform variabel und individuell.
@@ -39,6 +40,7 @@ Die Skripte überschreiben nacheinander globale Funktionen; die Reihenfolge in `
 | Datei | Inhalt |
 |---|---|
 | `index.html` | Grundspiel: Darstellung, Eingabe, Tiere, Speichern, Klänge |
+| `kapitel.js` | Tabelle `KAPITEL`: welche Räume zu welchem Kapitel gehören, Name, Jahr, Registerfarben, Freischalten (`kapVon`, `kapOffen`, `alleRaeume`). Einzige Stelle dafür, nirgends sonst Level-Nummern abzählen; Tutorial erkennt man mit `istTut()` |
 | `mittelalter.js` | Kapitel 2: Burg-Aktionen, Geheimfach, fliegende Bücher |
 | `raeume.js` | Gegenstände, Sets, Schrankansichten: erster Klick öffnet nur, Klick ins Innere gibt die Ansicht (Schubladen und niedrige Schränke von oben, hohe von vorn), Klick auf Tür/Front schließt. Mit passendem Item in der Hand 0,4 s über Schrank/Schublade: geht auf und fokussiert, nach dem Ablegen zurück und zu |
 | `kit.js` | Baukasten für Räume: Vieleck-Wände, aufstellbare Möbel (wandern mit allem darauf/darin), WASD/Pfeile, Stimmung, Anklickdinge |
@@ -62,12 +64,12 @@ Die Skripte überschreiben nacheinander globale Funktionen; die Reihenfolge in `
 | `adminwerkzeug.js` | Admin-Testwerkzeuge (`HSM_ADMIN_TOOLS`): Möbel aufstellen, alles einräumen, Raum füllen/leeren, Leckerli |
 | `lichtmodelle.js` | Je Raum 7 eigene Lichter (Tisch, Boden, Wand, hängend) als Bauplan `L(Raum, Schlüssel, Name, Halterung, Eigenschaften, draw)`; neue Level brauchen einen eigenen Satz |
 | `lichter.js` | Lichter-Kiste je Raum (unbegrenzt, zählt nicht zum Fortschritt), Mini-Leiste am Licht (an/aus, Helligkeit, Farbe, Bewegung, Reichweite, Kegel, Nacht-Automatik, Höhe), Stimmungen für alle, Hängelichter, Schein/Muster auf Boden und Wand. Gespeichert in `S.levels[n].licht`/`.lk`, nicht in `items`. Lädt nach `oberflaeche.js` |
-| `katalog.js` | Katalog (📖/K, sobald ein Kapitel geschafft ist): Heft mit Registern je Raum, Rubriken, Suche; alles in jedem Raum frei aufstellbar, zählt nicht zum Fortschritt (`it.kat`, `rec.g`; gespeichert als `items[].k`, `mobel[].g`). Mülleimer beim Ziehen/Entf löscht Dinge und Möbel (`weg` merkt gelöschte Originale), Strg+Z holt zurück. Neue Level erscheinen von selbst. Lädt nach `lichter.js` |
+| `katalog.js` | Katalog (📖/K, sobald ein Kapitel geschafft ist): Heft mit Registern je Raum, Rubriken, Suche; alles in jedem Raum frei aufstellbar, zählt nicht zum Fortschritt (`it.kat`, `rec.g`; gespeichert als `items[].k`, `mobel[].g`). Mülleimer beim Ziehen/Entf löscht Dinge und Möbel (`weg` merkt gelöschte Originale), Strg+Z holt zurück. Neue Level erscheinen von selbst (`kapitel.js`). Lädt nach `lichter.js` |
 | `schildkroete.js` | Osterei im Spa-Bad: Schildkröte nach 3 s Halten sauer, starrt 1,6 s in die Kamera und kommt näher, bis nur ihr Gesicht zu sehen ist; nach dem Loslassen sitzt sie wieder an ihrer alten Stelle. Lädt als letztes Skript |
 | `ipad.js` | iPad: Apple Pencil greift, Finger schieben/zoomen/drehen, Leiste unten links |
 | `fotos.js` | verschlüsselte Fotos |
 
-Level-Reihenfolge: 0–4 Dachzimmer, Retro-Diner, Wohnzimmer, Spa-Bad, Baumhaus; 5–9 Turmgemach, Gewölbeküche, Thronsaal, Schmiede, Zauberturm; 10 Tutorial (nur übers Menü, zählt nicht als Fortschritt, keine Sticker).
+Level-Reihenfolge: 0–4 Dachzimmer, Retro-Diner, Wohnzimmer, Spa-Bad, Baumhaus; 5–9 Turmgemach, Gewölbeküche, Thronsaal, Schmiede, Zauberturm; 10 Tutorial (nur übers Menü, zählt nicht als Fortschritt, keine Sticker). Neue Kapitel ab Level 11.
 Tiere: Hund, Katze, Saugroboter, Schildkröte, Hase; in der Burg Hermelin (5), Gans (6), Narr (7), Drache (8), Eule (9). Erinnerungsfotos liegen in `localStorage` unter `hsm-fotos-N` (N = Spielstand).
 
 ## Ablegen und Drehen
@@ -82,6 +84,7 @@ Dezenter heller Umriss beim Hovern zeigt, was ein Klick aufnimmt (`oberflaeche.j
 Kleidung mit einem Eintrag in `HANG` (kit.js, vielfalt.js) hängt sich an Stangen (`rail()` bzw. `MOBEL[key].rails`). Neue Kleidung braucht einen `HANG`-Eintrag, neue Kleiderständer eine Stange.
 
 ## Testen
+`node werkzeuge/raumpruefung.js [Level]` füllt jeden Raum in jeder Anordnung, prüft Platz, Speichern, Doppelungen und misst Fülle und Details (rund 1 min für alle).
 Mit einem lokalen Webserver ausliefern und im Browser alle elf Level laden (Konsole auf Fehler prüfen). Spielstände liegen in `localStorage` unter `hsm-save-1` bis `-3` (Vorschau `hsm-info-N`), der aktive in `hsm-slot`; `hsm-tutorial-1` merkt das erledigte Tutorial. Beim Start öffnet das Hauptmenü.
 Vor jedem Push mit Änderungen an Möbeln oder Speichern prüfen: voller Raum → Seite neu laden → alles steht noch am selben Platz, auch mit einem Stand der vorigen Version. `flaecheZu` (index.html) findet Flächen notfalls über die Lage wieder. Nach einem Versionswechsel liegt der alte Stand in `hsm-save-N-sicherung` (zurückholen unter Spielstände).
 `loadLevel` speichert zuerst den aktuellen Raum: Für einen frischen Raum vorher in einen anderen wechseln.

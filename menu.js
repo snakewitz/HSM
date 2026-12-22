@@ -7,7 +7,7 @@
 (()=>{
 const $=id=>document.getElementById(id);
 const {register,mobel,it,col,legs,hot,liveCanvas,polyShell,quiet}=KIT;
-const RX=Math.PI/2, TUT=LEVELS.length;
+const RX=Math.PI/2, TUT=TUTORIAL;
 const TABLET=navigator.maxTouchPoints>0&&!matchMedia('(hover:hover)').matches;
 const touchy=()=>TABLET||!!window.HSM_PEN;
 const ls={get:k=>{ try{ return localStorage.getItem(k); }catch(e){ return null; } },
@@ -104,7 +104,7 @@ function buildFlur(a){
   buildRug({x0:-3.5,x1:-1.7,z0:-3.0,z1:-1.9},(g,w,h)=>{ g.fillStyle='#8a6a4a'; g.fillRect(0,0,w,h); g.fillStyle='#a8845a'; for(let x=2;x<w;x+=4) g.fillRect(x,2,2,h-4); },0x6a4a30);
   buildBox(1.4,1.6);
 }
-LEVELS.push({title:'Tutorial: Umzugstag',actor:'welpe',bg:'#4a4070,#2a2348,#161228',hint:'',items:[]});
+LEVELS[TUT]={title:'Tutorial: Umzugstag',actor:'welpe',bg:'#4a4070,#2a2348,#161228',hint:'',items:[]};
 register(TUT,{build:buildFlur,
   items:'u_schluessel,u_schirm,u_stiefel,u_muetze,u_post,u_windlicht,u_korb,u_sukkulente,m_schuhbank,m_konsole',
   hint:'Dein erster Tag in der neuen Wohnung. Klingel und Fenster kann man anklicken.', actor:'welpe', bg:'#4a4070,#2a2348,#161228',
@@ -632,8 +632,8 @@ body.tut .toast{margin-top:92px}
 `;
 document.head.appendChild(css);
 
-const doneRooms=s=>[0,1,2,3,4,5,6,7,8,9].filter(n=>s&&s.stickers&&s.stickers['done'+n]).length;
-const chapterOf=n=>n>=CH2&&n<CH2+5?2:1;
+const doneRooms=s=>alleRaeume().filter(n=>s&&s.stickers&&s.stickers['done'+n]).length;
+const chapterOf=n=>kapVon(n)+1;
 function slotData(n){
   if(n===+SLOT) return S;
   try{ return JSON.parse(ls.get('hsm-save-'+n)); }catch(e){ return null; }
@@ -739,7 +739,7 @@ function renderAdmin(){
   const a=actors[0], UI=window.HSM_UI, T=window.HSM_TIERE||{};
   let s=sec(box,'Fortschritt');
   let r=el('div','grid',undefined,s);
-  toggle(r,'Kapitel 2 frei',!!S.travelled,()=>{ S.travelled=!S.travelled; persist(); render(); });
+  for(let k=1;k<KAPITEL.length;k++) toggle(r,'Kapitel '+(k+1)+' frei',kapOffen(k),()=>{ kapOeffnen(k,!kapOffen(k)); render(); });
   toggle(r,'Katalog komplett',!!S.katalog,()=>{ S.katalog=!S.katalog; persist(); if(window.HSM_KATALOG) HSM_KATALOG.knopf(); render(); });
   btn(sureReset?'Wirklich ALLES löschen?':'Alles zurücksetzen',()=>{ if(!sureReset){ sureReset=true; render(); return; } resetAll(); },r,'soft'+(sureReset?' sure':''));
   s=sec(box,'Raum');
@@ -750,7 +750,7 @@ function renderAdmin(){
     if(adminMsg) el('p','hint',adminMsg,s); }
   s=sec(box,'Level laden');
   r=el('div','lv',undefined,s);
-  for(let n=0;n<TUT;n++){ const b=btn(String(n+1),()=>{ closeMenu(); if(levelIdx!==n) loadLevel(n); },r,n===levelIdx?'cur':''); b.title=roomTitle(n); }
+  for(const [i,n] of alleRaeume().entries()){ const b=btn(String(i+1),()=>{ closeMenu(); if(levelIdx!==n) loadLevel(n); },r,n===levelIdx?'cur':''); b.title=roomTitle(n); }
   s=sec(box,'Tier'+(a?' · '+a.kind+' · '+a.state+' · '+Math.round(a.mood||0)+'%':''));
   if(!a){ el('p','hint','Kein Tier im Raum.',s); return; }
   if(UI) toggle(s,'Einfrieren',UI.frozen,()=>{ UI.frozen=!UI.frozen; render(); });
@@ -778,21 +778,21 @@ function toast(t){ const d=document.createElement('div'); d.className='panel toa
 function renderChapters(){
   const box=el('div','mbox wide',undefined,menu); head(box,'Kapitel');
   const cards=el('div','cards',undefined,box);
-  const chap=[{n:1,name:'Die 2000er',from:0,emoji:'🏠',open:true},{n:2,name:'Die Ritterburg',from:CH2,emoji:'🏰',open:!!S.travelled}];
+  const chap=KAPITEL.map((c,k)=>({n:k+1,name:c.name,raeume:c.raeume,emoji:c.emoji,open:kapOffen(k),vor:k&&KAPITEL[k-1].name}));
   const fotos=(window.HSM_FERTIG&&HSM_FERTIG.fotos)||{};
   for(const c of chap){
     const k=el('div','card'+(chapterOf(levelIdx)===c.n&&levelIdx!==TUT?' on':''),undefined,cards);
-    const pic=el('div','pic',c.emoji,k), bg=LEVELS[c.from].bg.split(',');
-    const shot=[0,1,2,3,4].map(i=>fotos[c.from+i]).find(f=>f&&f.img);
+    const pic=el('div','pic',c.emoji,k), bg=LEVELS[c.raeume[0]].bg.split(',');
+    const shot=c.raeume.map(n=>fotos[n]).find(f=>f&&f.img);
     if(shot){ pic.textContent=''; pic.style.backgroundImage='url('+shot.img+')'; } else pic.style.background='radial-gradient(circle,'+bg[0]+','+bg[2]+')';
     el('b','','Kapitel '+c.n+' · '+c.name,k);
-    const dn=[0,1,2,3,4].filter(i=>S.stickers['done'+(c.from+i)]).length;
-    el('small','',dn+' von 5 Räumen fertig eingeräumt',k);
+    const dn=c.raeume.filter(n=>S.stickers['done'+n]).length;
+    el('small','',dn+' von '+c.raeume.length+' Räumen fertig eingeräumt',k);
     const rooms=el('div','rooms',undefined,k);
-    for(let i=0;i<5;i++){ const n=c.from+i;
+    for(const [i,n] of c.raeume.entries()){
       const b=btn('',()=>{ closeMenu(); if(levelIdx!==n) loadLevel(n); },rooms,n===levelIdx?'cur':'');
       el('span','',(i+1)+' · '+roomTitle(n),b); el('span','',S.stickers['done'+n]?'✓':'',b); b.disabled=!c.open; }
-    if(!c.open){ const l=el('div','lock',undefined,k); el('span','','🔒',l); el('div','','Räum erst alle Räume der 2000er fertig ein.',l); }
+    if(!c.open){ const l=el('div','lock',undefined,k); el('span','','🔒',l); el('div','',c.n===2?'Räum erst alle Räume der 2000er fertig ein.':'Räum erst alle Räume von „'+c.vor+'“ fertig ein.',l); }
   }
 }
 function renderSlots(){
@@ -807,7 +807,7 @@ function renderSlots(){
     el('b','','Spielstand '+n+(act?' · aktiv':''),k);
     if(has){ const lv=act?(levelIdx===TUT?(tut?tut.back:S.level):levelIdx):(LEVELS[s.level]&&s.level!==TUT?s.level:0);
       el('small','','Kapitel '+chapterOf(lv)+' · '+roomTitle(lv)+'\n',k);
-      el('small','',doneRooms(s)+' von 10 Räumen fertig'+(info&&info.date?' · zuletzt '+info.date:''),k); }
+      el('small','',doneRooms(s)+' von '+alleRaeume().length+' Räumen fertig'+(info&&info.date?' · zuletzt '+info.date:''),k); }
     else el('small','','Leer – hier beginnt ein neues Zuhause.',k);
     const acts=el('div','acts',undefined,k);
     if(act) btn('▶ Weiterspielen',play,acts);

@@ -161,9 +161,9 @@ const _isBlocked=isBlocked;
 isBlocked=function(x,z,rad){ return _isBlocked(x,z,rad)||(!!ROOM.edges&&!inPoly(x,z,rad)); };
 const _resolveAt=resolveAt;
 resolveAt=function(item,s,x,z){
-  if((s.kind!=='floor'&&s.kind!=='rug')||(!ROOM.edges&&levelIdx>=10)) return _resolveAt(item,s,x,z);
+  if((s.kind!=='floor'&&s.kind!=='rug')||(!ROOM.edges&&istTut())) return _resolveAt(item,s,x,z);
   const go=(x,z,n)=>{ let rs; for(let k=0;k<n;k++){ const p=ROOM.edges?pushIn(x,z,item.r):{x,z}; rs=_resolveAt(item,s,p.x,p.z); if(ROOM.edges&&!inPoly(rs.x,rs.z,item.r*0.7)) rs.ok=false; if(rs.ok) break; x=rs.x; z=rs.z; } return rs; };
-  const first=go(x,z,levelIdx<10?4:1); if(first.ok||levelIdx>=10) return first;
+  const first=go(x,z,!istTut()?4:1); if(first.ok||istTut()) return first;
   // eingeklemmt zwischen Wand und Möbel: nächste freie Stelle drum herum
   let best=null;
   for(const r of [0.3,0.6,0.9]) for(let k=0;k<12;k++){ const rs=go(x+Math.cos(k/12*TAU)*r,z+Math.sin(k/12*TAU)*r,2); if(!rs.ok) continue; const d=Math.hypot(rs.x-x,rs.z-z); if(d<1.1&&(!best||d<best.d-1e-6)) best=Object.assign(rs,{d}); }
@@ -192,7 +192,7 @@ function geo(w){
 const along=(G,x,z)=>(x-G.o.x)*G.t.x+(z-G.o.z)*G.t.z;
 // Türen in schrägen Wänden: aus der achsparallelen Hülle wieder das echte Rechteck vor der Tür machen
 function fitDoors(){
-  if(!ROOM.edges||levelIdx>=10) return;
+  if(!ROOM.edges||istTut()) return;
   for(const b of blocked){
     if(!b.door||b.o) continue;
     const x=(b.x0+b.x1)/2, z=(b.z0+b.z1)/2; let e=null, g=1;
@@ -247,7 +247,7 @@ const _blockWallsAlt=function(){
   });
 };
 blockWalls=function(){
-  if(levelIdx>=10){ _blockWallsAlt(); return; }   // Tutorial wie gehabt
+  if(istTut()){ _blockWallsAlt(); return; }   // Tutorial wie gehabt
   fitDoors(); world.updateMatrixWorld(true);
   const H=furns.map(f=>{ const L=bauteile(f.g,f.yaw||0), hoch=L.some(t=>t.y1>HOCH); return {L,hoch}; });
   walls.forEach(w=>{
@@ -267,7 +267,7 @@ wallPlacement=function(item){
     const nx=w.n.x, nz=w.n.y, dn=d.x*nx+d.z*nz; if(!w.g.visible||dn>=-1e-4) return;
     const G=geo(w), t=((G.o.x-o.x)*nx+(G.o.z-o.z)*nz)/dn; if(t<=0||(best&&t>=best.t)) return;
     let u=along(G,o.x+d.x*t,o.z+d.z*t); const hy=o.y+d.y*t;
-    const giebel=levelIdx<10&&w.giebel, H=v=>giebel?Math.min(giebel(v-e.hx),giebel(v+e.hx))-0.15:G.h;   // im Giebel reicht die Wand bis unter die Dachbalken
+    const giebel=!istTut()&&w.giebel, H=v=>giebel?Math.min(giebel(v-e.hx),giebel(v+e.hx))-0.15:G.h;   // im Giebel reicht die Wand bis unter die Dachbalken
     if(u<G.a||u>G.b||hy<0||hy>(giebel?giebel(u):G.h)) return;
     const fits=G.b-G.a>=2*e.hx+0.1&&G.h-0.1-e.h>=0.4;
     u=fits?clamp(Math.round(u*10)/10,G.a+e.hx+0.05,G.b-e.hx-0.05):(G.a+G.b)/2;
@@ -279,7 +279,7 @@ wallPlacement=function(item){
       const qe=dimsOf(q), qu=along(G,q.x,q.z); return hit(qu-qe.hx,qu+qe.hx,q.y,q.y+qe.h);
     });
     let used=!fits||full();
-    if(used&&fits&&levelIdx<10){   // knapp daneben ist noch Platz: dorthin rutschen
+    if(used&&fits&&!istTut()){   // knapp daneben ist noch Platz: dorthin rutschen
       const u_=u, y_=y;
       for(const [a,b] of NEBEN){ u=u_+a; y=y_+b; if(u<G.a+e.hx+0.049||u>G.b-e.hx-0.049||y<0.399||y>H(u)-e.h-0.099) continue; if(!full()){ used=false; break; } }
       if(used){ u=u_; y=y_; }
@@ -318,7 +318,7 @@ function canPlace(key,x,z,face){
     if(k==='floor'||k==='rug'){ if(rectDist(r,i.x,i.z)<i.r*0.7) return 'Da liegt etwas am Boden'; }
     else if(k==='wall'&&i.y<m.h){
       const w=walls[i.baseSurf.i], G=geo(w), e=dimsOf(i);
-      if(levelIdx<10){
+      if(!istTut()){
         const c=Math.cos(yawOf(face)), n=Math.sin(yawOf(face)), u=along(G,i.x,i.z), hoch=teileVon(key).some(t=>t.y1>HOCH);
         if(teileVon(key).some(t=>stoert({P:anWand(t.pts.map(([a,b])=>[x+a*c+b*n,z-a*n+b*c]),G,w.n.x,w.n.y),y0:t.y0,y1:t.y1,u0:-1e9,u1:1e9,hoch},u,i.y,e))) return 'Da hängt etwas an der Wand';
         continue;
@@ -424,7 +424,7 @@ function wunsch(p,A,e){
   return inRaum(q,A);
 }
 function mobelHover(it_){
-  if(levelIdx>=10) return mobelHoverTut(it_);
+  if(istTut()) return mobelHoverTut(it_);
   ray.setFromCamera(ndc,camera);
   const o=ray.ray.origin, d=ray.ray.direction, t=-o.y/d.y; if(t<=0) return null;
   const m=MOBEL[it_.type], G=it_.griff, k=G?(G.h-o.y)/d.y:t; it_.face=it_.face||'S';
@@ -459,7 +459,7 @@ function mobelHover(it_){
 // Kisten verschieben: ebenso weich
 const _moveBox=moveBox;
 moveBox=function(){
-  _moveBox(); if(levelIdx>=10||!boxDrag) return;
+  _moveBox(); if(istTut()||!boxDrag) return;
   const d=boxDrag, A=achsen(0,1.0,0.75), check=(x,z)=>boxSpotFree(d.b,x,z);
   ray.setFromCamera(ndc,camera); const o=ray.ray.origin, v=ray.ray.direction, t=-o.y/v.y; if(t<=0) return;
   const q=inRaum({x:raster(o.x+v.x*t),z:raster(o.z+v.z*t)},A), c=check(q.x,q.z)?suche(q,A,null,check,null,d.last):q;
@@ -469,7 +469,7 @@ moveBox=function(){
 // getragenes Möbel schwebt nur knapp über seiner Markierung: beides deckungsgleich
 const _followHeld=followHeld;
 followHeld=function(it_,dt){
-  if(!it_.def.mobel||levelIdx>=10||!hover||!hover.mobel||overBox) return _followHeld(it_,dt);
+  if(!it_.def.mobel||istTut()||!hover||!hover.mobel||overBox) return _followHeld(it_,dt);
   const g=it_.group, k=1-Math.exp(-dt*24); g.visible=true; g.scale.setScalar(1);
   g.position.x+=(hover.x-g.position.x)*k; g.position.z+=(hover.z-g.position.z)*k; g.position.y+=((hover.valid?0.2:0.35)-g.position.y)*k;
   g.rotation.x=0; g.rotation.z-=g.rotation.z*k; g.rotation.y+=angDiff(g.rotation.y,it_.yaw)*k;
@@ -501,7 +501,7 @@ const _updateTurning=updateTurning;
 updateTurning=function(dt){
   _updateTurning(dt);
   if(held.has('KeyR')&&smoothTurn()&&dragging&&dragging.item.def.mobel){
-    const it_=dragging.item; it_.face=(typeof it_.face==='number'||levelIdx>=10?yawOf(it_.face||'S'):it_.yaw)+(held.has('ShiftLeft')||held.has('ShiftRight')?-1:1)*ROT_ITEM*0.6*dt;
+    const it_=dragging.item; it_.face=(typeof it_.face==='number'||istTut()?yawOf(it_.face||'S'):it_.yaw)+(held.has('ShiftLeft')||held.has('ShiftRight')?-1:1)*ROT_ITEM*0.6*dt;
   }
 };
 function nextVariant(it_){
@@ -562,10 +562,10 @@ cancelDrag=function(){
 function lift(rec){
   const f=rec.furn, own=surfs.filter(s=>s.furn===f), list=items.filter(i=>isOn(i)&&i.rootF===f&&i.sup).sort((a,b)=>depthOf(a)-depthOf(b));
   const load=list.map(i=>{ const s=i.baseSurf, l=toLocal(s,i.x,i.z); return {it:i,idx:own.indexOf(s),u:l.u,v:l.v,dy:i.sup.kind==='surf'?i.y-s.y:0,on:i.sup.kind==='item'?list.indexOf(i.sup.item):-1,turn:i.turn}; });
-  const hit=levelIdx<10&&ray.intersectObject(f.g,true)[0];
+  const hit=!istTut()&&ray.intersectObject(f.g,true)[0];
   unbuild(rec); blockWalls();
   const it_=createItem(rec.k+':'+(rec.v||0)); it_.group.position.set(rec.x,0.5,rec.z); it_.face=rec.face;
-  if(levelIdx<10){
+  if(!istTut()){
     it_.group.position.y=0; it_.group.rotation.y=it_.yaw=yawOf(rec.face);
     if(hit) it_.griff={h:Math.max(0,hit.point.y),dx:hit.point.x-rec.x,dz:hit.point.z-rec.z};   // bleibt da am Zeiger, wo man es anfasst
     if(typeof rec.face==='number'){   // an einer schrägen Wand ausgerichtet: die Drehstufe dahinter wiederfinden
@@ -724,7 +724,7 @@ function recolorFixed(f){
 }
 /* F über etwas Platziertem (ohne Anklicken): feste Möbel, selbst aufgestellte Möbel und abgelegte Dinge wechseln ihre Farbe,
    sofern sie andere Farboptionen haben. Im Tutorial bleibt alles beim Alten (nur feste Möbel). */
-const inTutorial=()=>levelIdx>=10;   // Level 10 = Tutorial (bleibt unverändert)
+const inTutorial=()=>istTut();   // Level 10 = Tutorial (bleibt unverändert)
 function nextItemVariant(it){   // nächste Farbvariante gleicher Größe, sonst -1
   const vs=VARIANTS[it.type]; if(!vs||vs.length<2||it.state!=='placed') return -1;
   const dim=(x)=>[x.r||it.def.r,x.h||it.def.h].join(':'), cur=dim(variantOf(it.type,it.v));
@@ -795,13 +795,13 @@ const camOff=()=>Math.abs(camEl-camDefault())>0.01;
 function camHome(){ camEl=camDefault(); }
 window.HSM_CAM={
   builtin:EL0, def:camDefault, home:camHome,
-  el:()=>levelIdx>=10?EL0:camEl,                                                                  // Tutorial bleibt unverändert
+  el:()=>istTut()?EL0:camEl,                                                                  // Tutorial bleibt unverändert
   setDefault(){ try{ localStorage.setItem(CAM_KEY,String(camEl)); }catch(e){} },                   // aktuellen Winkel zum neuen Standard machen
   reset(){ try{ localStorage.removeItem(CAM_KEY); }catch(e){} camHome(); }                        // zurück auf den Winkel des Spiels
 };
 {
   let rd=null, swallow=false;
-  const usable=()=>levelIdx<10&&!dragging&&!petDrag&&!HSM_NAH.focus;
+  const usable=()=>!istTut()&&!dragging&&!petDrag&&!HSM_NAH.focus;
   addEventListener('pointerdown',e=>{ if(e.button===2&&e.target===canvas&&e.pointerType==='mouse'&&usable()){ rd={x:e.clientX,y:e.clientY,moved:false}; swallow=false; } },true);
   addEventListener('pointermove',e=>{
     if(!rd) return;
@@ -817,7 +817,7 @@ window.HSM_CAM={
   },true);
   // Rechtsklick ohne Kippen und schon am Standardwinkel: setzt wie bisher ein Leckerli
   addEventListener('contextmenu',e=>{
-    if(e.target!==canvas||dragging||levelIdx>=10) return;
+    if(e.target!==canvas||dragging||istTut()) return;
     if(rd||swallow){ swallow=false; e.preventDefault(); e.stopImmediatePropagation(); }
   },true);
 }

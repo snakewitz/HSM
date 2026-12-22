@@ -13,7 +13,7 @@ const roomDone=()=>loaded&&total>0&&!queue.length&&items.length>0&&!dragging&&it
 const FOTO_KEY='hsm-fotos-'+SLOT;
 let fotos={}; try{ fotos=JSON.parse(localStorage.getItem(FOTO_KEY))||{}; }catch(e){}
 const saveFotos=()=>{ try{ localStorage.setItem(FOTO_KEY,JSON.stringify(fotos)); }catch(e){} };
-const roomName=n=>(n>=CH2&&n<CH2+5?'Burg ':'')+LEVELS[n].title.replace(/^\d+ · /,'');
+const roomName=n=>(istTut(n)?'':KAPITEL[kapVon(n)].vorsatz)+LEVELS[n].title.replace(/^\d+ · /,'');
 function snapshot(fertig){
   showSlots([]); marker.visible=false; renderer.render(scene,camera);
   const W=520, H=Math.round(W*innerHeight/innerWidth), c=document.createElement('canvas'); c.width=W; c.height=H;
@@ -145,7 +145,7 @@ let songAt=0, songN=0;
 updateMusic=function(){
   if(!AC||muted||!S.music||AC.state!=='running') return;
   const now=AC.currentTime; if(now<songAt-0.3) return;
-  const s=inBurg()?SONGS.alt:SONGS.neu, d=Math.max(0,songAt-now), c=s.chords[(songN++)%s.chords.length];
+  const s=(!istTut()&&KAPITEL[kapVon(levelIdx)].lied)||(inBurg()?SONGS.alt:SONGS.neu), d=Math.max(0,songAt-now), c=s.chords[(songN++)%s.chords.length];
   pad(c[0],s.bar+1.2,0.05,d); c.slice(1).forEach(f=>pad(f,s.bar+1.2,0.022,d));
   let last=-1;
   for(let i=0;i<8;i++){ if(Math.random()>0.38) continue; let k; do k=Math.floor(Math.random()*s.notes.length); while(k===last&&s.notes.length>1); last=k;

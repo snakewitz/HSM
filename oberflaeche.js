@@ -4,7 +4,6 @@
 'use strict';
 const $=id=>document.getElementById(id);
 const ls={get:k=>{ try{ return localStorage.getItem(k); }catch(e){ return null; } },set:(k,v)=>{ try{ localStorage.setItem(k,v); }catch(e){} }};
-const TUT=LEVELS.length;
 
 const css=document.createElement('style');
 css.textContent=`
@@ -75,14 +74,14 @@ mk('r','4,4 30,36 4,68',1,'Nächster Raum');
 const menuOpen=()=>window.HSM_MENU&&HSM_MENU.isOpen;
 const busy=()=>!!(dragging||petDrag||boxDrag||(window.HSM_NAH&&HSM_NAH.focus)||menuOpen()||(window.HSM_MENU&&(HSM_MENU.tut||HSM_MENU.demo)));
 let sliding=false;
-function canStep(){ return loaded&&!sliding&&levelIdx!==TUT&&levelIdx>=0&&levelIdx<TUT&&!busy()&&$('album').hidden; }
+function canStep(){ return loaded&&!sliding&&!istTut()&&!busy()&&$('album').hidden; }
 (function tick(){ requestAnimationFrame(tick); document.body.classList.toggle('noarrows',!sliding&&!canStep()); })();
 
 const ease=t=>t<.5?4*t*t*t:1-Math.pow(-2*t+2,3)/2;
 function anim(ms,fn){ return new Promise(res=>{ const t0=performance.now(); (function f(){ const u=Math.min(1,(performance.now()-t0)/ms); fn(u); if(u<1) requestAnimationFrame(f); else res(); })(); }); }
 async function step(dir){
   if(!canStep()) return;
-  const base=levelIdx<5?0:5, n=base+((levelIdx-base+dir+5)%5);
+  const R=KAPITEL[kapVon(levelIdx)].raeume, n=R[(R.indexOf(levelIdx)+dir+R.length)%R.length];
   sliding=true; document.body.classList.add('slide');
   const block=document.createElement('div'); block.id='slideblock'; document.body.appendChild(block);
   const bg=document.createElement('div'); bg.id='slidebg'; bg.style.background=document.body.style.background||getComputedStyle(document.body).background;
@@ -120,7 +119,7 @@ function saumBauen(gruppen){
     const k=new THREE.Mesh(q,formMat); k.userData.von=o; k.matrixAutoUpdate=false; k.layers.set(1); k.raycast=()=>{}; k.renderOrder=998; saum.add(k); });
 }
 function saumWaehlen(){   // nur was sich wirklich aufnehmen lässt
-  if(levelIdx>=10||dragging||petDrag||window.HSM_PEN||document.body.classList.contains('menu')||canvas.matches(':hover')===false) return null;
+  if(istTut()||dragging||petDrag||window.HSM_PEN||document.body.classList.contains('menu')||canvas.matches(':hover')===false) return null;
   const o=pickAtPointer(); if(!o) return null;
   if(o.item&&o.item.state==='placed'){ const l=[]; for(let q=o.item;q;q=q.above) l.push(q.group); return l; }
   return o.mobel&&!HSM_NAH.focus&&o.mobel.furn?[o.mobel.furn.g]:null;

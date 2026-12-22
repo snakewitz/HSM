@@ -595,38 +595,41 @@ updateMusic=function(){
 /* ---------- Kapitelwahl und Zeitreise ---------- */
 function levelButtons(){
   const bar=$('lvbtns'); bar.innerHTML='';
-  const start=inBurg()?CH2:0;
-  for(let i=start;i<start+5;i++){ const b=document.createElement('button'); b.textContent=String(i-start+1); b.title=LEVELS[i].title; b.onclick=()=>loadLevel(i); b.classList.toggle('on',i===levelIdx); bar.appendChild(b); }
-  if(S.travelled){ const b=document.createElement('button'); b.textContent=inBurg()?'⏳ 2000er':'⏳ Burg'; b.title='Zeitalter wechseln'; b.onclick=()=>loadLevel(inBurg()?0:CH2); bar.appendChild(b); }
+  const k=kapVon(levelIdx);
+  for(const [p,i] of KAPITEL[k].raeume.entries()){ const b=document.createElement('button'); b.textContent=String(p+1); b.title=LEVELS[i].title; b.onclick=()=>loadLevel(i); b.classList.toggle('on',i===levelIdx); bar.appendChild(b); }
+  KAPITEL.forEach((z,q)=>{ if(q===k||!kapOffen(q)) return; const b=document.createElement('button'); b.textContent='⏳ '+z.kurz; b.title='Zeitalter wechseln'; b.onclick=()=>loadLevel(z.raeume[0]); bar.appendChild(b); });
 }
 const _loadLevel=loadLevel;
 loadLevel=function(n){
   const x=S.levels[n]&&S.levels[n].extra;
   _loadLevel(n);
-  document.body.classList.toggle('burg',inBurg());
-  if(inBurg()){ applyExtra(x); $('lvl').textContent='Burg '+LEVELS[n].title.replace(' · ','. '); saveGame(); }
+  document.body.classList.toggle('burg',inBurg()); document.body.dataset.kapitel=istTut()?0:kapVon(n)+1;   // damit jedes Kapitel eigenes CSS haben kann
+  if(!istTut()&&kapVon(n)) $('lvl').textContent=KAPITEL[kapVon(n)].vorsatz+LEVELS[n].title.replace(' · ','. ');
+  if(inBurg()){ applyExtra(x); saveGame(); }
   levelButtons();
 };
 addEventListener('keydown',e=>{
-  if(inBurg()&&e.key.length===1&&e.key>='1'&&e.key<='5'){ e.stopImmediatePropagation(); loadLevel(CH2+ +e.key-1); }
+  const k=istTut()?0:kapVon(levelIdx);
+  if(k&&e.key.length===1&&e.key>='1'&&e.key<='9'){ const n=KAPITEL[k].raeume[+e.key-1]; e.stopImmediatePropagation(); if(n!==undefined) loadLevel(n); }
 },true);
 
 let travelling=false;
-function timeTravel(){
+function timeTravel(k=1){   // Reise ins Kapitel k (Jahr und Begrüßung aus kapitel.js)
+  const von=KAPITEL[k-1].jahr, ziel=KAPITEL[k];
   if(travelling) return; travelling=true; audioInit(); cancelDrag();
   const el=document.createElement('div'); el.id='zeitreise';
-  el.innerHTML='<div class="ring"></div><div class="ring r2"></div><div class="ring r3"></div><div class="jahr">2009</div><p>Alle Räume sind eingerichtet …</p>';
+  el.innerHTML='<div class="ring"></div><div class="ring r2"></div><div class="ring r3"></div><div class="jahr">'+von+'</div><p>Alle Räume sind eingerichtet …</p>';
   document.body.appendChild(el);
   for(let i=0;i<40;i++) tone('sine',300+i*40,null,0.1,0.12,0.8+i*0.11);
   noise(4.5,0.18,'bandpass',700,0.6);
   const jahr=el.querySelector('.jahr'), txt=el.querySelector('p'), t0=performance.now();
   const step=()=>{
     const s=(performance.now()-t0)/1000, u=clamp((s-1)/4,0,1), e=u*u*(3-2*u);
-    jahr.textContent=Math.round(2009-e*662);
+    jahr.textContent=Math.round(von+e*(ziel.jahr-von));
     if(u>0.15) txt.textContent='Eine Zeitreise beginnt!';
     if(u<1){ setTimeout(step,40); return; }
-    txt.textContent='Willkommen auf der Burg'; sfx.magic();
-    setTimeout(()=>{ S.travelled=true; persist(); loadLevel(CH2); el.classList.add('weg'); setTimeout(()=>{ el.remove(); travelling=false; },1200); },1600);
+    txt.textContent=ziel.gruss; sfx.magic();
+    setTimeout(()=>{ kapOeffnen(k); loadLevel(ziel.raeume[0]); el.classList.add('weg'); setTimeout(()=>{ el.remove(); travelling=false; },1200); },1600);
   };
   step();
 }
@@ -635,7 +638,8 @@ let homeT=0;
 checkProgress=function(dt){
   _checkProgress(dt);
   // nach dem letzten Raum der 2000er kurz den Raum bewundern, dann geht es los
-  if(S.stickers.home&&!S.travelled&&!travelling){ homeT+=dt; if(homeT>4) timeTravel(); }
+  const k=S.stickers.home&&!S.travelled?1:istTut()?-1:KAPITEL.findIndex((_,i)=>i>1&&!kapOffen(i)&&kapOffen(i-1)&&kapFertig(i-1));
+  if(k>0&&!travelling){ homeT+=dt; if(homeT>4){ homeT=0; timeTravel(k); } }
 };
 const _updateRoomHook=updateFurn;
 updateFurn=function(dt){ _updateRoomHook(dt); if(inBurg()) updateRoom(dt); };

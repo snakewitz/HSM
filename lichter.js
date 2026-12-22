@@ -12,7 +12,7 @@ const RX=Math.PI/2, BY={}, V3=T.Vector3, $id=id=>document.getElementById(id);
 const FARBEN=[null,0xffc98a,0xfff4e2,0xffa030,0xff5a48,0xff78c0,0xa87cff,0x5a9cff,0x5ae6e0,0x86f07a];
 const FNAME=['Eigene Farbe','Warmweiß','Weiß','Bernstein','Rot','Rosa','Violett','Blau','Türkis','Grün'];
 const EFF=[['Ruhig','—'],['Kerzenflackern','🕯️'],['Sanftes Atmen','∿'],['Funkeln','✦'],['Farbspiel','🌈']];
-const aktiv=()=>levelIdx<10;
+const aktiv=()=>!istTut();
 const neu=m=>({on:1,b:8,f:0,fx:m.fx||0,re:1,fo:m.beam?1:0,au:0,ho:1});
 
 /* ---------- Bauhelfer für die Modelle ---------- */
@@ -80,8 +80,12 @@ const KC=[[[0xc99a6a,0x8a74c4],[0xb8a0dc,0xf2c14e],[0x8ac8b0,0xf07ab0]],[[0xd832
   [[0xd8b890,0x6cc8c8],[0xc8a070,0x9ab88a],[0xe8dcc8,0xb4a0d8]],[[0x8a5a34,0x6ab25a],[0x6a4a2a,0xf2cf4e],[0xa8743a,0x5aa8e0]],[[0x5a2a3a,0xd9a84a],[0x3a56a8,0xc8d0dc],[0x2f6a4a,0xd9a84a]],
   [[0x7a5030,0x3a3a42],[0x5a3a22,0xb87a4a],[0x9a7a50,0x34507a]],[[0xa81f33,0xe8b83a],[0x2f4fa0,0xe8b83a],[0x6a3a8a,0xc8d0dc]],[[0x4a4e58,0xb84a2a],[0x3a3a42,0xa87a3a],[0x6a4a30,0x6a707c]],[[0x2e2e6a,0xd9b44a],[0x5a3a8a,0xc8d0dc],[0x2a6a6a,0xd9b44a]]];
 const KLICHT=[0xffd86b,0xff6a8a,0xff8ae0,0x8af0e8,0xc8ff7a,0xffb0c8,0xffb458,0xffd070,0xff7a3a,0xb08aff];
+/* Neue Räume tragen ihre Kiste vor lichter.js ein:
+   (window.HSM_LICHTKISTE=window.HSM_LICHTKISTE||{})[11]={name,farben:[[Haupt,Detail],…],licht:0x…,rund:true|false,zier(g,c,h,z,Stern,Deckel){…}} */
+const EXTRA=window.HSM_LICHTKISTE||{};
+for(const n in EXTRA){ KNAME[n]=EXTRA[n].name; KC[n]=EXTRA[n].farben; KLICHT[n]=EXTRA[n].licht; }
 function kisteBau(g,n,c,h){
-  const rund=n===5||n===7||n===9, W=0.8,H=0.36,D=0.5; let L;
+  const rund=EXTRA[n]?!!EXTRA[n].rund:n===5||n===7||n===9, W=0.8,H=0.36,D=0.5; let L;
   if(n===6){ // liegendes Fass
     add(g,new T.CylinderGeometry(0.27,0.27,W,14,1,false,0,TAU),c[0],0,0.29,0,{r:[0,0,RX],s:[1,1,0.95]}); [-0.32,0,0.32].forEach(x=>add(g,new T.TorusGeometry(0.275,0.022,6,18),c[1],x,0.29,0,{r:[0,RX,0],out:0.01})); [-0.25,0.25].forEach(x=>bx(g,0.1,0.1,0.5,c[1],x,0.05,0));
     L=new T.Group(); L.position.set(0,0.5,-0.14); g.add(L); bx(L,0.52,0.05,0.3,c[0],0,0.02,0.14,{out:0.03}); bx(L,0.06,0.03,0.05,c[1],0,0.05,0.27,{out:0.01}); h.bx(0.46,0.03,0.24,0,0.5,0,{k:0.5});
@@ -94,7 +98,8 @@ function kisteBau(g,n,c,h){
   }
   const z=D/2+0.012;
   const S=(x,y,s,o)=>h.oct(s,x,y,z,Object.assign({k:0.4,s:[1,1,0.3]},o||{}));
-  if(n===0){ [[-0.28,0.12,0.045],[-0.1,0.24,0.03],[0.08,0.1,0.035],[0.26,0.23,0.05],[0.3,0.07,0.025]].forEach(q=>S(...q)); }
+  if(EXTRA[n]){ if(EXTRA[n].zier) EXTRA[n].zier(g,c,h,z,S,L); }
+  else if(n===0){ [[-0.28,0.12,0.045],[-0.1,0.24,0.03],[0.08,0.1,0.035],[0.26,0.23,0.05],[0.3,0.07,0.025]].forEach(q=>S(...q)); }
   else if(n===1){ bx(g,W+0.01,0.07,D+0.01,c[1],0,0.2,0,{out:0}); h.bx(0.4,0.03,0.02,0,0.29,z,{k:0.4}); h.bx(0.26,0.03,0.02,0,0.1,z,{k:0.4,c:0x6ae8ff}); tor2(L,0.12,0.02,0xc8d0dc,0,0.1,D/2); }
   else if(n===2){ [[-0.26,0.22,0xffe27a],[0.02,0.12,0x6ae8ff],[0.25,0.24,0x8aff9a]].forEach((q,i)=>h.cy(0.05,0.05,0.015,q[0],q[1],z,{k:0.3,c:q[2],r:[RX,0,0],seg:i===1?4:12})); stick(L,[-0.12,0.08,D],[0.12,0.08,D],0.022,0xc8d0dc); [[-1,-1],[1,-1],[-1,1],[1,1]].forEach(p=>bx(g,0.08,0.08,0.02,0xc8d0dc,p[0]*0.36,H/2+p[1]*0.13,z,{out:0})); }
   else if(n===3){ [-0.2,0,0.2].forEach((x,i)=>h.sp(0.055,x,0.2+(i%2)*0.05,z,{k:0.5,s:[1,0.85,0.4]})); }
@@ -107,7 +112,7 @@ function kisteBau(g,n,c,h){
   h.src(0,0.45,0.1,0.8); const rig=g.userData.rig; rig.auf=0; h.an((t,dt)=>{ const z_=rig.offen?1:0; rig.auf+=(z_-rig.auf)*Math.min(1,dt*(z_?9:7)); L.rotation.x=-rig.auf*1.75+(rig.offen?Math.sin(t*1.6)*0.02:0); });
 }
 const tor2=(g,R,t,c,x,y,z)=>add(g,new T.TorusGeometry(R,t,6,14,Math.PI),c,x,y,z,{out:0.01});
-for(let n=0;n<10;n++){
+for(const n of alleRaeume()){ if(!KNAME[n]) continue;
   const m={key:'lk_'+n,name:KNAME[n],mount:'k',c:KLICHT[n],i:0.45,R:3,r:0.42,h:0.62,v:KC[n],draw:(g,c,h)=>kisteBau(g,n,c,h)};
   BY[m.key]=m; ITEMDEF[m.key]={name:'Lichter-Kiste',r:0.42,h:0.62,rueckzug:true,low:true,lichtkiste:true,build:g=>bau(g,m,0)}; VARIANTS[m.key]=KC[n].map((_,i)=>({build:g=>bau(g,m,i)}));
 }
@@ -178,7 +183,7 @@ function fxBauen(it,rig){
     F.boden=new T.Mesh(new T.BufferGeometry(),addMat(tex())); F.wand=[0,1].map(()=>new T.Mesh(new T.BufferGeometry(),addMat(tex())));
     F.kegel=new T.Mesh(kegelGeo,new T.MeshBasicMaterial({vertexColors:true,transparent:true,opacity:0,blending:T.AdditiveBlending,depthWrite:false,side:T.DoubleSide}));
     for(const m of [F.boden,...F.wand,F.kegel]){ m.frustumCulled=false; m.renderOrder=2; g.add(m); }
-    if(rig.m.mount==='d'&&!rig.m.frei){ F.schnur=new T.Mesh(schnurGeo,new T.MeshBasicMaterial({color:levelIdx>=5?0x5a4a3a:0x3a3248,vertexColors:true,transparent:true})); F.schnur.frustumCulled=false; g.add(F.schnur); }
+    if(rig.m.mount==='d'&&!rig.m.frei){ F.schnur=new T.Mesh(schnurGeo,new T.MeshBasicMaterial({color:kapVon(levelIdx)===1?0x5a4a3a:0x3a3248,vertexColors:true,transparent:true})); F.schnur.frustumCulled=false; g.add(F.schnur); }
   }
   it._fx=F; fxe.add(F);
 }
@@ -413,7 +418,7 @@ function kisteDa(lk){
 }
 const _loadLevel=loadLevel;
 loadLevel=function(n){
-  leisteZu(); wahlZu(); saveGame(); const s=S.levels[n]; pend=n<10?{n,licht:s&&s.licht||null,lk:s&&s.lk||null}:null; druck=null;
+  leisteZu(); wahlZu(); saveGame(); const s=S.levels[n]; pend=!istTut(n)?{n,licht:s&&s.licht||null,lk:s&&s.lk||null}:null; druck=null;
   for(const F of [...fxe]) fxWeg(F);
   try{ _loadLevel(n); } catch(e){ pend=null; throw e; }
   const p=pend; pend=null; umr=null; nachtAlt=S.night; sig='';
