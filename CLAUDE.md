@@ -62,7 +62,8 @@ Die Skripte überschreiben nacheinander globale Funktionen; die Reihenfolge in `
 | `adminwerkzeug.js` | Admin-Testwerkzeuge (`HSM_ADMIN_TOOLS`): Möbel aufstellen, alles einräumen, Raum füllen/leeren, Leckerli |
 | `lichtmodelle.js` | Je Raum 7 eigene Lichter (Tisch, Boden, Wand, hängend) als Bauplan `L(Raum, Schlüssel, Name, Halterung, Eigenschaften, draw)`; neue Level brauchen einen eigenen Satz |
 | `lichter.js` | Lichter-Kiste je Raum (unbegrenzt, zählt nicht zum Fortschritt), Mini-Leiste am Licht (an/aus, Helligkeit, Farbe, Bewegung, Reichweite, Kegel, Nacht-Automatik, Höhe), Stimmungen für alle, Hängelichter, Schein/Muster auf Boden und Wand. Gespeichert in `S.levels[n].licht`/`.lk`, nicht in `items`. Lädt nach `oberflaeche.js` |
-| `katalog.js` | Katalog (📖/K, sobald ein Kapitel geschafft ist): Heft mit Registern je Raum, Rubriken, Suche; alles in jedem Raum frei aufstellbar, zählt nicht zum Fortschritt (`it.kat`, `rec.g`; gespeichert als `items[].k`, `mobel[].g`). Mülleimer beim Ziehen/Entf löscht Dinge und Möbel (`weg` merkt gelöschte Originale), Strg+Z holt zurück. Neue Level erscheinen von selbst. Lädt als letztes Skript |
+| `katalog.js` | Katalog (📖/K, sobald ein Kapitel geschafft ist): Heft mit Registern je Raum, Rubriken, Suche; alles in jedem Raum frei aufstellbar, zählt nicht zum Fortschritt (`it.kat`, `rec.g`; gespeichert als `items[].k`, `mobel[].g`). Mülleimer beim Ziehen/Entf löscht Dinge und Möbel (`weg` merkt gelöschte Originale), Strg+Z holt zurück. Neue Level erscheinen von selbst. Lädt nach `lichter.js` |
+| `schildkroete.js` | Osterei im Spa-Bad: Schildkröte nach 3 s Halten sauer, starrt 1,6 s in die Kamera und kommt näher, bis nur ihr Gesicht zu sehen ist; nach dem Loslassen sitzt sie wieder an ihrer alten Stelle. Lädt als letztes Skript |
 | `ipad.js` | iPad: Apple Pencil greift, Finger schieben/zoomen/drehen, Leiste unten links |
 | `fotos.js` | verschlüsselte Fotos |
 
