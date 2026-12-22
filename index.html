@@ -58,7 +58,7 @@
 </head>
 <body>
 <canvas id="c"></canvas>
-<div id="tl"><div id="tlhead"><b id="lvl"></b><span id="ver">Beta 77 · 22.12.2026</span></div><p id="hint"></p></div>
+<div id="tl"><div id="tlhead"><b id="lvl"></b><span id="ver">Beta 78 · 22.12.2026</span></div><p id="hint"></p></div>
 <div id="tr">
   <div id="head"><span id="score">0</span><span id="stat"></span></div>
   <div id="more">
@@ -125,6 +125,8 @@ function resize(){
   $('bPix').classList.toggle('on',pixel);
 }
 addEventListener('resize',resize);
+// Suchfeld im Katalog: Tippen löst keine Tasten im Spiel aus
+addEventListener('keydown',e=>{ if(e.target&&e.target.id==='katsuch'&&e.key!=='Escape') e.stopImmediatePropagation(); },true);
 
 const hemi=new T.HemisphereLight(0xfff4e6,0x9a86c8,0.8); scene.add(hemi);
 const sun=new T.DirectionalLight(0xfff0dd,0.85);
@@ -1108,6 +1110,7 @@ function buildPicture(g,paint){
    Spielzustand
    ========================================================= */
 const items=[], actors=[], treats=[], parts=[], timers=[];
+let weg={};   // im Raum gelöschte Dinge je Typ (katalog.js): kommen nicht wieder in die Kisten
 let itemId=0, queue=[], levelIdx=0, treatsLeft=0, treatClock=0, broken=0, shownScore=0, time=0, total=0;
 let dragging=null, hover=null, overBox=false;
 let press=null, petDrag=null;
@@ -2154,7 +2157,18 @@ const SAVE_KEY='hsm-save-'+SLOT;   // Spielstand 1 bleibt unter dem alten Namen
 let S={level:0,night:false,music:true,pets:0,treats:0,stickers:{},levels:{}};
 try{ const d=JSON.parse(localStorage.getItem(SAVE_KEY)); if(d&&d.levels) S=Object.assign(S,d); }catch(e){}
 let loaded=false, style=0; pixel=!!S.pixel;
-const persist=()=>{ try{ localStorage.setItem(SAVE_KEY,JSON.stringify(S)); }catch(e){} };
+let speicherVoll=false;   // true: der Browser nimmt nichts mehr an (💾 warnt dann)
+const persist=()=>{
+  const t=JSON.stringify(S);
+  try{ localStorage.setItem(SAVE_KEY,t); speicherVoll=false; }
+  catch(e){ try{ localStorage.removeItem(SAVE_KEY+'-sicherung'); localStorage.setItem(SAVE_KEY,t); speicherVoll=false; }catch(e2){ speicherVoll=true; } }   // im Notfall weicht die Sicherung
+  return !speicherVoll;
+};
+// Nach einem Update zuerst den alten Stand sichern (zurückholen: Hauptmenü, Spielstände)
+try{
+  const ver=(document.getElementById('ver').textContent.match(/Beta \d+/)||[''])[0], alt=localStorage.getItem(SAVE_KEY), k='hsm-ver-'+SLOT;
+  if(ver&&localStorage.getItem(k)!==ver){ if(alt&&Object.keys(S.levels).length) localStorage.setItem(SAVE_KEY+'-sicherung',alt); localStorage.setItem(k,ver); }
+}catch(e){}
 
 const surfKey=s=>s.kind==='wall'?'wall:'+s.i:s===floorSurf?'floor':s===rugSurf?'rug':s.furn.id+'#'+surfs.filter(q=>q.furn===s.furn).indexOf(s);
 function surfByKey(k){
@@ -2166,46 +2180,55 @@ function saveGame(){
   if(!loaded) return;
   const q=queue.slice(), list=[];
   const on=items.filter(i=>isOn(i)&&i.sup).sort((a,b)=>depthOf(a)-depthOf(b));
-  for(const it of items) if(!on.includes(it)) q.push(keyOf(it));
+  for(const it of items) if(!on.includes(it)&&!it.kat) q.push(keyOf(it));
   for(const it of on){
     const e={t:it.type,v:it.v,s:it.stand==='hang'?2:it.stand?1:0,x:it.x,y:it.y,z:it.z,a:it.yaw,u:it.turn};
     if(it.sup.kind==='item') e.on=on.indexOf(it.sup.item); else e.f=surfKey(it.sup.surf);
+    if(it.kat) e.k=1;   // aus dem Katalog: zählt nicht zum Fortschritt
     list.push(e);
   }
-  S.level=levelIdx; S.levels[levelIdx]={queue:q,items:list,broken,total,style,open:boxes.filter(b=>b.open||b.anim).map(b=>b.cat),tossed,boxpos:Object.fromEntries(boxes.filter(b=>!b.toss).map(b=>[b.cat,[b.x,b.z]]))};
+  S.level=levelIdx; S.levels[levelIdx]={queue:q,items:list,weg:Object.assign({},weg),broken,total,style,open:boxes.filter(b=>b.open||b.anim).map(b=>b.cat),tossed,boxpos:Object.fromEntries(boxes.filter(b=>!b.toss).map(b=>[b.cat,[b.x,b.z]]))};
   persist();
+}
+// Fläche zu einem gespeicherten Ding: erst über den Schlüssel, und falls sich das Möbel durch ein Update geändert hat, über die Lage
+function flaecheZu(e){
+  let s=null; try{ s=surfByKey(e.f); }catch(_){ } if(s&&s.kind==='wall') return s.wall?s:null; if(s&&s.kind!=='furn') return s;
+  const drin=(q,r)=>{ const l=toLocal(q,e.x,e.z); return Math.abs(l.u)<=q.hw+r&&Math.abs(l.v)<=q.hd+r; };
+  if(s&&drin(s,0.7)&&Math.abs(s.y-e.y)<0.7) return s;
+  let best=null; for(const q of surfs){ if(q.kind!=='furn'||!!q.rail!==(e.s===2)||!drin(q,0.1)) continue; const d=Math.abs(q.y-e.y); if(d<0.6&&(!best||d<best.d)) best={q,d}; }
+  if(best) return best.q; if(s){ const l=toLocal(s,e.x,e.z), w=toWorldS(s,clamp(l.u,-s.hw,s.hw),clamp(l.v,-s.hd,s.hd)); e.x=w.x; e.z=w.z; } return s;
 }
 function restoreItems(d){
   const made=[], shift=[]; // Höhenkorrektur, falls sich eine Ablagefläche seit dem Speichern verschoben hat
-  queue=d.queue.slice(); broken=d.broken||0; total=d.total; style=d.style||0;
+  queue=d.queue.slice(); broken=d.broken||0; total=d.total; style=d.style||0; weg=Object.assign({},d.weg);
   for(const e of d.items){
     const key=e.t+':'+e.v;
-    const s=e.f!==undefined?surfByKey(e.f):null, under=e.on!==undefined?made[e.on]:null;
-    if(!ITEMDEF[e.t]){ total--; made.push(null); continue; }
-    if(!s&&!under){ queue.push(key); made.push(null); continue; }
-    const it=createItem(key); if(e.s===2) setHang(it,true); else if(e.s) setStand(it,true);
+    const s=e.f!==undefined?flaecheZu(e):null, under=e.on!==undefined?made[e.on]:null;
+    if(!ITEMDEF[e.t]){ if(!e.k) total--; made.push(null); continue; }
+    if(!s&&!under){ if(!e.k) queue.push(key); made.push(null); continue; }
+    let it; try{ it=createItem(key); }catch(_){ if(!e.k) total--; made.push(null); continue; } if(e.k) it.kat=1; if(e.s===2) setHang(it,true); else if(e.s) setStand(it,true);
     const y=under?e.y+(shift[e.on]||0):s.kind==='furn'?s.y:e.y; shift[made.length]=y-e.y;
     attach(it,under?{kind:'item',item:under}:{kind:'surf',surf:s},e.x,e.z,y);
     it.state='placed'; it.yaw=e.a; it.turn=e.u; it.group.position.set(e.x,y,e.z); it.group.rotation.set(0,e.a,0); it.val=itemValue(it);
     made.push(it);
   }
   for(const type of ['wandbild','foto']){
-    const have=queue.filter(k=>k.split(':')[0]===type).length+d.items.filter(e=>e.t===type).length;
-    const want=LEVELS[levelIdx].items.filter(t=>t===type).length;
+    const have=queue.filter(k=>k.split(':')[0]===type).length+d.items.filter(e=>e.t===type&&!e.k).length;
+    const want=LEVELS[levelIdx].items.filter(t=>t===type).length-(weg[type]||0);
     for(let v=have;v<want;v++){ queue.push(type+':'+v); total++; }
   }
   // Räume mit weniger Teilen als früher: was noch in der Kiste liegt und zu viel ist, fällt weg
-  const want={}; for(const t of LEVELS[levelIdx].items) want[t]=(want[t]||0)+1;
-  const have={}; for(const e of d.items) have[e.t]=(have[e.t]||0)+1;
+  const want={}; for(const t of LEVELS[levelIdx].items) want[t]=(want[t]||0)+1; for(const t in weg) if(want[t]) want[t]=Math.max(0,want[t]-weg[t]);
+  const have={}; for(const e of d.items) if(!e.k) have[e.t]=(have[e.t]||0)+1;
   for(let i=queue.length-1;i>=0;i--){
-    const t=queue[i].split(':')[0]; if(t.startsWith('m_')||!want[t]) continue;
+    const t=queue[i].split(':')[0]; if(t.startsWith('m_')||want[t]===undefined) continue;
     have[t]=(have[t]||0)+1;
     if(have[t]>want[t]){ queue.splice(i,1); total--; }
   }
   // neue Gegenstände und Möbel, die es beim Speichern noch nicht gab, kommen in die Kisten
-  const got={}; for(const e of d.items) got[e.t]=(got[e.t]||0)+1;
+  const got={}; for(const e of d.items) if(!e.k) got[e.t]=(got[e.t]||0)+1;
   for(const k of queue){ const t=k.split(':')[0]; got[t]=(got[t]||0)+1; }
-  for(const r of d.mobel||[]) got[r.k]=(got[r.k]||0)+1;
+  for(const r of d.mobel||[]) if(!r.g) got[r.k]=(got[r.k]||0)+1;
   for(const t in want) for(let i=got[t]||0;i<want[t];i++){ queue.push(t+':'+Math.floor(Math.random()*(VARIANTS[t]||[{}]).length)); /* versteckte Farbvarianten werden unten getauscht */ total++; }
 }
 
@@ -2317,7 +2340,11 @@ $('bPhoto').onclick=takePhoto;
 $('bUI').onclick=()=>document.body.classList.toggle('noui');
 $('bAlbum').onclick=()=>{ drawAlbum(); $('album').hidden=!$('album').hidden; };
 $('bMusic').classList.toggle('on',S.music);
-addEventListener('pagehide',saveGame);
+// Seite schließen oder neu laden: was in der Hand ist, kommt zurück an seinen Platz, dann vollständig speichern
+// (saveGame über den Namen aufrufen, sonst speichert nur die Grundfassung ohne Möbel und Lichter)
+const beimGehen=()=>{ if(!loaded) return; try{ if(dragging) cancelDrag(); }catch(e){} saveGame(); };
+addEventListener('pagehide',beimGehen);
+document.addEventListener('visibilitychange',()=>{ if(document.hidden) beimGehen(); });
 
 /* =========================================================
    Level laden
@@ -2338,7 +2365,7 @@ function loadLevel(n){
     if(!bags[t]||!bags[t].length) bags[t]=(VARIANTS[t]||[{}]).map((_,i)=>i).filter(i=>!(VARIANTS[t]&&VARIANTS[t][i]&&VARIANTS[t][i].hide)).sort(()=>Math.random()-0.5);
     const lost=Math.random()<0.1?':'+pick(boxes).cat:'';
     return t+':'+bags[t].pop()+lost;
-  }); total=queue.length;
+  }); total=queue.length; weg={};
   for(let i=queue.length-1;i>0;i--){ const j=Math.floor(Math.random()*(i+1)); [queue[i],queue[j]]=[queue[j],queue[i]]; }
   treatsLeft=5; treatClock=0; broken=0; shownScore=0; style=0;
   if(S.levels[n]){ const bp=S.levels[n].boxpos||{};
@@ -2547,25 +2574,28 @@ requestAnimationFrame(frame);
 <script src="ipad.js?v=77"></script>
 <script src="mittelalter.js?v=40"></script>
 <script src="raeume.js?v=74"></script>
-<script src="kit.js?v=74"></script>
+<script src="kit.js?v=78"></script>
 <script src="musterraeume.js?v=74"></script>
 <script src="raeume2000.js?v=48"></script>
 <script src="raeumeburg.js?v=36"></script>
 <script src="vielfalt.js?v=36"></script>
-<script src="nachschub.js?v=50"></script>
+<script src="nachschub.js?v=78"></script>
+<script src="mehr1.js?v=78"></script>
+<script src="mehr2.js?v=78"></script>
 <script src="tueren.js?v=53"></script>
 <script src="burgleben.js?v=76"></script>
 <script src="tierklaenge.js?v=65"></script>
 <script src="rueckzug.js?v=75"></script>
 <script src="tiere.js?v=76"></script>
-<script src="adminwerkzeug.js?v=77"></script>
+<script src="adminwerkzeug.js?v=78"></script>
 <script src="farben.js?v=31"></script>
 <script src="themen.js?v=48"></script>
 <script src="fertig.js?v=66"></script>
-<script src="menu.js?v=77"></script>
+<script src="menu.js?v=78"></script>
 <script src="oberflaeche.js?v=63"></script>
 <script src="lichtmodelle.js?v=77"></script>
 <script src="lichter.js?v=77"></script>
+<script src="katalog.js?v=78"></script>
 <script>resize(); loadLevel(LEVELS[S.level]?S.level:0);</script>
 </body>
 </html>

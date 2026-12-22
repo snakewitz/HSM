@@ -357,11 +357,11 @@ loadLevel=function(n){
   const had=!!S.levels[n];
   _loadLevel(n);
   if(!had||!NEU[n]) return;
-  const want={}; for(const t of LEVELS[n].items) want[t]=(want[t]||0)+1;
+  const want={}; for(const t of LEVELS[n].items) want[t]=(want[t]||0)+1; for(const t in weg) if(want[t]) want[t]=Math.max(0,want[t]-weg[t]);
   const have={};
   for(const k of queue){ const t=k.split(':')[0]; have[t]=(have[t]||0)+1; }
-  for(const i of items){ have[i.type]=(have[i.type]||0)+1; }
-  if(KIT.placed) for(const r of KIT.placed) have[r.k]=(have[r.k]||0)+1;
+  for(const i of items) if(!i.kat){ have[i.type]=(have[i.type]||0)+1; }
+  if(KIT.placed) for(const r of KIT.placed) if(!r.g) have[r.k]=(have[r.k]||0)+1;
   let added=0;
   for(const p of NEU[n].split(',')){ const t=p.split('*')[0]; const miss=(want[t]||0)-(have[t]||0);
     for(let i=0;i<miss;i++){ const vs=VARIANTS[t]||[{}]; queue.push(t+':'+Math.floor(Math.random()*vs.length)); added++; } have[t]=want[t]; }

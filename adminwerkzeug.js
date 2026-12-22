@@ -68,7 +68,7 @@ function leeren(){
   const rz=window.HSM_RUECKZUG&&HSM_RUECKZUG[levelIdx];
   const out=items.filter(i=>i.type!==rz&&!i.def.licht&&!i.def.lichtkiste&&(isOn(i)||i.state==='falling'));
   out.sort((a,b)=>depthOf(b)-depthOf(a));
-  for(const it of out){ try{ detach(it); }catch(e){} items.splice(items.indexOf(it),1); scene.remove(it.group); queue.push(keyOf(it)); }
+  for(const it of out){ try{ detach(it); }catch(e){} items.splice(items.indexOf(it),1); scene.remove(it.group); if(!it.kat) queue.push(keyOf(it)); }
   tossed=[]; done(); loadLevel(levelIdx); // Kisten kommen wieder
   return out.length+' Dinge zurück in die Kisten';
 }

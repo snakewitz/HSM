@@ -654,7 +654,7 @@ document.addEventListener('visibilitychange',()=>{ if(document.hidden) thumb(); 
 
 function el(tag,cls,txt,parent){ const e=document.createElement(tag); if(cls) e.className=cls; if(txt!==undefined) e.textContent=txt; if(parent) parent.appendChild(e); return e; }
 function btn(txt,fn,parent,cls){ const b=el('button',cls||'',txt,parent); b.onclick=e=>{ e.stopPropagation(); audioInit(); sfx.pop(); fn(b); }; return b; }
-let shownView=null, adminMsg='', admin=false, sureReset=false, sureRestart=false;
+let shownView=null, adminMsg='', admin=false, sureReset=false, sureRestart=false, sureAlt=false;
 function render(){
   menu.innerHTML='';
   const v=view; render0();
@@ -740,6 +740,7 @@ function renderAdmin(){
   let s=sec(box,'Fortschritt');
   let r=el('div','grid',undefined,s);
   toggle(r,'Kapitel 2 frei',!!S.travelled,()=>{ S.travelled=!S.travelled; persist(); render(); });
+  toggle(r,'Katalog komplett',!!S.katalog,()=>{ S.katalog=!S.katalog; persist(); if(window.HSM_KATALOG) HSM_KATALOG.knopf(); render(); });
   btn(sureReset?'Wirklich ALLES löschen?':'Alles zurücksetzen',()=>{ if(!sureReset){ sureReset=true; render(); return; } resetAll(); },r,'soft'+(sureReset?' sure':''));
   s=sec(box,'Raum');
   const AT=window.HSM_ADMIN_TOOLS;
@@ -811,8 +812,14 @@ function renderSlots(){
     const acts=el('div','acts',undefined,k);
     if(act) btn('▶ Weiterspielen',play,acts);
     else btn(has?'Laden':'Neu beginnen',()=>switchSlot(n),acts);
+    if(act&&ls.get('hsm-save-'+n+'-sicherung')){ const a=btn(sureAlt?'Wirklich zurückholen?':'↺ Vor dem Update',()=>{ if(!sureAlt){ sureAlt=true; render(); return; } sureAlt=false; altenStand(n); },acts,'del'+(sureAlt?' sure':'')); a.title='Den Stand von vor dem letzten Update zurückholen'; }
     if(has||act&&ls.get('hsm-save-'+n)){ const d=btn(confirmDel===n?'Wirklich löschen?':'🗑',()=>{ if(confirmDel!==n){ confirmDel=n; render(); return; } deleteSlot(n); },acts,'del'+(confirmDel===n?' sure':'')); d.title='Spielstand löschen'; }
   }
+}
+// Stand von vor dem letzten Update zurückholen; der jetzige wird dabei zur Sicherung
+function altenStand(n){
+  const k='hsm-save-'+n, alt=ls.get(k+'-sicherung'); if(!alt) return; if(n===+SLOT) saveGame(); const jetzt=ls.get(k);
+  loaded=false; ls.set(k,alt); if(jetzt) ls.set(k+'-sicherung',jetzt); try{ sessionStorage.setItem('hsm-direkt','1'); }catch(e){} location.reload();
 }
 function play(){ closeMenu(); if(!tut&&!ls.get(TDONE)&&!hasProgress(S)) startTutorial(); }
 function switchSlot(n){
@@ -821,7 +828,7 @@ function switchSlot(n){
 }
 function deleteSlot(n){
   confirmDel=0;
-  for(const k of ['hsm-save-','hsm-fotos-','hsm-info-']) ls.del(k+n);
+  for(const k of ['hsm-save-','hsm-fotos-','hsm-info-','hsm-ver-']) ls.del(k+n); ls.del('hsm-save-'+n+'-sicherung');
   if(n===+SLOT){ loaded=false; window.persist=()=>{}; try{ sessionStorage.setItem('hsm-view','slots'); }catch(e){} location.reload(); return; }
   render();
 }
@@ -833,7 +840,7 @@ function resetAll(){
 }
 function openMenu(v){
   stopDemo(); if(dragging) cancelDrag(); if(petDrag) dropActor(); thumb();
-  open=true; view=v||'main'; confirmDel=0; render(); menu.hidden=false; document.body.classList.add('menu');
+  open=true; view=v||'main'; confirmDel=0; sureAlt=false; render(); menu.hidden=false; document.body.classList.add('menu');
 }
 function closeMenu(){ open=false; menu.hidden=true; document.body.classList.remove('menu'); if(typeof levelButtons==='function') levelButtons();
   if(tut&&!tut.tried&&!tut.ok&&!tut.done) setTimeout(()=>{ if(!open&&tut&&!tut.tried&&!run) startDemo(); },500); }
@@ -844,9 +851,9 @@ window.HSM_MENU={open:openMenu,close:closeMenu,tutorial:startTutorial,step:i=>{ 
   b.addEventListener('click',e=>{ e.stopPropagation(); audioInit(); openMenu(); }); $('tlhead').insertBefore(b,$('tlhead').firstChild); }
 // 💾 von Hand speichern (Knopf neben ☰, im Hauptmenü und Strg+S)
 function saveNow(show){
-  saveGame(); persist(); thumb(); if(!show) return;
+  saveGame(); const ok=persist(); thumb(); if(!show) return;
   document.querySelectorAll('.toast.saved').forEach(t=>t.remove());
-  const t=document.createElement('div'); t.className='panel toast saved'; t.textContent='💾 Gespeichert'; document.body.appendChild(t);
+  const t=document.createElement('div'); t.className='panel toast saved'; t.textContent=ok?'💾 Gespeichert':'⚠️ Der Speicher des Browsers ist voll'; document.body.appendChild(t);
   setTimeout(()=>t.remove(),1600); try{ sfx.chime(); }catch(e){}
 }
 { const b=document.createElement('button'); b.id='bSave'; b.textContent='💾'; b.title='Speichern'+(TABLET?'':' (Strg+S)');

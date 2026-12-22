@@ -47,6 +47,8 @@ Die Skripte überschreiben nacheinander globale Funktionen; die Reihenfolge in `
 | `raeumeburg.js` | Turmzimmer, Gewölbeküche, Schmiede, Zauberturm |
 | `vielfalt.js` | zusätzliche Gegenstände für alle Räume (je Raum eigene) |
 | `nachschub.js` | Nachschub je Raum: weitere eigene Gegenstände und Möbel, damit Stauraum fast voll wird (Puffer 1–2 Plätze je Stauraum-Möbel); alte Spielstände bekommen fehlende Dinge in die Kisten |
+| `mehr1.js` | Weitere eigene Gegenstände für Dachzimmer, Diner, Spa-Bad, Baumhaus (`HSM_MEHR1`), damit alle Flächen voll werden |
+| `mehr2.js` | Dasselbe für die Burg (Level 5–9), im Thronsaal auch Tische und Stühle (`HSM_MEHR2`) |
 | `tueren.js` | Je Raum eine Tür, logisch gesetzt und in allen Möbel-Anordnungen frei: Zimmertür (Dachzimmer, Wohnzimmer, Spa-Bad), Sondertür (Diner-Schwingtür, Baumhaus-Falltür), Burg-Rundbogentür. Anklicken öffnet kurz (Blick dahinter, eigener Klang), das Tier schaut nach; davor bleibt Boden frei. Neue Level brauchen einen Eintrag in `DOORS` |
 | `burgleben.js` | Lebendige Burg: Banner, Wappen, Fackeln, Fenstervögel zum Anklicken (Level 5, 6, 8, 9) |
 | `tierklaenge.js` | Echte Tierklänge aus Aufnahmen (`klaenge/`, Quellen in `klaenge/QUELLEN.txt`). Kapitel 1: Hund (Bellen, Grummeln beim Hochheben und vor Unfug, Welpe heller), Katze (Miau, Schnurren beim Hochheben), Saugroboter (kein Dauerbrummen; Saugerlaut in wechselnder Tonhöhe beim Anstoßen und Hochheben), Schildkröte (Stöhnen; Klavier-Akkord nur solange sie in der Hand ist), Hase (Laute; eigener Laut beim Hochheben). Kapitel 2 (Gans, Narr, Eule; Hermelin, Drache offen) wird später neu gemacht. Fehlt eine Datei, bleibt der Synth-Klang |
@@ -59,7 +61,8 @@ Die Skripte überschreiben nacheinander globale Funktionen; die Reihenfolge in `
 | `oberflaeche.js` | Schlichte Oberfläche: oben rechts nur Fortschritt (alte Knöpfe versteckt im DOM, Tasten gehen weiter), Steuerungshilfe als Overlay, Lautstärke-Regler, Level-Pfeile links/rechts (Umlauf im Kapitel, nicht im Tutorial) mit Rutsch-Übergang (`HSM_UI`) |
 | `adminwerkzeug.js` | Admin-Testwerkzeuge (`HSM_ADMIN_TOOLS`): Möbel aufstellen, alles einräumen, Raum füllen/leeren, Leckerli |
 | `lichtmodelle.js` | Je Raum 7 eigene Lichter (Tisch, Boden, Wand, hängend) als Bauplan `L(Raum, Schlüssel, Name, Halterung, Eigenschaften, draw)`; neue Level brauchen einen eigenen Satz |
-| `lichter.js` | Lichter-Kiste je Raum (unbegrenzt, zählt nicht zum Fortschritt), Mini-Leiste am Licht (an/aus, Helligkeit, Farbe, Bewegung, Reichweite, Kegel, Nacht-Automatik, Höhe), Stimmungen für alle, Hängelichter, Schein/Muster auf Boden und Wand. Gespeichert in `S.levels[n].licht`/`.lk`, nicht in `items`. Lädt als letztes Skript |
+| `lichter.js` | Lichter-Kiste je Raum (unbegrenzt, zählt nicht zum Fortschritt), Mini-Leiste am Licht (an/aus, Helligkeit, Farbe, Bewegung, Reichweite, Kegel, Nacht-Automatik, Höhe), Stimmungen für alle, Hängelichter, Schein/Muster auf Boden und Wand. Gespeichert in `S.levels[n].licht`/`.lk`, nicht in `items`. Lädt nach `oberflaeche.js` |
+| `katalog.js` | Katalog (📖/K, sobald ein Kapitel geschafft ist): Heft mit Registern je Raum, Rubriken, Suche; alles in jedem Raum frei aufstellbar, zählt nicht zum Fortschritt (`it.kat`, `rec.g`; gespeichert als `items[].k`, `mobel[].g`). Mülleimer beim Ziehen/Entf löscht Dinge und Möbel (`weg` merkt gelöschte Originale), Strg+Z holt zurück. Neue Level erscheinen von selbst. Lädt als letztes Skript |
 | `ipad.js` | iPad: Apple Pencil greift, Finger schieben/zoomen/drehen, Leiste unten links |
 | `fotos.js` | verschlüsselte Fotos |
 
@@ -74,13 +77,14 @@ Kleidung mit einem Eintrag in `HANG` (kit.js, vielfalt.js) hängt sich an Stange
 
 ## Testen
 Mit einem lokalen Webserver ausliefern und im Browser alle elf Level laden (Konsole auf Fehler prüfen). Spielstände liegen in `localStorage` unter `hsm-save-1` bis `-3` (Vorschau `hsm-info-N`), der aktive in `hsm-slot`; `hsm-tutorial-1` merkt das erledigte Tutorial. Beim Start öffnet das Hauptmenü.
+Vor jedem Push mit Änderungen an Möbeln oder Speichern prüfen: voller Raum → Seite neu laden → alles steht noch am selben Platz, auch mit einem Stand der vorigen Version. `flaecheZu` (index.html) findet Flächen notfalls über die Lage wieder. Nach einem Versionswechsel liegt der alte Stand in `hsm-save-N-sicherung` (zurückholen unter Spielstände).
 `loadLevel` speichert zuerst den aktuellen Raum: Für einen frischen Raum vorher in einen anderen wechseln.
 
 ## Niemals ins Repository (es ist öffentlich)
 Unverschlüsselte Fotos, das Foto-Passwort, der geheime Link sowie lokale Dateien aus der Fehlersuche.
 
 ## Admin-Menü
-Taste L, Passwort `1234-admin` (nur Schutz vor versehentlichem Öffnen, der Code ist öffentlich), gilt bis zum Neuladen. Enthält Kapitel 2 freischalten, Alles zurücksetzen, Level direkt laden, Raum-Werkzeuge und Tier-Steuerung (einfrieren, Nickerchen, Unfug, Betteln, Aufmerksamkeit 0/100). Test- und Admin-Funktionen gehören nur dorthin.
+Taste L, Passwort `1234-admin` (nur Schutz vor versehentlichem Öffnen, der Code ist öffentlich), gilt bis zum Neuladen. Enthält Kapitel 2 freischalten, Katalog komplett, Alles zurücksetzen, Level direkt laden, Raum-Werkzeuge und Tier-Steuerung (einfrieren, Nickerchen, Unfug, Betteln, Aufmerksamkeit 0/100). Test- und Admin-Funktionen gehören nur dorthin.
 
 ## Offen
 Spielstände vielleicht später online.

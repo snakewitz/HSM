@@ -369,13 +369,13 @@ function lift(rec){
   const f=rec.furn, own=surfs.filter(s=>s.furn===f), list=items.filter(i=>isOn(i)&&i.rootF===f&&i.sup).sort((a,b)=>depthOf(a)-depthOf(b));
   const load=list.map(i=>{ const s=i.baseSurf, l=toLocal(s,i.x,i.z); return {it:i,idx:own.indexOf(s),u:l.u,v:l.v,dy:i.sup.kind==='surf'?i.y-s.y:0,on:i.sup.kind==='item'?list.indexOf(i.sup.item):-1,turn:i.turn}; });
   unbuild(rec); blockWalls();
-  const it_=createItem(rec.k+':'+(rec.v||0)); it_.group.position.set(rec.x,0.5,rec.z); it_.face=rec.face; it_.home=rec; it_.cat='moebel';
+  const it_=createItem(rec.k+':'+(rec.v||0)); it_.group.position.set(rec.x,0.5,rec.z); it_.face=rec.face; it_.home=rec; it_.cat='moebel'; if(rec.g) it_.kat=1;
   newDrag(it_);
   if(list.length){ carryAlong(it_,list,{x:rec.x,y:0,z:rec.z,yaw:yawOf(rec.face)}); it_.load=load; it_.stackH=0; }
 }
 function unload(it_){ if(!it_.load) return; for(const q of it_.load){ q.it.cat=q.it.cat||boxOf(keyOf(q.it)); returnToBox(q.it); } it_.load=null; it_.ride=null; }
 function settleLoad(rec,it_){
-  const load=it_.load; it_.load=null; it_.ride=null; if(!load) return;
+  const load=it_.load; it_.load=null; it_.ride=null; if(it_.kat) rec.g=1; if(!load) return;
   const own=surfs.filter(s=>s.furn===rec.furn), made=[];
   for(const q of load){
     const r=q.it, s=own[q.idx], sup=q.on>=0?made[q.on]:null;
@@ -569,7 +569,7 @@ const _saveGame=saveGame;
 saveGame=function(){
   if(!loaded) return;
   _saveGame();
-  if(ROOMS[levelIdx]){ const s=S.levels[levelIdx]; s.mobel=placed.map(r=>({k:r.k,v:r.v,id:r.id,x:r.x,z:r.z,face:r.face})); s.layout=layoutIdx; s.tint=Object.assign({},tint); persist(); }
+  if(ROOMS[levelIdx]){ const s=S.levels[levelIdx]; s.mobel=placed.map(r=>({k:r.k,v:r.v,id:r.id,x:r.x,z:r.z,face:r.face,g:r.g})); s.layout=layoutIdx; s.tint=Object.assign({},tint); persist(); }
 };
 const _loadLevel=loadLevel;
 loadLevel=function(n){
