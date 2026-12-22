@@ -703,6 +703,7 @@ function renderOptions(){
   const g=el('div','grid',undefined,s);
   toggle(g,'Pixel-Look',pixel,()=>{ $('bPix').click(); render(); });
   toggle(g,'Nacht',!!S.night,()=>{ $('bNight').click(); render(); });
+  if(window.HSM_SCHIFF&&kapOffen(kapVon(11))){ toggle(g,'Schiff schaukelt',SCHIFF.schaukeln.an,()=>{ SCHIFF.schaukeln.setzen(!SCHIFF.schaukeln.an); render(); }); }
   btn('🎨 Raum-Thema wechseln',()=>$('bStyle').click(),s,'soft');
   s=sec(box,'Steuerung');
   const on=smoothTurn();

@@ -87,7 +87,7 @@ Das meiste kann der Baukasten schon. Ein neuer Raum bekommt es geschenkt, wenn e
 
 ## 7. Wo was eingetragen wird
 
-Neue Kapitel nutzen die Level-Nummern **ab 11**. Nummern nie ändern oder neu vergeben, daran hängen Spielstände, Fotos und Sticker. Menü, Katalog, Pfeile, Zahlentasten, Freischalten und Zeitreise lesen `kapitel.js` und brauchen nichts Weiteres.
+Neue Kapitel nutzen die Level-Nummern **ab 16** (11–15 ist das Piratenschiff). Nummern nie ändern oder neu vergeben, daran hängen Spielstände, Fotos und Sticker. Menü, Katalog, Pfeile, Zahlentasten, Freischalten und Zeitreise lesen `kapitel.js` und brauchen nichts Weiteres.
 
 | Datei | Eintrag |
 |---|---|
@@ -102,7 +102,9 @@ Neue Kapitel nutzen die Level-Nummern **ab 11**. Nummern nie ändern oder neu ve
 | Lichter-Kiste | `(window.HSM_LICHTKISTE=window.HSM_LICHTKISTE||{})[11]={name,farben,licht,rund,zier}` in der neuen Raum-Datei |
 | CSS | `body[data-kapitel="3"]` für eine eigene Oberfläche des Kapitels |
 
-`LEVELS[11]=…` schreiben, nie `LEVELS.push`: Platz 10 gehört dem Tutorial.
+**Kürzer, seit Kapitel 3:** Alles zu einem Raum in *einer* Datei sammeln: `HSM_RAUM[n]={tuer,rueckzug,rollen,themen,lichter(L,helfer),…}`, die Dateien oben holen es sich von dort. Tier mit `HSM_TIERART(name,{base,snd,name,rad,drain,call,make,ruhe,nach})`. Vorbild: `SCHIFF.raum()` in `schiff.js` und `schiff1.js` … `schiff5.js`. So lassen sich mehrere Räume gleichzeitig bauen.
+
+`LEVELS[n]=…` schreiben, nie `LEVELS.push`: Platz 10 gehört dem Tutorial.
 
 ## 8. Abnahme
 

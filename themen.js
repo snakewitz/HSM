@@ -72,6 +72,7 @@ const THEMEN={
       T_([0.95,0.15,1.0],[0.06,0.8,0.8],[0.15,1,1],{w:[0.06,0.6,0.8]}),
       T_([0.12,0.3,1.0],[0.1,0.6,1.2],[0.6,1,1],{w:[0.1,0.4,1.25]})]
 };
+for(const n in window.HSM_RAUM||{}) if(HSM_RAUM[n].themen) THEMEN[n]=HSM_RAUM[n].themen.map(q=>T_(...q));
 /* Räume, deren Wände selbst bunt sind (Bücherwand im Zauberturm): Wandbild wie Deko umfärben */
 const BUNTE_WAND=new Set([9]);
 const clamp01=x=>x<0?0:x>1?1:x;

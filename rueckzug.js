@@ -148,6 +148,8 @@ window.HSM_RUECKZUG_SPOT=(()=>{
     rz_strohnest:{x:0,z:0,y:0.11}, rz_kissenhaufen:{x:0,z:0,y:0.38}, rz_goldhort:{x:0,z:0,y:0.24},
     rz_sitzstange:{x:0,z:0,y:1.64}, rz_welpenkorb:{x:0,z:0,y:0.14}
   };
+  const RAUM=window.HSM_RAUM||{};   // neue Räume: rueckzug:{key,x,z,y}, der Gegenstand steht in der Raum-Datei
+  for(const n in RAUM){ const r=RAUM[n].rueckzug; if(r){ window.HSM_RUECKZUG[n]=r.key; S[r.key]={x:r.x||0,z:r.z||0,y:r.y||0}; } }
   for(const k in K){ const q=S[k]; S[k]={x:q.x*K[k],z:q.z*K[k],y:q.y*K[k]}; }
   return S;
 })();

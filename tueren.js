@@ -284,12 +284,14 @@ function buildDoor(n){
   const hotOn=o=>{ o.userData.tap='tuer'; if(KIT.amb&&KIT.amb.hot) KIT.amb.hot.push(o); };
   if(s.floor){   // Falltür
     const F=new T.Group(); F.position.set(s.x,0,s.z); world.add(F); const hw=s.w/2, hd=s.d/2;
-    const hole=flat(pix(64,64,HATCH),s.w-0.1,s.d-0.1);
+    const hole=flat(pix(64,64,s.blick||HATCH),s.w-0.1,s.d-0.1);
     hole.rotation.x=-RX; hole.position.y=0.012; F.add(hole);
     [[0,-hd],[0,hd]].forEach(([x,z])=>bx(F,s.w+0.2,0.06,0.12,0x6a4a30,x,0.03,z,{cast:false,out:0.012})); [[-hw,0],[hw,0]].forEach(([x,z])=>bx(F,0.12,0.06,s.d+0.2,0x6a4a30,x,0.03,z,{cast:false,out:0.012}));
     const P=new T.Group(); P.position.set(0,0.07,-hd); F.add(P);
+    if(s.build) s.build(P,s,hd); else {
     bx(P,s.w-0.08,0.08,s.d-0.08,0xb8885a,0,0,hd,{out:0.015}); for(let x=-hw+0.3;x<hw;x+=0.32) bx(P,0.02,0.01,s.d-0.12,0x8c6238,x,0.045,hd,{out:0});
     [-0.4,0.4].forEach(x=>bx(P,0.12,0.02,s.d-0.2,0x55586a,x,0.05,hd,{out:0})); add(P,new T.TorusGeometry(0.1,0.025,5,12),0x8d96a8,0,0.06,s.d-0.25,{r:[RX,0,0],out:0.01});
+    }
     hotOn(F);
     blocked.push({x0:s.x-hw-0.15,x1:s.x+hw+0.15,z0:s.z-hd-0.4,z1:s.z+hd+0.15,door:true});
     cur={s,n,parts:[{p:P,axis:'x',dir:-1,max:1.95}],t:-1,pos:{x:s.x,z:s.z+hd+1.2},kind:'floor'};
@@ -354,7 +356,10 @@ let last=performance.now();
 /* beim Bauen jedes Raums mitsetzen (vor Kisten, Raum-Thema und Tier) */
 const _buildRoom=buildRoom;
 buildRoom=function(n){ _buildRoom(n); try{ buildDoor(n); blockWalls(n); }catch(e){ console.warn('Tür',e); } };
+// Neue Räume bringen ihre Tür selbst mit (HSM_RAUM[n].tuer, siehe KAPITEL.md)
+const RAUM=window.HSM_RAUM||{};
+for(const n in RAUM){ const t=RAUM[n].tuer; if(!t) continue; DOORS[n]=t; if(t.blick) VIEW[n]=t.blick; if(t.klang) SND[t.snd=t.snd||'raum'+n]=t.klang; }
 // Anklicken: Tür geht kurz auf
 for(const n in DOORS){ const d=KIT.ROOMS[n]; if(!d) continue; const t0=d.tap; d.tap=(k,amb)=>{ if(k==='tuer'){ knock(); return; } if(t0) t0(k,amb); }; }
-window.HSM_TUEREN={DOORS,knock,get cur(){ return cur; },tex:n=>n===4?pix(64,64,HATCH):pix(96,144,VIEW[n])};
+window.HSM_TUEREN={DOORS,knock,get cur(){ return cur; },tex:n=>DOORS[n].floor?pix(64,64,DOORS[n].blick||HATCH):pix(96,144,VIEW[n])};
 })();

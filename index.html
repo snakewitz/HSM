@@ -59,7 +59,7 @@
 </head>
 <body>
 <canvas id="c"></canvas>
-<div id="tl"><div id="tlhead"><b id="lvl"></b><span id="ver">Beta 81 · 22.12.2026</span></div><p id="hint"></p></div>
+<div id="tl"><div id="tlhead"><b id="lvl"></b><span id="ver">Beta 82 · 22.12.2026</span></div><p id="hint"></p></div>
 <div id="tr">
   <div id="head"><span id="score">0</span><span id="stat"></span></div>
   <div id="more">
@@ -127,7 +127,7 @@ function resize(){
 }
 addEventListener('resize',resize);
 // Suchfeld im Katalog: Tippen löst keine Tasten im Spiel aus
-addEventListener('keydown',e=>{ if(e.target&&e.target.id==='katsuch'&&e.key!=='Escape') e.stopImmediatePropagation(); },true);
+addEventListener('keydown',e=>{ const f=e.target&&e.target.id; if((f==='katsuch'||f==='schiffname'&&e.key!=='Enter')&&e.key!=='Escape') e.stopImmediatePropagation(); },true);
 
 const hemi=new T.HemisphereLight(0xfff4e6,0x9a86c8,0.8); scene.add(hemi);
 const sun=new T.DirectionalLight(0xfff0dd,0.85);
@@ -466,8 +466,8 @@ function cabinet(U,o){
 // Schubladen-Möbel. o: h, color, front, rows, cols, top (Tag der Oberseite)
 function drawers(U,o){
   const w=U.w, d=U.d, l=U.l, h=o.h, cols=o.cols||1, rows=o.rows||2, slide=Math.min(0.95,d*0.85);
-  bx(l,0.1,h,d,o.color,-w/2+0.05,h/2,0); bx(l,0.1,h,d,o.color,w/2-0.05,h/2,0);
-  bx(l,w-0.2,h,0.08,o.color,0,h/2,-d/2+0.04,{out:0.02});
+  bx(l,0.1,h-0.02,d,o.color,-w/2+0.05,h/2-0.01,0); bx(l,0.1,h-0.02,d,o.color,w/2-0.05,h/2-0.01,0);   // knapp unter der Platte, sonst flackert die Kante
+  bx(l,w-0.2,h-0.02,0.08,o.color,0,h/2-0.01,-d/2+0.04,{out:0.02});
   bx(l,w+0.08,0.14,d+0.08,o.topColor||o.color,0,h-0.07,0);
   bx(l,w-0.2,0.12,d-0.06,o.color,0,0.06,0);
   const rh=(h-0.26)/rows, cw=(w-0.2)/cols;
@@ -2590,25 +2590,32 @@ requestAnimationFrame(frame);
 <script src="kit.js?v=81"></script>
 <script src="musterraeume.js?v=74"></script>
 <script src="raeume2000.js?v=79"></script>
-<script src="raeumeburg.js?v=79"></script>
+<script src="raeumeburg.js?v=82"></script>
 <script src="vielfalt.js?v=36"></script>
 <script src="nachschub.js?v=78"></script>
 <script src="mehr1.js?v=78"></script>
 <script src="mehr2.js?v=78"></script>
-<script src="tueren.js?v=53"></script>
+<script src="schiff.js?v=82"></script>
+<script src="schiff1.js?v=82"></script>
+<script src="schiff2.js?v=82"></script>
+<script src="schiff3.js?v=82"></script>
+<script src="schiff4.js?v=82"></script>
+<script src="schiff5.js?v=82"></script>
+<script src="tueren.js?v=82"></script>
 <script src="burgleben.js?v=76"></script>
 <script src="tierklaenge.js?v=65"></script>
-<script src="rueckzug.js?v=75"></script>
-<script src="tiere.js?v=76"></script>
+<script src="rueckzug.js?v=82"></script>
+<script src="tiere.js?v=82"></script>
 <script src="adminwerkzeug.js?v=79"></script>
-<script src="farben.js?v=79"></script>
-<script src="themen.js?v=48"></script>
+<script src="farben.js?v=82"></script>
+<script src="themen.js?v=82"></script>
 <script src="fertig.js?v=81"></script>
-<script src="menu.js?v=81"></script>
+<script src="menu.js?v=82"></script>
 <script src="oberflaeche.js?v=81"></script>
-<script src="lichtmodelle.js?v=77"></script>
+<script src="lichtmodelle.js?v=82"></script>
 <script src="lichter.js?v=81"></script>
 <script src="katalog.js?v=81"></script>
+<script src="schiffsansicht.js?v=82"></script>
 <script src="schildkroete.js?v=80"></script>
 <script>resize(); loadLevel(LEVELS[S.level]?S.level:0);</script>
 </body>

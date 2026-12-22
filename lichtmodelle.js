@@ -381,5 +381,6 @@ L(9,'portal','Zauberportal','w',{r:0.6,h:1.35,c:0xb06aff,i:1,R:5.4,pat:3,v:[[0x5
   for(let i=0;i<14;i++){ const a=i/14*TAU; bx(g,0.2,0.16,0.14,c[0],Math.cos(a)*0.52,0.67+Math.sin(a)*0.52,0.07,{r:[0,0,a+RX],out:0.02}); } [0,1,2,3].forEach(i=>{ const a=i*RX+0.785; add(g,new T.OctahedronGeometry(0.06),c[1],Math.cos(a)*0.52,0.67+Math.sin(a)*0.52,0.16,{out:0.01}); });
   h.cy(0.44,0.44,0.02,0,0.67,0.04,{k:0.05,dim:0.55,r:[RX,0,0],seg:28}); const s=new T.Group(); s.position.set(0,0.67,0.065); g.add(s); for(let j=0;j<3;j++) for(let i=0;i<9;i++){ const a=j/3*TAU+i*0.42, r=0.06+i*0.042; h.on(s).sp(0.055-i*0.003,Math.cos(a)*r,Math.sin(a)*r,0.0,{k:0.75-i*0.06,s:[1.2,1.2,0.25],hue:i*0.018}); } h.src(0,0.67,0.15,1.6); h.an((t,dt,v)=>{ s.rotation.z-=dt*0.9*Math.min(1.2,v*1.5); });
 });
+for(const n in window.HSM_RAUM||{}) if(HSM_RAUM[n].lichter) HSM_RAUM[n].lichter((...q)=>L(+n,...q),{tor,lathe,MET,kerze,kette,RX});
 return list;
 })();

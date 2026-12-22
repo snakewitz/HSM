@@ -107,4 +107,6 @@ P(CH2_+1,[['Terrakotta',0xc0653a,0xf0cc9a,0x743018],['Salbei',0x7a9a6a,0xe4dca8,
 P(CH2_+2,[['Rubinrot',0xa81f33,0xe8b08c,0x560e20],['Königsblau',0x2f4fa0,0xa4b8e6,0x182858],['Smaragd',0x2a7a56,0xb0d8a4,0x123e2c],['Violett',0x6a3a8a,0xd0a8dc,0x361a4c]]);
 P(CH2_+3,[['Eisengrau',0x6a707c,0xb8a488,0x343844],['Glutrot',0xb84a2a,0xf0b868,0x641e12],['Bronze',0xa87a3a,0xe8cc8c,0x5a3818],['Dunkelbraun',0x6a4a30,0xc8a070,0x34200f]]);
 P(CH2_+4,[['Mitternacht',0x3a3a8a,0xa4a8e4,0x1c1c50],['Violett',0x7a4ab0,0xd8b4e8,0x40226a],['Türkis',0x3a9a9a,0xb8e4d0,0x185058],['Sternengold',0xd9b44a,0xf8ecb4,0x5a3a7a]]);
+// Neue Räume: palette:[[Name,Haupt,Akzent,Detail]…], rollen:{…} in HSM_RAUM
+for(const n in window.HSM_RAUM||{}){ const r=HSM_RAUM[n]; Object.assign(ROLLEN,r.rollen||{}); if(r.palette_) P(+n,r.palette_,r.pflanzen); }
 })();

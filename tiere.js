@@ -248,7 +248,7 @@ function poseFly(a,dt){
 }
 function pose(a,dt){
   if((a.kind==='eule'||a.kind==='drache')&&a.inner) return poseFly(a,dt);
-  if(!CH1(a.kind)||!a.body||!a.legs||a.legs.length<4) return pose1(a,dt);
+  if(!(CH1(a.kind)||a.ruhe)||!a.body||!a.legs||a.legs.length<4) return pose1(a,dt);
   a._posed=true;
   if(!a._o) a._o={by:a.body.position.y,hp:a.head.position.clone(),hr:a.head.rotation.clone(),tr:a.tail.rotation.clone(),ir:a.inner.rotation.clone(),lp:a.legs.map(l=>l.position.clone())};
   const o=a._o, nap=a.state==='nap', k=Math.min(1,dt*4), t=(a.poseT=(a.poseT||0)+dt), kind=a.species||a.kind;
@@ -257,7 +257,8 @@ function pose(a,dt){
   const br=Math.sin(t*(nap?1.3:(kind==='rabbit'?3:2)));
   // Zielwerte je Tier und Zustand
   const P={y:o.by,front:0,back:0,legS:1,headX:0,headY:0,headZ:o.hp.z,headS:1,tailX:o.tr.x,tailY:0,tailZ:o.tr.z,bodyX:0};
-  if(kind==='dog'){
+  if(a.ruhe) Object.assign(P,a.ruhe(nap,t,sway,o,P));   // eigene Haltung aus der Tierart
+  else if(kind==='dog'){
     Object.assign(P,{y:nap?0.25:0.27,front:-1.35,back:1.25,headX:nap?0.7:0.05,headY:nap?0.6:sway(0.9,0.6),tailY:nap?0.8:Math.sin(t*1.6)*0.3});
   } else if(kind==='cat'){
     Object.assign(P,{y:nap?0.18:0.2,legS:0.28,headX:nap?0.85:0.05,headY:nap?0.4:sway(0.8,0.55),tailX:-1.45,tailY:nap?1.1:Math.sin(t*0.9)*0.3});

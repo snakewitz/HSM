@@ -537,6 +537,7 @@ Object.assign(sfx,{
 // Hermelin spielt die Katze, die Gans den Hund – mit eigener Stimme, eigenem Ruf und eigenem Aussehen
 const SPECIES={hermelin:{base:'cat',make:makeErmine,name:'Hermelin',rad:0.26,drain:1.0,call:'Fiep!',snd:'meow'},
                gans:{base:'dog',make:makeGoose,name:'Gans',rad:0.36,drain:1.1,call:'Schnatter!',snd:'bark'}};
+window.HSM_TIERART=(kind,d)=>{ SPECIES[kind]=d; };   // neue Räume melden ihr Tier hier an
 const CALLS={'Miau!':1,'Wuff!':1};
 let speaking=null;
 const _popupAt=popupAt;
@@ -546,9 +547,10 @@ const _spawnActor=spawnActor;
 spawnActor=function(kind){
   const sp_=SPECIES[kind]; if(!sp_){ _spawnActor(kind); return; }
   _spawnActor(sp_.base); const a=actors[actors.length-1]; scene.remove(a.g);
-  Object.assign(a,sp_.make(),{species:kind,name:sp_.name,rad:sp_.rad,drain:sp_.drain});
+  Object.assign(a,sp_.make(),{species:kind,name:sp_.name,rad:sp_.rad,drain:sp_.drain,ruhe:sp_.ruhe});
   a.g.userData.actor=a; placeActor(a); scene.add(a.g);
 };
 for(const fn of ['updatePet','petActor','liftActor','dogHit']){ const old=window[fn]; window[fn]=function(a,...r){ return asSpecies(a,()=>old(a,...r)); }; }
+{ const old=updatePet; updatePet=function(a,dt){ old(a,dt); const s=a.species&&SPECIES[a.species]; if(s&&s.nach) s.nach(a,dt); }; }   // eigene Bewegung je Tierart
 KIT.start();
 })();

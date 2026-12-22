@@ -13,7 +13,7 @@ Live: https://snakewitz.github.io/HSM/ (GitHub Pages, gebaut aus `main`).
 - Versionen heißen „Beta NN“ (früher v0.NN, Beta 68 = v0.68). Bei jedem Push die Anzeige in `index.html` (`id="ver"`, Format `Beta 69 · TT.MM.JJJJ`) um 1 erhöhen, Datum aktualisieren und die neue Nummer nennen. Bei geänderten Skripten auch `?v=` hochsetzen (gleiche Zahl).
 
 ## Vorgaben zum Spieldesign
-- Kapitel in verschiedenen Zeitaltern: Kapitel 1 sind fünf Räume der 2000er, Kapitel 2 eine Ritterburg.
+- Kapitel in verschiedenen Zeitaltern: Kapitel 1 sind fünf Räume der 2000er, Kapitel 2 eine Ritterburg, Kapitel 3 ein Piratenschiff (fünf Räume eines einzigen Schiffs).
 - Jeder Raum ist individuell: eigene Grundriss-Form, eigener Möbelstil, eigene Stauraum-Arten, ein Prachtstück, eigenes Tier. Zwischen Räumen wiederholt sich nichts (Gegenstände, Möbel, Deko).
 - Gilt für alle Räume, auch künftige: ein paar Möbel stehen schon, den Rest stellt man selbst auf (R dreht, F wechselt die Variante).
 - Wenn alles verräumt ist, bleibt kaum Platz übrig.
@@ -51,9 +51,11 @@ Die Skripte überschreiben nacheinander globale Funktionen; die Reihenfolge in `
 | `nachschub.js` | Nachschub je Raum: weitere eigene Gegenstände und Möbel, damit Stauraum fast voll wird (Puffer 1–2 Plätze je Stauraum-Möbel); alte Spielstände bekommen fehlende Dinge in die Kisten |
 | `mehr1.js` | Weitere eigene Gegenstände für Dachzimmer, Diner, Spa-Bad, Baumhaus (`HSM_MEHR1`), damit alle Flächen voll werden |
 | `mehr2.js` | Dasselbe für die Burg (Level 5–9), im Thronsaal auch Tische und Stühle (`HSM_MEHR2`) |
+| `schiff.js` | Kapitel 3, gemeinsame Bausteine (`SCHIFF`): Rumpf, Fenster mit Meer, Laternen, Schaukeln (`pendel`, abschaltbar), Spuk bei „Licht aus“, Kartenteile, Zeichen/Segel/Flagge, `SCHIFF.raum(n,{…})`. Neue Räume tragen Tür, Themen, Palette, Lichter, Kiste, Rückzugsort und Tier gesammelt in `HSM_RAUM[n]` ein; `tueren.js`, `themen.js`, `farben.js`, `lichtmodelle.js`, `lichter.js`, `rueckzug.js` lesen es von dort |
+| `schiff1.js` … `schiff5.js` | Laderaum, Kombüse, Mannschaftsdeck, Kapitänskajüte, Oberdeck (Level 11–15), je Raum eine Datei; Kürzel `la_ ko_ ma_ ka_ od_` |
 | `tueren.js` | Je Raum eine Tür, logisch gesetzt und in allen Möbel-Anordnungen frei: Zimmertür (Dachzimmer, Wohnzimmer, Spa-Bad), Sondertür (Diner-Schwingtür, Baumhaus-Falltür), Burg-Rundbogentür. Anklicken öffnet kurz (Blick dahinter, eigener Klang), das Tier schaut nach; davor bleibt Boden frei. Neue Level brauchen einen Eintrag in `DOORS` |
 | `burgleben.js` | Lebendige Burg: Banner, Wappen, Fackeln, Fenstervögel zum Anklicken (Level 5, 6, 8, 9) |
-| `tierklaenge.js` | Echte Tierklänge aus Aufnahmen (`klaenge/`, Quellen in `klaenge/QUELLEN.txt`). Kapitel 1: Hund (Bellen, Grummeln beim Hochheben und vor Unfug, Welpe heller), Katze (Miau, Schnurren beim Hochheben), Saugroboter (kein Dauerbrummen; Saugerlaut in wechselnder Tonhöhe beim Anstoßen und Hochheben), Schildkröte (Stöhnen; Klavier-Akkord nur solange sie in der Hand ist), Hase (Laute; eigener Laut beim Hochheben). Kapitel 2 (Gans, Narr, Eule; Hermelin, Drache offen) wird später neu gemacht. Fehlt eine Datei, bleibt der Synth-Klang |
+| `tierklaenge.js` | Echte Tierklänge aus Aufnahmen (`klaenge/`, Quellen in `klaenge/QUELLEN.txt`). Kapitel 1: Hund (Bellen, Grummeln beim Hochheben und vor Unfug, Welpe heller), Katze (Miau, Schnurren beim Hochheben), Saugroboter (kein Dauerbrummen; Saugerlaut in wechselnder Tonhöhe beim Anstoßen und Hochheben), Schildkröte (Stöhnen; Klavier-Akkord nur solange sie in der Hand ist), Hase (Laute; eigener Laut beim Hochheben). Kapitel 2 (Gans, Narr, Eule; Hermelin, Drache offen) wird später neu gemacht, Kapitel 3 klingt noch synthetisch. Fehlt eine Datei, bleibt der Synth-Klang |
 | `rueckzug.js` | Rückzugsort je Level (`HSM_RUECKZUG`, Liegeplatz `HSM_RUECKZUG_SPOT`): Hundekörbchen, Kratzbaum, Ladestation, Steinhöhle, Heuhäuschen, Samtkörbchen, Strohnest, Kissenhaufen, Goldhort, Sitzstange (Tutorial ohne). Neue Level brauchen einen Eintrag |
 | `tiere.js` | Tierverhalten: Wegfinden (A*), Tragen ohne durch Möbel zu rutschen, Absetzen auf freien Möbelflächen, Rückzugsort (verschiebbar, niedrige auch auf Möbel, hohe nur Boden) mit Ausruhen (Leiste sinkt halb so schnell) und seltenem Nickerchen (alle 3–5 min, ~20 s, füllt auf); Saugroboter fährt zur Ladestation |
 | `farben.js` | Farbpaletten je Raum: `[Name, Hauptfarbe, Akzent, Detail]`. Alle Möbel eines Raums können jede Hauptfarbe annehmen; Holz, Metall und Griffe behalten ihre eigene Farbe. Teile bekommen ihre Rolle automatisch, Ausnahmen in `ROLLEN` |
@@ -65,12 +67,13 @@ Die Skripte überschreiben nacheinander globale Funktionen; die Reihenfolge in `
 | `lichtmodelle.js` | Je Raum 7 eigene Lichter (Tisch, Boden, Wand, hängend) als Bauplan `L(Raum, Schlüssel, Name, Halterung, Eigenschaften, draw)`; neue Level brauchen einen eigenen Satz |
 | `lichter.js` | Lichter-Kiste je Raum (unbegrenzt, zählt nicht zum Fortschritt), Mini-Leiste am Licht (an/aus, Helligkeit, Farbe, Bewegung, Reichweite, Kegel, Nacht-Automatik, Höhe), Stimmungen für alle, Hängelichter, Schein/Muster auf Boden und Wand. Gespeichert in `S.levels[n].licht`/`.lk`, nicht in `items`. Lädt nach `oberflaeche.js` |
 | `katalog.js` | Katalog (📖/K, sobald ein Kapitel geschafft ist): Heft mit Registern je Raum, Rubriken, Suche; alles in jedem Raum frei aufstellbar, zählt nicht zum Fortschritt (`it.kat`, `rec.g`; gespeichert als `items[].k`, `mobel[].g`). Mülleimer beim Ziehen/Entf löscht Dinge und Möbel (`weg` merkt gelöschte Originale), Strg+Z holt zurück. Neue Level erscheinen von selbst (`kapitel.js`). Lädt nach `lichter.js` |
+| `schiffsansicht.js` | Das ganze Schiff (⛵/V in Kapitel 3, `HSM_SCHIFF`): schwarze Galeone, wächst mit jedem fertigen Raum (Segel, Lichter), Bordwand aufschneidbar, innen die echten eingerichteten Räume (verschmolzen und gemerkt, bis sich der Spielstand ändert). Werft für Name, Flagge, Segel; Ausfahrt als Finale nach Raum 5. Gespeichert in `S.schiff` (`name, zeichen, tuch, farbe, muster, fetzen, karte, schatz, fahrt`). Teile über Deck, die dort eigene Segel verdecken würden, tragen `userData.takelage` |
 | `schildkroete.js` | Osterei im Spa-Bad: Schildkröte nach 3 s Halten sauer, starrt 1,6 s in die Kamera und kommt näher, bis nur ihr Gesicht zu sehen ist; nach dem Loslassen sitzt sie wieder an ihrer alten Stelle. Lädt als letztes Skript |
 | `ipad.js` | iPad: Apple Pencil greift, Finger schieben/zoomen/drehen, Leiste unten links |
 | `fotos.js` | verschlüsselte Fotos |
 
-Level-Reihenfolge: 0–4 Dachzimmer, Retro-Diner, Wohnzimmer, Spa-Bad, Baumhaus; 5–9 Turmgemach, Gewölbeküche, Thronsaal, Schmiede, Zauberturm; 10 Tutorial (nur übers Menü, zählt nicht als Fortschritt, keine Sticker). Neue Kapitel ab Level 11.
-Tiere: Hund, Katze, Saugroboter, Schildkröte, Hase; in der Burg Hermelin (5), Gans (6), Narr (7), Drache (8), Eule (9). Erinnerungsfotos liegen in `localStorage` unter `hsm-fotos-N` (N = Spielstand).
+Level-Reihenfolge: 0–4 Dachzimmer, Retro-Diner, Wohnzimmer, Spa-Bad, Baumhaus; 5–9 Turmgemach, Gewölbeküche, Thronsaal, Schmiede, Zauberturm; 10 Tutorial (nur übers Menü, zählt nicht als Fortschritt, keine Sticker); 11–15 Laderaum, Kombüse, Mannschaftsdeck, Kapitänskajüte, Oberdeck. Neue Kapitel ab Level 16.
+Tiere: Hund, Katze, Saugroboter, Schildkröte, Hase; in der Burg Hermelin (5), Gans (6), Narr (7), Drache (8), Eule (9); auf dem Schiff Krabbe (11), Krake im Eimer (12), Äffchen (13), Papagei (14), Pelikan (15). Erinnerungsfotos liegen in `localStorage` unter `hsm-fotos-N` (N = Spielstand).
 
 ## Ablegen und Drehen
 Alle Möbelflächen haben Einrastplätze im Raster 0,25 (Lage der Fläche: `o`, `t`, `n`, `hw`, `hd`, `yaw`; `toLocal`/`toWorldS`). Gleiche Items (jede Variante) bekommen bündige Plätze daneben, flache/niedrige stapeln sich (`stackOf`). R dreht alles in 8 Stufen, außer stufenlos ist an. Nichts geht kaputt; Tiere werfen nur herunter.
@@ -85,7 +88,7 @@ Kleidung mit einem Eintrag in `HANG` (kit.js, vielfalt.js) hängt sich an Stange
 
 ## Testen
 `node werkzeuge/raumpruefung.js [Level]` füllt jeden Raum in jeder Anordnung, prüft Platz, Speichern, Doppelungen und misst Fülle und Details (rund 1 min für alle).
-Mit einem lokalen Webserver ausliefern und im Browser alle elf Level laden (Konsole auf Fehler prüfen). Spielstände liegen in `localStorage` unter `hsm-save-1` bis `-3` (Vorschau `hsm-info-N`), der aktive in `hsm-slot`; `hsm-tutorial-1` merkt das erledigte Tutorial. Beim Start öffnet das Hauptmenü.
+Mit einem lokalen Webserver ausliefern und im Browser alle 16 Level laden (Konsole auf Fehler prüfen). Spielstände liegen in `localStorage` unter `hsm-save-1` bis `-3` (Vorschau `hsm-info-N`), der aktive in `hsm-slot`; `hsm-tutorial-1` merkt das erledigte Tutorial. Beim Start öffnet das Hauptmenü.
 Vor jedem Push mit Änderungen an Möbeln oder Speichern prüfen: voller Raum → Seite neu laden → alles steht noch am selben Platz, auch mit einem Stand der vorigen Version. `flaecheZu` (index.html) findet Flächen notfalls über die Lage wieder. Nach einem Versionswechsel liegt der alte Stand in `hsm-save-N-sicherung` (zurückholen unter Spielstände).
 `loadLevel` speichert zuerst den aktuellen Raum: Für einen frischen Raum vorher in einen anderen wechseln.
 
