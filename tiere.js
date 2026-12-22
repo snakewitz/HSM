@@ -187,6 +187,7 @@ loadLevel=function(n){ _load(n); ensureRZ(n); };
 /* ---------- Ausruhen und Nickerchen ---------- */
 const RESTING=s=>s==='rest'||s==='nap'||s==='toRest';
 function unpose(a){
+  a.stretch=null;
   if(!a._posed) return; a._posed=false;
   a.g.scale.set(1,1,1); if(a.head) a.head.rotation.x=0;
   const o=a._o; if(!o) return;   // Haltung zurücksetzen
@@ -240,7 +241,9 @@ function poseFly(a,dt){
   to(I.position,'y',a._o.ip.y+(owl?0:(nap?-0.14:-0.09)));
   to(I.rotation,'x',nap?(owl?0.22:0.32):0);
   to(I.rotation,'y',nap?(owl?0.3:0.5):sway(owl?0.7:0.6,owl?0.75:0.45));
-  if(a.wings) a.wings.forEach((w,i)=>{ const d=owl?0.12:(nap?1.05:0.75); w.rotation.z+=((i?-1:1)*d-w.rotation.z)*k; });
+  const sb=a.stretch!=null?Math.sin(Math.PI*Math.max(0,Math.min(1,1-a.stretch/0.9))):0;
+  if(sb) I.scale.y*=1+0.08*sb;
+  if(a.wings) a.wings.forEach((w,i)=>{ const d=(owl?0.12:(nap?1.05:0.75))*(1-sb); w.rotation.z+=((i?-1:1)*d+(i?1:-1)*0.7*sb-w.rotation.z)*k; });
   a.g.scale.set(1,1,1);
 }
 function pose(a,dt){
@@ -269,6 +272,11 @@ function pose(a,dt){
     Object.assign(P,{y:nap?0.1:0.12,front:-1.45,back:nap?-0.9:-0.6,headX:nap?0.75:0.05,headY:nap?0.3:sway(0.9,0.7),bodyX:nap?0.3:0,tailZ:Math.sin(t*(nap?0.8:1.7))*(nap?0.1:0.22)});
   } else {   // Schildkröte
     Object.assign(P,{y:nap?0.26:0.3,legS:nap?0.2:0.4,headX:0,headY:nap?0:sway(0.7,0.7),headZ:nap?o.hp.z-0.22:o.hp.z,headS:nap?0.55:1});
+  }
+  if(a.stretch!=null){   // vor dem Aufstehen strecken: erst Verbeugung, dann hoch
+    const s=Math.max(0,Math.min(1,1-a.stretch/0.9)), bw=Math.sin(Math.PI*s), m=Math.min(1,s*1.4);
+    P.y+=(o.by-P.y)*m; P.legS+=(1-P.legS)*m; P.front=P.front*(1-m)-0.45*bw; P.back*=1-m; P.bodyX+=0.22*bw;
+    P.headX=P.headX*(1-m)-0.25*bw; P.headY*=1-m; P.headS+=(1-P.headS)*m; P.headZ+=(o.hp.z-P.headZ)*m; P.tailX+=(o.tr.x-P.tailX)*m;
   }
   to(a.body.position,'y',P.y+br*0.008);
   a.body.scale.y+=((1+br*(nap?0.035:0.02))-a.body.scale.y)*Math.min(1,dt*8);
@@ -311,10 +319,11 @@ updatePet=function(a,dt){
   }
   if(Math.hypot(p.x-a.x,p.z-a.z)>0.4||Math.abs(p.y-a.y)>0.3){ leaveRest(a); placeActor(a); return; } // Rückzugsort wurde verschoben
   a.x=p.x; a.z=p.z; a.y=p.y; a.t-=dt;
+  if(a.stretch!=null){ a.stretch-=dt; if(a.state==='nap') a.state='rest'; pose(a,dt); placeActor(a); if(a.stretch<=0) leaveRest(a); return; }
   if(a.state==='rest'){
     a.mood=Math.max(0,a.mood-a.drain*dt*0.5*slow); // liegt nur da: Leiste sinkt halb so schnell
     if(a.napT>a.napNext){ a.state='nap'; a.t=20; a.zz=0.4; a.napT=0; a.napNext=rnd(180,300); }
-    else if(a.t<=0||a.mood<25||treats.length) leaveRest(a);
+    else if(a.t<=0||a.mood<25||treats.length){ if(a.kind==='vac') leaveRest(a); else a.stretch=treats.length?0.35:0.9; }
   } else {
     a.mood=Math.min(100,a.mood+1.5*dt); // Nickerchen füllt langsam auf
     a.zz-=dt; if(a.zz<=0){ a.zz=3.2; cheer(a,'💤'); }
@@ -334,6 +343,7 @@ const _vac=updateVac;
 updateVac=function(a,dt){
   if(a.state==='held'||a.off){ if(a.state==='dock'||a.state==='toDock') a.state='idle'; _vac(a,dt); return; }
   a.dockCd=(a.dockCd==null?rnd(40,70):a.dockCd)-dt;
+  if(a._ledc!=null&&a.state!=='dock'){ a.led.material.emissive.setHex(a._ledc); a._ledc=null; }
   const it=RZ();
   if(a.state!=='dock'&&a.state!=='toDock'){
     if(a.dockCd<=0&&it&&it.y<0.05){ a.state='toDock'; a.rz=it; } else { _vac(a,dt); return; }
@@ -346,7 +356,9 @@ updateVac=function(a,dt){
     if(r===1){ a.state='dock'; a.dt_=rnd(15,25); }
     else if(r===2){ a.state='idle'; a.dockCd=rnd(30,50); }
   } else {
-    a.dt_-=dt; a.led.material.emissiveIntensity=0.35+0.3*Math.sin(time*1.5);
+    a.dt_-=dt; if(a._ledc==null) a._ledc=a.led.material.emissive.getHex();
+    a.led.material.emissive.setHex(0x40e070); a.led.material.emissiveIntensity=0.55+0.45*Math.sin(time*1.6);   // lädt: grün atmend
+    a.lz=(a.lz||0)-dt; if(a.lz<=0){ a.lz=rnd(5,8); cheer(a,'🔋'); }
     if(Math.hypot(p.x-a.x,p.z-a.z)>0.4||a.dt_<=0){ a.state='idle'; a.dockCd=rnd(60,110); a.t=0; }
     else { a.x=p.x; a.z=p.z; turnTo(a,it.yaw+Math.PI,dt); }
   }
