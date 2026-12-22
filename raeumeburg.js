@@ -283,7 +283,6 @@ register(CH2,{build:buildTower, actor:'hermelin',
     {bett:[-4.55,0,'E'],bank:[-1.35,0,'E'],kamin:[0,-6.3,'S'],rug:[0.6,0.6],box:[2.6,3.6],torches:[[5,0,4.5],[8,-1.45,3.9],[10,0,3.6]]},  // Bett an der linken Wand, Kamin hinten
     {bett:[0,-4.4,'S'],bank:[0,-1.35,'S'],kamin:[-6.3,0,'E'],rug:[0.4,1.4],box:[2.8,3.4],torches:[[10,0,3.6],[4,1.3,3.9]]}],            // Bett an der Rückwand, Kamin an der linken Wand
   tints:[{0x9c2a38:0x2f4fa0,0x6a2a8a:0x24427a},{0x6a4128:0xa8784a,0x8c5a32:0xc8a070,0x9c2a38:0x2f6a3a,0x6a2a8a:0x1f5a4a}],
-  tintSkip:['feuerstelle'],
   glows(add_,a){ const k=at(a.P.kamin,0,1.3); add_(k.x,1.3,k.z,0xff8a3c,1.2+a.glow); for(const t of torches) if(t.wall.visible&&!S.night) add_(t.x,t.y,t.z,0xff9a4a,0.6); },
   update(dt,a){
     a.shoot=Math.max(0,a.shoot-dt*0.8); a.glow=Math.max(0,a.glow-dt*0.6);
@@ -350,7 +349,6 @@ register(CH2+1,{build:buildCellar, actor:'gans',
     {kamin:[3.6,-5.6,'S'],bank:[-7.3,0.4,'E'],fass:[6.9,4.0],arches:[[-5.4,2.1],[-1.0,2.1]],torches:[-3.2,7.5],balken:[-7.4,11],box:[-2.0,2.4]},  // Feuerstelle rechts hinten, Balken über der linken Seite
     {kamin:[-4.6,-5.6,'S'],bank:[2.6,-5.85,'S'],fass:[-6.9,-2.6],arches:[[6.6,1.2]],torches:[-1.5,7.5],balken:[-2.3,13],box:[0.0,2.0]}],  // Anrichte unter dem Balken an der Rückwand, Fass neben der Feuerstelle
   tints:[{0x8a84a4:0xb09a80,0xc0bacc:0xd8c8a8,0xa8704a:0x6a4128},{0x8a84a4:0x6e6880,0xc0bacc:0x8a84a4,0xa8704a:0x5a7a9a}],
-  tintSkip:['kamin'],
   glows(add_,a){ const k=at(a.P.kamin,0,1.2); add_(k.x,1.6,k.z,0xff7a2a,1.6+Math.min(1,room.boost)); for(const t of torches) if(t.wall.visible&&!S.night) add_(t.x,t.y,t.z,0xff9a4a,0.7); },
   update(dt,a){
     a.pig.rotation.x+=dt*(0.9+Math.min(1,room.boost)*2.5);
@@ -489,7 +487,6 @@ register(CH2+4,{build:buildSpire,
     {geheim:[0,-7.0,'S'],regal:[-7.06,0,'E'],sockel:[5.7,1.4]},   // Geheimfach hinten, Bücherwand links
     {geheim:[-7.0,0,'E'],regal:[0,-7.06,'S'],sockel:[4.8,3.8]}],  // Geheimfach links, Bücherwand hinten
   tints:[{0x6a4128:0x2a2634,0x8c5a32:0x3a3446,0x6a3a8a:0x24427a},{0x6a4128:0xb8b0a4,0x8c5a32:0xd8d0c4,0x6a3a8a:0x2f7a52}],
-  tintSkip:['kerze0','kerze1','kerze2','kerze3','kerze4'],
   glows(add_,a){ add_(0,3.0,-0.6,0xffc050,0.7+Math.min(1,a.spin)*0.6); },
   update(dt,a){
     a.spin=Math.max(0,a.spin-dt*0.4);

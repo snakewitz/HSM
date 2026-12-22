@@ -54,7 +54,7 @@ Die Skripte überschreiben nacheinander globale Funktionen; die Reihenfolge in `
 | `tierklaenge.js` | Echte Tierklänge aus Aufnahmen (`klaenge/`, Quellen in `klaenge/QUELLEN.txt`). Kapitel 1: Hund (Bellen, Grummeln beim Hochheben und vor Unfug, Welpe heller), Katze (Miau, Schnurren beim Hochheben), Saugroboter (kein Dauerbrummen; Saugerlaut in wechselnder Tonhöhe beim Anstoßen und Hochheben), Schildkröte (Stöhnen; Klavier-Akkord nur solange sie in der Hand ist), Hase (Laute; eigener Laut beim Hochheben). Kapitel 2 (Gans, Narr, Eule; Hermelin, Drache offen) wird später neu gemacht. Fehlt eine Datei, bleibt der Synth-Klang |
 | `rueckzug.js` | Rückzugsort je Level (`HSM_RUECKZUG`, Liegeplatz `HSM_RUECKZUG_SPOT`): Hundekörbchen, Kratzbaum, Ladestation, Steinhöhle, Heuhäuschen, Samtkörbchen, Strohnest, Kissenhaufen, Goldhort, Sitzstange (Tutorial ohne). Neue Level brauchen einen Eintrag |
 | `tiere.js` | Tierverhalten: Wegfinden (A*), Tragen ohne durch Möbel zu rutschen, Absetzen auf freien Möbelflächen, Rückzugsort (verschiebbar, niedrige auch auf Möbel, hohe nur Boden) mit Ausruhen (Leiste sinkt halb so schnell) und seltenem Nickerchen (alle 3–5 min, ~20 s, füllt auf); Saugroboter fährt zur Ladestation |
-| `farben.js` | Farbpaletten je Raum (`KIT.palette`) |
+| `farben.js` | Farbpaletten je Raum: `[Name, Hauptfarbe, Akzent, Detail]`. Alle Möbel eines Raums können jede Hauptfarbe annehmen; Holz, Metall und Griffe behalten ihre eigene Farbe. Teile bekommen ihre Rolle automatisch, Ausnahmen in `ROLLEN` |
 | `themen.js` | Raum-Themen (🎨/C): färbt Wände, Rahmen, Boden, Leisten, Balken, Deko je Raum um (4 Themen + Original je Level, `THEMEN`); Möbel, Items, Kisten, Tiere bleiben. Neue Level brauchen einen Eintrag |
 | `fertig.js` | Fertig-Moment mit Erinnerungsfoto im Album, zufriedene Tiere im fertigen Raum, Rückgängig (Strg+Z), ruhige Musik |
 | `menu.js` | Hauptmenü (Esc/☰), 💾 von Hand speichern (Knopf, Menü, Strg+S): drei Spielstände, Einstellungen (stufenlos drehen, `hsm-glatt`), Kapitelkarten mit Schloss, Tutorial-Level „Umzugstag“ mit Welpe. Im Tutorial macht ein Pixel-Zeiger (iPad: Stift + Finger) jeden Schritt mit echten, danach zurückgesetzten Eingaben vor; echte Eingaben beenden die Vorführung (`HSM_INPUTGATE` in ipad.js) |
@@ -71,6 +71,11 @@ Tiere: Hund, Katze, Saugroboter, Schildkröte, Hase; in der Burg Hermelin (5), G
 
 ## Ablegen und Drehen
 Alle Möbelflächen haben Einrastplätze im Raster 0,25 (Lage der Fläche: `o`, `t`, `n`, `hw`, `hd`, `yaw`; `toLocal`/`toWorldS`). Gleiche Items (jede Variante) bekommen bündige Plätze daneben, flache/niedrige stapeln sich (`stackOf`). R dreht alles in 8 Stufen, außer stufenlos ist an. Nichts geht kaputt; Tiere werfen nur herunter.
+
+Möbel (`mobelHover` in kit.js) suchen den nächsten freien Platz im Umkreis von 1,05, richten sich an schrägen Wänden aus und liegen bündig an; die Markierung zeigt genau den Ablageort. Wanddinge (`stoert`, `wallPlacement`): Es zählt jedes Bauteil einzeln, darum bleibt die Wand über, neben und hinter niedrigen Möbeln frei; ab Höhe 2,3 sperrt alles bis 0,6 vor der Wand. Im Dachzimmer reicht die Wand bis in den Giebel (`w.giebel`).
+Dezenter heller Umriss beim Hovern zeigt, was ein Klick aufnimmt (`oberflaeche.js`, `saum`).
+
+„Licht aus“ (`S.night`) dunkelt auch den Hintergrund ab (`nachtTief`). Was von selbst leuchtet und keine Lichtquelle ist (`MeshBasicMaterial`), braucht `nachtDunkel(material, Faktor)`.
 
 ## Kleidung aufhängen
 Kleidung mit einem Eintrag in `HANG` (kit.js, vielfalt.js) hängt sich an Stangen (`rail()` bzw. `MOBEL[key].rails`). Neue Kleidung braucht einen `HANG`-Eintrag, neue Kleiderständer eine Stange.

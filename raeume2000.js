@@ -20,7 +20,7 @@ function win(w,u,y,ww,hh,o){
     bx(f,ww+0.32,hh+0.32,0.1,o.frame,u,y,0.04,{cast:false,out:0.03});
     m=new T.Mesh(new T.PlaneGeometry(ww,hh),new T.MeshBasicMaterial({map:o.tex?o.tex.t:null}));
   }
-  m.position.set(u,y,0.11); f.add(m); if(!o.tex) glasses.push(m.material);
+  m.position.set(u,y,0.11); f.add(m); if(!o.tex) glasses.push(m.material); else if(o.tag) nachtDunkel(m.material,0x2c3a68);   // tag: Blick ins Helle
   bx(f,0.08,hh,0.05,o.frame,u,y,0.13,{out:0,cast:false}); bx(f,ww,0.08,0.05,o.frame,u,y,0.13,{out:0,cast:false});
   w.block(u-ww/2-0.3,u+ww/2+0.3,y-hh/2-0.3,y+hh/2+0.3);
   return m;
@@ -284,6 +284,7 @@ function buildAttic(a){
     const s=new T.Shape([new T.Vector2(-5.5,3.4),new T.Vector2(5.5,3.4),new T.Vector2(0,6.3)]);
     add(w.f,new T.ExtrudeGeometry(s,{depth:0.4,bevelEnabled:false}),c,0,0,-0.4,{out:0.03,cast:false});
     stick(w.f,[-5.6,3.42,0],[0,6.36,0],0.13,0x8c5a32); stick(w.f,[5.6,3.42,0],[0,6.36,0],0.13,0x8c5a32); stick(w.f,[-3.0,4.75,0.04],[3.0,4.75,0.04],0.09,0x8c5a32);
+    w.block(-3.0,3.0,4.63,4.87); const q=walls.find(q=>q.g===w.g); if(q) q.giebel=u=>6.3-Math.abs(u)*2.9/5.5;   // im Giebel darf man auch etwas aufhängen
   });
   [B,F].forEach(w=>{ bx(w.f,14.2,0.22,0.3,0x8c5a32,0,3.44,0.02); [-6.2,-3.4,-0.9,5.4].forEach(x=>stick(w.f,[x,3.5,0.08],[x,4.25,0.85],0.09,0x8c5a32)); });
   // Fenster mit Sternenhimmel
@@ -440,7 +441,7 @@ function buildSpa(a){
     g.fillStyle='#f6c8a0'; g.fillRect(0,0,w,h); g.fillStyle='#e89878'; g.fillRect(0,h*0.55,w,h*0.45); g.fillStyle='#ffe8b0'; g.beginPath(); g.arc(w*0.66,h*0.4,w*0.12,0,TAU); g.fill();
     g.strokeStyle='#4a6a4a'; g.lineWidth=4; [[14,0],[30,1.7],[78,3.1]].forEach(([x,p])=>{ const d=Math.sin(s*0.9+p)*3; g.beginPath(); g.moveTo(x,h); g.lineTo(x+d,h*0.22); g.stroke(); g.fillStyle='#6a8a5a'; for(let k=0;k<4;k++){ g.beginPath(); g.ellipse(x+d*(0.5+k*0.12)+(k%2?7:-7),h*(0.3+k*0.13),8,2.5,k%2?-0.4:0.4,0,TAU); g.fill(); } });
   });
-  win(BL,0,3.1,1.9,1.9,{round:true,tex:garden,frame:0x8c5a32});
+  win(BL,0,3.1,1.9,1.9,{round:true,tex:garden,tag:1,frame:0x8c5a32});
   buildRug(P.rug,(g,w,h)=>{ g.fillStyle='#e8d8b8'; g.fillRect(0,0,w,h); g.fillStyle='#c8b088'; for(let i=4;i<64;i+=8) g.fillRect(0,i,w,3); },0xc8b088);
   // versenkte Wanne (Prachtstück)
   (()=>{
@@ -510,7 +511,7 @@ function buildTree(a){
     g.fillStyle='#a8dcff'; g.fillRect(0,0,w,h); g.fillStyle='#ffffff'; const cx=((s*5)%150)-30; g.beginPath(); g.arc(cx,24,9,0,TAU); g.arc(cx+11,21,12,0,TAU); g.arc(cx+23,25,8,0,TAU); g.fill();
     for(let i=0;i<22;i++){ g.fillStyle=['#58a84a','#6fbf5a','#3f8a42'][i%3]; g.beginPath(); g.arc((i*29)%110-7+Math.sin(s*1.3+i)*2.5,h-((i*13)%34),11,0,TAU); g.fill(); }
   });
-  win(B,2.2,3.0,1.8,1.8,{round:true,tex:view,frame:0x6a4128}); win(L,P.winL===undefined?-1.6:P.winL,3.0,1.8,1.8,{round:true,tex:view,frame:0x6a4128}); win(D,-2.0,2.9,1.8,1.8,{round:true,tex:view,frame:0x6a4128});
+  win(B,2.2,3.0,1.8,1.8,{round:true,tex:view,tag:1,frame:0x6a4128}); win(L,P.winL===undefined?-1.6:P.winL,3.0,1.8,1.8,{round:true,tex:view,tag:1,frame:0x6a4128}); win(D,-2.0,2.9,1.8,1.8,{round:true,tex:view,tag:1,frame:0x6a4128});
   // Äste und Blätterdach
   const crown=(w,u,y,s)=>{ const g=new T.Group(); g.position.set(u,y,0.05); w.f.add(g); [[0,0,1],[0.5,-0.15,0.75],[-0.5,-0.1,0.8],[0.15,0.3,0.7]].forEach(([x,yy,r],i)=>sp(g,0.5*s*r,[0x58a84a,0x6fbf5a,0x3f8a42][i%3],x*s,yy*s,i*0.04,{s:[1,0.75,0.5],cast:false})); a.crowns.push(g); hot('blaetter',g); };
   [[B,-3.2,4.7,1.2],[B,0.4,4.85,0.9],[B,3.4,4.6,1.0],[D,-2.4,4.75,1.1],[D,2.2,4.65,1.0],[L,-4.2,4.7,1.1],[L,1.0,4.8,1.3],[L,4.4,4.6,0.9],[R,0,4.75,1.2],[F,0,4.75,1.2]].forEach(([w,u,y,s])=>crown(w,u,y,s));
@@ -537,7 +538,7 @@ function buildTree(a){
   })();
   bookcase(unit('spielregal','Spielzeugregal',...P.regal,3.2,0.95),[0.5,1.75],0xd9ac72,0x8c5a32,'regal');
   sonnenblumen(...P.plant);
-  motes(a,28,[0x6fbf5a,0xf2a83a,0x58a84a,0xe8c84a],0.17,(p,first)=>{ p.m.position.set(rnd(-6.5,6.5),first?rnd(0.3,5.2):5.2,rnd(-5,5)); });
+  motes(a,28,[0x6fbf5a,0xf2a83a,0x58a84a,0xe8c84a],0.17,(p,first)=>{ p.m.position.set(rnd(-6.5,6.5),first?rnd(0.3,5.2):5.2,rnd(-5,5)); }); a.motes.forEach(p=>nachtDunkel(p.m.material,0x4a5070));
   buildBox(...P.box);
 }
 register(4,{build:buildTree,

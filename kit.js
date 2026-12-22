@@ -100,7 +100,7 @@ function palette(n,list,leaf){
     const vs=VARIANTS[key], b=vs[0], sig=v=>{ const g=new T.Group(); v.build(g); const a=[]; g.traverse(m=>{ if(m.isMesh) a.push([m.geometry.type,m.position.x,m.position.y,m.position.z,m.scale.x,m.scale.y,m.scale.z,m.rotation.x,m.rotation.y,m.rotation.z].map(x=>typeof x==='number'?Math.round(x*50):x).join(':')); }); return a.join('|'); }, s0=sig(b);
     // reine Farbvarianten (gleiche Form) fallen aus der F-Reihenfolge, bleiben aber für alte Spielstände baubar
     for(let i=1;i<vs.length;i++) if(sig(vs[i])===s0) vs[i].hide=true;
-    for(const [name,hex] of list) vs.push({r:b.r,h:b.h,map:null,label:name,build:b.build,recolor:g=>palApply(g,hex,false,d.leaf.includes(key))});
+    for(const [name,hex] of list) vs.push({r:b.r,h:b.h,map:null,label:name,build:b.build,recolor:g=>(d.faerben||palApply)(g,hex,false,d.leaf.includes(key),key)});
     MOBEL[key].n=vs.length;
   }
 }
@@ -161,10 +161,13 @@ const _isBlocked=isBlocked;
 isBlocked=function(x,z,rad){ return _isBlocked(x,z,rad)||(!!ROOM.edges&&!inPoly(x,z,rad)); };
 const _resolveAt=resolveAt;
 resolveAt=function(item,s,x,z){
-  if(!ROOM.edges||(s.kind!=='floor'&&s.kind!=='rug')) return _resolveAt(item,s,x,z);
-  const p=pushIn(x,z,item.r), rs=_resolveAt(item,s,p.x,p.z);
-  if(!inPoly(rs.x,rs.z,item.r*0.7)) rs.ok=false;
-  return rs;
+  if((s.kind!=='floor'&&s.kind!=='rug')||(!ROOM.edges&&levelIdx>=10)) return _resolveAt(item,s,x,z);
+  const go=(x,z,n)=>{ let rs; for(let k=0;k<n;k++){ const p=ROOM.edges?pushIn(x,z,item.r):{x,z}; rs=_resolveAt(item,s,p.x,p.z); if(ROOM.edges&&!inPoly(rs.x,rs.z,item.r*0.7)) rs.ok=false; if(rs.ok) break; x=rs.x; z=rs.z; } return rs; };
+  const first=go(x,z,levelIdx<10?4:1); if(first.ok||levelIdx>=10) return first;
+  // eingeklemmt zwischen Wand und Möbel: nächste freie Stelle drum herum
+  let best=null;
+  for(const r of [0.3,0.6,0.9]) for(let k=0;k<12;k++){ const rs=go(x+Math.cos(k/12*TAU)*r,z+Math.sin(k/12*TAU)*r,2); if(!rs.ok) continue; const d=Math.hypot(rs.x-x,rs.z-z); if(d<1.1&&(!best||d<best.d-1e-6)) best=Object.assign(rs,{d}); }
+  return best||first;
 };
 const _boxSpot=boxSpot;
 boxSpot=function(){
@@ -187,7 +190,51 @@ function geo(w){
   const face=w.face!==undefined?w.face:-nz*ROOM.z1; return w.geo={o:{x:0,z:face},t:{x:1,z:0},a:w.u0??ROOM.x0,b:w.u1??ROOM.x1,h:w.h??ROOM.h};
 }
 const along=(G,x,z)=>(x-G.o.x)*G.t.x+(z-G.o.z)*G.t.z;
-blockWalls=function(){
+// Türen in schrägen Wänden: aus der achsparallelen Hülle wieder das echte Rechteck vor der Tür machen
+function fitDoors(){
+  if(!ROOM.edges||levelIdx>=10) return;
+  for(const b of blocked){
+    if(!b.door||b.o) continue;
+    const x=(b.x0+b.x1)/2, z=(b.z0+b.z1)/2; let e=null, g=1;
+    for(const q of ROOM.edges){ const d=(x-q.x)*q.nx+(z-q.z)*q.nz; if(d<g){ g=d; e=q; } }
+    if(!e||Math.abs(e.nx*e.nz)<1e-6) continue;   // gerade Wand oder Falltür: passt schon
+    const ax=Math.abs(e.nx), az=Math.abs(e.nz), hw=az>ax?((b.x1-b.x0)/2-g*ax)/az:((b.z1-b.z0)/2-g*az)/ax;
+    Object.assign(b,{o:{x,z},t:{x:e.nz,z:-e.nx},n:{x:e.nx,z:e.nz},hw,hd:g});
+  }
+}
+/* Was hängt wo an der Wand? Es zählt jedes einzelne Bauteil eines Möbels, nicht seine ganze Hülle: über dem Klavier,
+   neben der Lehne oder hinter einem niedrigen Möbel bleibt die Wand frei, solange sich nichts berührt. */
+const HOCH=2.3, FERN=1.5;   // ab HOCH (Schränke, Regale) sperrt auch, was bis 0,6 vor der Wand steht
+function bauteile(g,yaw){   // Quader aller Teile in der Drehung des Möbels (nicht achsparallel, sonst sperrt ein schräges Möbel viel zu viel Wand)
+  const c=Math.cos(yaw), s=Math.sin(yaw), v=new T.Vector3(), out=[];
+  g.traverse(m=>{
+    if(!m.geometry||m.material===OUT_MAT) return; if(!m.geometry.boundingBox) m.geometry.computeBoundingBox();
+    const b=m.geometry.boundingBox; let a0=1e9,a1=-1e9,b0=1e9,b1=-1e9,y0=1e9,y1=-1e9;
+    for(const x of [b.min.x,b.max.x]) for(const y of [b.min.y,b.max.y]) for(const z of [b.min.z,b.max.z]){
+      v.set(x,y,z).applyMatrix4(m.matrixWorld); const a=v.x*c-v.z*s, q=v.x*s+v.z*c;
+      a0=Math.min(a0,a); a1=Math.max(a1,a); b0=Math.min(b0,q); b1=Math.max(b1,q); y0=Math.min(y0,v.y); y1=Math.max(y1,v.y);
+    }
+    out.push({y0,y1,pts:[[a0,b0],[a1,b0],[a1,b1],[a0,b1]].map(([a,b])=>[a*c+b*s,-a*s+b*c])});
+  });
+  return out;
+}
+const teileVon=key=>{ const m=MOBEL[key], d=dragging&&dragging.item, v=d&&d.type===key?d.v:0, c=m.teile||(m.teile={}); if(!c[v]){ const g=new T.Group(); buildItem(g,key,v); g.updateMatrixWorld(true); c[v]=bauteile(g,0); } return c[v]; };   // Varianten können andere Formen haben
+const anWand=(q,G,nx,nz)=>q.map(([x,z])=>({u:along(G,x,z),d:(x-G.o.x)*nx+(z-G.o.z)*nz}));
+function nahTeil(P,tief){   // Stück des Umrisses, das näher als tief an der Wand liegt
+  let lo=1e9, hi=-1e9; if(Math.min(...P.map(p=>p.d))<=-1) return null;
+  P.forEach((p,i)=>{ const q=P[(i+1)%4]; if(p.d<tief){ lo=Math.min(lo,p.u); hi=Math.max(hi,p.u); }
+    if((p.d<tief)!==(q.d<tief)){ const u=p.u+(q.u-p.u)*(tief-p.d)/(q.d-p.d); lo=Math.min(lo,u); hi=Math.max(hi,u); } });
+  return hi>=lo?{lo,hi}:null;
+}
+// Stört das Bauteil b ein Wandding der Größe e bei u,y? Es berührt es oder steht breit davor
+function stoert(b,u,y,e){
+  if(b.P===undefined) return u+e.hx>b.u0+0.02&&u-e.hx<b.u1-0.02&&y+e.h>b.y0+0.02&&y<b.y1-0.02;
+  if(u+e.hx<=b.u0||u-e.hx>=b.u1||y>=b.y1||y+e.h<=b.y0) return false;
+  const n=nahTeil(b.P,b.hoch?0.6:e.hz+0.03);
+  if(n&&u+e.hx>n.lo+0.02&&u-e.hx<n.hi-0.02&&y+e.h>b.y0+0.02&&y<b.y1-0.02) return true;
+  const my=y+e.h/2, f=b.y1-b.y0>0.3&&my>b.y0&&my<b.y1&&nahTeil(b.P,FERN); return !!f&&f.hi-f.lo>0.3&&u>f.lo&&u<f.hi;
+}
+const _blockWallsAlt=function(){
   world.updateMatrixWorld(true);
   walls.forEach(w=>{
     w.blocks=wallBlocks.filter(b=>b.g===w.g);
@@ -199,22 +246,45 @@ blockWalls=function(){
     }
   });
 };
+blockWalls=function(){
+  if(levelIdx>=10){ _blockWallsAlt(); return; }   // Tutorial wie gehabt
+  fitDoors(); world.updateMatrixWorld(true);
+  const H=furns.map(f=>{ const L=bauteile(f.g,f.yaw||0), hoch=L.some(t=>t.y1>HOCH); return {L,hoch}; });
+  walls.forEach(w=>{
+    w.blocks=wallBlocks.filter(b=>b.g===w.g);
+    const G=geo(w), nx=w.n.x, nz=w.n.y;
+    for(const {L,hoch} of H) for(const t of L){
+      const P=anWand(t.pts,G,nx,nz), n=nahTeil(P,FERN); if(!n||n.hi<=G.a||n.lo>=G.b) continue;
+      w.blocks.push({u0:n.lo,u1:n.hi,y0:t.y0,y1:t.y1,P,hoch});
+    }
+  });
+};
+// Ausweichschritte an der Wand (bis 1,2), nächste zuerst
+const NEBEN=(()=>{ const l=[]; for(let a=-12;a<=12;a++) for(let b=-12;b<=12;b++) if(a||b) l.push([a/10,b/10]); return l.filter(q=>Math.hypot(...q)<=1.2).sort((p,q)=>Math.hypot(...p)-Math.hypot(...q)); })();
 wallPlacement=function(item){
   const o=ray.ray.origin, d=ray.ray.direction, e=dimsOf(item); let best=null;
   walls.forEach((w,i)=>{
     const nx=w.n.x, nz=w.n.y, dn=d.x*nx+d.z*nz; if(!w.g.visible||dn>=-1e-4) return;
     const G=geo(w), t=((G.o.x-o.x)*nx+(G.o.z-o.z)*nz)/dn; if(t<=0||(best&&t>=best.t)) return;
     let u=along(G,o.x+d.x*t,o.z+d.z*t); const hy=o.y+d.y*t;
-    if(u<G.a||u>G.b||hy<0||hy>G.h) return;
+    const giebel=levelIdx<10&&w.giebel, H=v=>giebel?Math.min(giebel(v-e.hx),giebel(v+e.hx))-0.15:G.h;   // im Giebel reicht die Wand bis unter die Dachbalken
+    if(u<G.a||u>G.b||hy<0||hy>(giebel?giebel(u):G.h)) return;
     const fits=G.b-G.a>=2*e.hx+0.1&&G.h-0.1-e.h>=0.4;
     u=fits?clamp(Math.round(u*10)/10,G.a+e.hx+0.05,G.b-e.hx-0.05):(G.a+G.b)/2;
-    const y=Math.max(0.4,Math.min(Math.round((hy-e.h/2)*10)/10,G.h-e.h-0.1));
+    let y=Math.max(0.4,Math.min(Math.round((hy-e.h/2)*10)/10,H(u)-e.h-0.1));
     const hit=(u0,u1,y0,y1)=>u+e.hx>u0+0.02&&u-e.hx<u1-0.02&&y+e.h>y0+0.02&&y<y1-0.02;
     const surfW={id:'wand'+i,furn:null,tag:'wand',kind:'wall',i,wall:w,y,clear:99};
-    const used=!fits||w.blocks.some(q=>hit(q.u0,q.u1,q.y0,q.y1))||items.some(q=>{
+    const full=()=>w.blocks.some(q=>stoert(q,u,y,e))||items.some(q=>{
       if(q===item||!isOn(q)||!q.baseSurf||q.baseSurf.kind!=='wall'||q.baseSurf.i!==i) return false;
       const qe=dimsOf(q), qu=along(G,q.x,q.z); return hit(qu-qe.hx,qu+qe.hx,q.y,q.y+qe.h);
     });
+    let used=!fits||full();
+    if(used&&fits&&levelIdx<10){   // knapp daneben ist noch Platz: dorthin rutschen
+      const u_=u, y_=y;
+      for(const [a,b] of NEBEN){ u=u_+a; y=y_+b; if(u<G.a+e.hx+0.049||u>G.b-e.hx-0.049||y<0.399||y>H(u)-e.h-0.099) continue; if(!full()){ used=false; break; } }
+      if(used){ u=u_; y=y_; }
+      surfW.y=y;
+    }
     const x=G.o.x+G.t.x*u+nx*0.01, z=G.o.z+G.t.z*u+nz*0.01;
     best={valid:!used,reason:used?(fits?'Da ist kein Platz an der Wand':'Dafür ist diese Wand zu klein'):'',x,y,z,yaw:Math.atan2(nx,nz),sup:{kind:'surf',surf:surfW},surf:surfW,wall:true,t};
   });
@@ -247,7 +317,12 @@ function canPlace(key,x,z,face){
     const k=i.baseSurf.kind;
     if(k==='floor'||k==='rug'){ if(rectDist(r,i.x,i.z)<i.r*0.7) return 'Da liegt etwas am Boden'; }
     else if(k==='wall'&&i.y<m.h){
-      const G=geo(walls[i.baseSurf.i]), e=dimsOf(i);
+      const w=walls[i.baseSurf.i], G=geo(w), e=dimsOf(i);
+      if(levelIdx<10){
+        const c=Math.cos(yawOf(face)), n=Math.sin(yawOf(face)), u=along(G,i.x,i.z), hoch=teileVon(key).some(t=>t.y1>HOCH);
+        if(teileVon(key).some(t=>stoert({P:anWand(t.pts.map(([a,b])=>[x+a*c+b*n,z-a*n+b*c]),G,w.n.x,w.n.y),y0:t.y0,y1:t.y1,u0:-1e9,u1:1e9,hoch},u,i.y,e))) return 'Da hängt etwas an der Wand';
+        continue;
+      }
       for(const s of [-1,-0.5,0,0.5,1]){ const px=i.x+G.t.x*e.hx*s, pz=i.z+G.t.z*e.hx*s; if(rectDist(r,px,pz)<0.55) return 'Da hängt etwas an der Wand'; }
     }
   }
@@ -281,7 +356,125 @@ footMark.rotation.x=-RX; footMark.visible=false; scene.add(footMark);
 const tip=document.createElement('div'); tip.id='tip'; tip.textContent='R drehen · F andere Variante'; tip.hidden=true;
 tip.style.cssText='position:fixed;left:50%;bottom:calc(16px + env(safe-area-inset-bottom));transform:translateX(-50%);padding:5px 12px;border-radius:9px;background:rgba(30,22,52,.72);color:#fff3d6;font:600 13px system-ui,sans-serif;white-space:nowrap;pointer-events:none;z-index:6';
 document.body.appendChild(tip);
+/* Weiches Platzieren (alle Räume außer Tutorial): Der Wunschplatz wird in den Umriss geschoben und bei Wandnähe bündig
+   angelegt. Ist er belegt, zählt der nächste gültige Platz: Kandidaten sind die Berührungslinien mit Wänden und
+   Nachbarn (exakt, ohne Raster) und ihre Schnittpunkte. */
+const DREH=Math.PI/4, REACH=1.05;
+const nameOf=q=>{ const k=q/DREH, r=Math.round(k); return Math.abs(k-r)<1e-4?FACE_ORDER[((r%8)+8)%8]:Math.atan2(Math.sin(q),Math.cos(q)); };
+const kanten=()=>ROOM.edges||ROOM.kanten||(ROOM.kanten=[{x:ROOM.x0,z:0,nx:1,nz:0},{x:ROOM.x1,z:0,nx:-1,nz:0},{x:0,z:ROOM.z0,nx:0,nz:1},{x:0,z:ROOM.z1,nx:0,nz:-1}]);
+const wandDist=(e,x,z)=>(x-e.x)*e.nx+(z-e.z)*e.nz;
+const achsen=(q,hw,hd)=>({t:{x:Math.cos(q),z:-Math.sin(q)},n:{x:Math.sin(q),z:Math.cos(q)},hw,hd});
+const reach=(A,x,z)=>Math.abs(A.t.x*x+A.t.z*z)*A.hw+Math.abs(A.n.x*x+A.n.z*z)*A.hd;   // halbe Ausdehnung in eine Richtung
+// Abweichung einer Wand vom 45°-Raster: daran richtet sich ein Möbel an schrägen Wänden aus
+const wandOff=e=>{ const q=Math.atan2(e.nx,e.nz); return q-Math.ceil(q/DREH-0.5-1e-6)*DREH; };
+const stufe=(yaw,off)=>Math.round((yaw-off)/DREH+1e-6);
+function winkelAn(face,e){   // gewählte Drehung, an die Wand e angepasst
+  const y=yawOf(face); if(!e) return y;
+  const off=wandOff(e); if(typeof face!=='number') return off+stufe(y,off)*DREH;
+  const q=Math.atan2(e.nx,e.nz), d=y-q, r=d-Math.round(d/RX)*RX; return Math.abs(r)<0.09?y-r:y;   // stufenlos gedreht: nur fast parallele rasten ein
+}
+const raumLinien=A=>kanten().map(e=>({x:e.nx,z:e.nz,d:e.x*e.nx+e.z*e.nz+reach(A,e.nx,e.nz)}));
+function kandidaten(q,lines,R){
+  const near=lines.filter(l=>Math.abs(q.x*l.x+q.z*l.z-l.d)<=R), out=[];
+  near.forEach((l,i)=>{
+    const k=q.x*l.x+q.z*l.z-l.d; out.push({x:q.x-l.x*k,z:q.z-l.z*k});
+    for(let j=i+1;j<near.length;j++){ const m=near[j], D=l.x*m.z-l.z*m.x; if(Math.abs(D)<0.02) continue; out.push({x:(l.d*m.z-m.d*l.z)/D,z:(l.x*m.d-m.x*l.d)/D}); }
+  });
+  for(const c of out) c.c=Math.hypot(c.x-q.x,c.z-q.z);
+  return out.filter(c=>c.c<=R);
+}
+const drin=(L,p)=>L.every(l=>p.x*l.x+p.z*l.z>=l.d-1e-4);
+function inRaum(p,A){   // nächster Punkt, an dem das Rechteck ganz im Umriss steht
+  const L=raumLinien(A); if(drin(L,p)) return {x:p.x,z:p.z};
+  let b=null; for(const c of kandidaten(p,L,1e3)) if((!b||c.c<b.c)&&drin(L,c)) b=c;
+  return b?{x:b.x,z:b.z}:{x:clamp(p.x,ROOM.x0+1,ROOM.x1-1),z:clamp(p.z,ROOM.z0+1,ROOM.z1-1)};
+}
+// Hindernisse rund um q als gedrehte Rechtecke (m: Möbel, null: Kiste)
+function hindernisse(q,A,m){
+  const list=blocked.map(obbOf);
+  for(const i of items){
+    if(!isOn(i)||!i.baseSurf) continue; const k=i.baseSurf.kind;
+    if(k==='floor'||k==='rug') list.push({o:{x:i.x,z:i.z},t:A.t,n:A.n,hw:i.r*0.7+0.005,hd:i.r*0.7+0.005});
+    else if(m&&k==='wall'&&i.y<m.h){ const G=geo(walls[i.baseSurf.i]); list.push({o:{x:i.x,z:i.z},t:G.t,n:{x:-G.t.z,z:G.t.x},hw:dimsOf(i).hx+0.02,hd:m.h>HOCH?0.6:dimsOf(i).hz+0.04,weich:true}); }
+  }
+  const far=Math.hypot(A.hw,A.hd)+REACH+0.1;
+  return list.filter(b=>rectDist(b,q.x,q.z)<far).map(b=>({o:b.o,weich:b.weich,ax:[A.t,A.n,b.t,b.n].map(v=>({v,l:reach(A,v.x,v.z)+reach(b,v.x,v.z)}))}));
+}
+/* nächster gültiger Platz um q; e: Wand, an der es möglichst anliegen soll; last: letzter Platz (gegen Hin- und Herspringen) */
+function suche(q,A,m,check,e,last){
+  const H=hindernisse(q,A,m), room=raumLinien(A), lines=room.slice(), s=e?reach(A,e.nx,e.nz):0;
+  for(const h of H) for(const {v,l} of h.ax){ const d=h.o.x*v.x+h.o.z*v.z; lines.push({x:v.x,z:v.z,d:d+l},{x:v.x,z:v.z,d:d-l}); }
+  const list=kandidaten(q,lines,REACH).filter(c=>drin(room,c)&&!H.some(h=>!h.weich&&h.ax.every(({v,l})=>Math.abs((c.x-h.o.x)*v.x+(c.z-h.o.z)*v.z)<l-0.01)));
+  if(e) for(const c of list) c.c+=0.5*Math.max(0,wandDist(e,c.x,c.z)-s);
+  list.sort((a,b)=>a.c-b.c);
+  const best=list.find(c=>!check(c.x,c.z)); if(!best||!last) return best;
+  const nah=c=>Math.hypot(c.x-last.x,c.z-last.z)<0.45;
+  return nah(best)?best:list.find(c=>c.c<=best.c+0.15&&nah(c)&&!check(c.x,c.z))||best;
+}
+const raster=v=>Math.round(v*4)/4;
+// Wunschplatz: im Raum auf dem Raster, an der Wand bündig (an schrägen Wänden frei entlang)
+function wunsch(p,A,e){
+  const g0=inRaum(p,A); let q;
+  if(!e||wandDist(e,g0.x,g0.z)-reach(A,e.nx,e.nz)>=0.5) q={x:raster(p.x),z:raster(p.z)};
+  else {
+    const straight=Math.abs(e.nx*e.nz)<1e-6, g=straight?{x:raster(p.x),z:raster(p.z)}:p, k=wandDist(e,g.x,g.z)-reach(A,e.nx,e.nz);
+    q={x:g.x-e.nx*k,z:g.z-e.nz*k};
+    for(const f of kanten()) if(Math.abs(f.nx*e.nx+f.nz*e.nz)<0.05){ const j=wandDist(f,q.x,q.z)-reach(A,f.nx,f.nz); if(j<0.5){ q.x-=f.nx*j; q.z-=f.nz*j; } }   // Zimmerecke
+  }
+  return inRaum(q,A);
+}
 function mobelHover(it_){
+  if(levelIdx>=10) return mobelHoverTut(it_);
+  ray.setFromCamera(ndc,camera);
+  const o=ray.ray.origin, d=ray.ray.direction, t=-o.y/d.y; if(t<=0) return null;
+  const m=MOBEL[it_.type], G=it_.griff, k=G?(G.h-o.y)/d.y:t; it_.face=it_.face||'S';
+  const mk=q=>achsen(q,m.w/2,m.d/2), raw={x:o.x+d.x*k-(G?G.dx:0),z:o.z+d.z*k-(G?G.dz:0)}, last=it_.platz;
+  // Wand in der Nähe: gezählt ab der Mitte, damit Drehen die Wand nicht wechselt; die bisherige bleibt, bis eine andere deutlich näher ist
+  const mitte=inRaum(raw,achsen(0,0.3,0.3)), halb=Math.max(m.w,m.d,(m.w+m.d)*Math.SQRT1_2)/2;
+  const nahe=kanten().map(e=>{ const yaw=winkelAn(it_.face,e); return {e,yaw,A:mk(yaw),g:wandDist(e,mitte.x,mitte.z)-halb-(last&&last.wand===e?0.15:0)}; }).sort((a,b)=>a.g-b.g);
+  const opt=[]; if(nahe[0].g<0.5) opt.push(nahe[0]); else { const yaw=yawOf(it_.face); opt.push({e:null,yaw,A:mk(yaw)}); }
+  let w=opt[0], q=wunsch(raw,w.A,w.e), why=canPlace(it_.type,q.x,q.z,nameOf(w.yaw)), pos=q;
+  const home=it_.home;
+  if(home&&it_.face===it_.face0&&Math.hypot(raw.x-home.x,raw.z-home.z)<0.12&&!canPlace(it_.type,home.x,home.z,home.face)){   // kaum bewegt: genau der alte Platz
+    pos=home; why=''; w={e:w.e,yaw:yawOf(home.face)};
+  } else if(why){
+    // belegt: daneben suchen, notfalls so gedreht, wie es zu einer anderen nahen Wand passt
+    const seen=new Set([nameOf(w.yaw)]);
+    for(const n of nahe) if(n.g<1.2&&!seen.has(nameOf(n.yaw))){ seen.add(nameOf(n.yaw)); opt.push(n); }
+    { const yaw=yawOf(it_.face); if(!seen.has(nameOf(yaw))) opt.push({e:null,yaw,A:mk(yaw)}); }
+    let best=null;
+    opt.forEach((n,i)=>{
+      const f=nameOf(n.yaw), qn=i?wunsch(raw,n.A,n.e):q, c=!i||canPlace(it_.type,qn.x,qn.z,f)?suche(qn,n.A,m,(x,z)=>canPlace(it_.type,x,z,f),n.e,last&&last.f===f?last:null):{x:qn.x,z:qn.z,c:0};
+      if(!c) return;
+      const cost=c.c+(i?0.3+Math.hypot(qn.x-q.x,qn.z-q.z):0)-(last&&last.f===f?0.15:0);
+      if(!best||cost<best.cost) best={cost,c,n};
+    });
+    if(best){ pos=best.c; w=best.n; why=''; }
+  }
+  const face=nameOf(w.yaw), r=footprint(m,pos.x,pos.z,face);
+  it_.yaw=w.yaw; it_.off=w.e&&typeof it_.face!=='number'?wandOff(w.e):0;
+  it_.platz={x:pos.x,z:pos.z,yaw:w.yaw,f:face,wand:w.e};
+  return {mobel:true,valid:!why,reason:why,x:pos.x,y:0,z:pos.z,surf:floorSurf,t,hw:r.hw,hd:r.hd,ob:r.ob,face};
+}
+// Kisten verschieben: ebenso weich
+const _moveBox=moveBox;
+moveBox=function(){
+  _moveBox(); if(levelIdx>=10||!boxDrag) return;
+  const d=boxDrag, A=achsen(0,1.0,0.75), check=(x,z)=>boxSpotFree(d.b,x,z);
+  ray.setFromCamera(ndc,camera); const o=ray.ray.origin, v=ray.ray.direction, t=-o.y/v.y; if(t<=0) return;
+  const q=inRaum({x:raster(o.x+v.x*t),z:raster(o.z+v.z*t)},A), c=check(q.x,q.z)?suche(q,A,null,check,null,d.last):q;
+  d.last=c||null; const s=c||q; d.x=s.x; d.z=s.z; d.why=c?'':check(q.x,q.z);
+  d.b.g.position.set(d.x,0.25,d.z); boxMark.position.set(d.x,0.09,d.z); boxMark.material.color.set(d.why?0xff6b7d:0x7dffa8);
+};
+// getragenes Möbel schwebt nur knapp über seiner Markierung: beides deckungsgleich
+const _followHeld=followHeld;
+followHeld=function(it_,dt){
+  if(!it_.def.mobel||levelIdx>=10||!hover||!hover.mobel||overBox) return _followHeld(it_,dt);
+  const g=it_.group, k=1-Math.exp(-dt*24); g.visible=true; g.scale.setScalar(1);
+  g.position.x+=(hover.x-g.position.x)*k; g.position.z+=(hover.z-g.position.z)*k; g.position.y+=((hover.valid?0.2:0.35)-g.position.y)*k;
+  g.rotation.x=0; g.rotation.z-=g.rotation.z*k; g.rotation.y+=angDiff(g.rotation.y,it_.yaw)*k;
+};
+function mobelHoverTut(it_){   // Tutorial: unverändert
   ray.setFromCamera(ndc,camera);
   const o=ray.ray.origin, d=ray.ray.direction, t=-o.y/d.y; if(t<=0) return null;
   const m=MOBEL[it_.type]; it_.face=it_.face||'S';
@@ -301,13 +494,14 @@ function mobelHover(it_){
 // 8 Einrastpunkte (alle 45°) für alle Möbel; stufenlos (Menü): R gedrückt halten
 const turnMobel=(it_,dir)=>{
   if(smoothTurn()) return;
-  const i=((Math.round(yawOf(it_.face||'S')/(Math.PI/4))+dir)%8+8)%8; it_.face=FACE_ORDER[i]; sfx.pop();
+  // an schrägen Wänden dreht das 45°-Raster mit der Wand mit: jeder Druck dreht genau eine Stufe weiter
+  const i=((stufe(yawOf(it_.face||'S'),it_.off||0)+dir)%8+8)%8; it_.face=FACE_ORDER[i]; sfx.pop();
 };
 const _updateTurning=updateTurning;
 updateTurning=function(dt){
   _updateTurning(dt);
   if(held.has('KeyR')&&smoothTurn()&&dragging&&dragging.item.def.mobel){
-    const it_=dragging.item; it_.face=yawOf(it_.face||'S')+(held.has('ShiftLeft')||held.has('ShiftRight')?-1:1)*ROT_ITEM*0.6*dt;
+    const it_=dragging.item; it_.face=(typeof it_.face==='number'||levelIdx>=10?yawOf(it_.face||'S'):it_.yaw)+(held.has('ShiftLeft')||held.has('ShiftRight')?-1:1)*ROT_ITEM*0.6*dt;
   }
 };
 function nextVariant(it_){
@@ -350,7 +544,7 @@ endDrag=function(){
   if(box){ it_.cat=box.cat; returnToBox(it_); unload(it_); saveGame(); return; }
   if(h&&h.valid){
     items.splice(items.indexOf(it_),1); scene.remove(it_.group);
-    settleLoad(commit(it_.type,it_.v,h.x,h.z,it_.face),it_); popupAt(new T.Vector3(h.x,MOBEL[it_.type].h+0.6,h.z),'+10','plus'); saveGame(); return;
+    settleLoad(commit(it_.type,it_.v,h.x,h.z,h.face||it_.face),it_); popupAt(new T.Vector3(h.x,MOBEL[it_.type].h+0.6,h.z),'+10','plus'); saveGame(); return;
   }
   sfx.nope(); if(h&&h.reason) popupAt(new T.Vector3(h.x,1.5,h.z),h.reason,'info');
   putBack(it_); saveGame();
@@ -368,8 +562,20 @@ cancelDrag=function(){
 function lift(rec){
   const f=rec.furn, own=surfs.filter(s=>s.furn===f), list=items.filter(i=>isOn(i)&&i.rootF===f&&i.sup).sort((a,b)=>depthOf(a)-depthOf(b));
   const load=list.map(i=>{ const s=i.baseSurf, l=toLocal(s,i.x,i.z); return {it:i,idx:own.indexOf(s),u:l.u,v:l.v,dy:i.sup.kind==='surf'?i.y-s.y:0,on:i.sup.kind==='item'?list.indexOf(i.sup.item):-1,turn:i.turn}; });
+  const hit=levelIdx<10&&ray.intersectObject(f.g,true)[0];
   unbuild(rec); blockWalls();
-  const it_=createItem(rec.k+':'+(rec.v||0)); it_.group.position.set(rec.x,0.5,rec.z); it_.face=rec.face; it_.home=rec; it_.cat='moebel'; if(rec.g) it_.kat=1;
+  const it_=createItem(rec.k+':'+(rec.v||0)); it_.group.position.set(rec.x,0.5,rec.z); it_.face=rec.face;
+  if(levelIdx<10){
+    it_.group.position.y=0; it_.group.rotation.y=it_.yaw=yawOf(rec.face);
+    if(hit) it_.griff={h:Math.max(0,hit.point.y),dx:hit.point.x-rec.x,dz:hit.point.z-rec.z};   // bleibt da am Zeiger, wo man es anfasst
+    if(typeof rec.face==='number'){   // an einer schrägen Wand ausgerichtet: die Drehstufe dahinter wiederfinden
+      const A=achsen(rec.face,MOBEL[rec.k].w/2,MOBEL[rec.k].d/2);
+      const e=kanten().map(e=>({e,g:wandDist(e,rec.x,rec.z)-reach(A,e.nx,e.nz)})).sort((a,b)=>a.g-b.g).find(q=>q.g<1.3&&Math.abs((rec.face-wandOff(q.e))/DREH-stufe(rec.face,wandOff(q.e)))<1e-3);
+      if(e){ it_.off=wandOff(e.e); it_.face=FACE_ORDER[((stufe(rec.face,it_.off)%8)+8)%8]; it_.platz={x:rec.x,z:rec.z,yaw:rec.face,f:nameOf(rec.face),wand:e.e}; }
+    }
+    it_.face0=it_.face;
+  }
+  it_.home=rec; it_.cat='moebel'; if(rec.g) it_.kat=1;
   newDrag(it_);
   if(list.length){ carryAlong(it_,list,{x:rec.x,y:0,z:rec.z,yaw:yawOf(rec.face)}); it_.load=load; it_.stackH=0; }
 }
@@ -487,7 +693,7 @@ function chooseLayout(n,d){
 }
 function paint(f){
   const d=ROOMS[levelIdx], v=tint[f.id]||0, map=v&&d.tints?d.tints[v-1]:null;
-  if(d.palette){ for(const [m] of palMeshes(f.g,true)) m.material.color.setHex(m.userData.c0); if(v) palApply(f.g,d.palette[v-1][1],true,false); return; }
+  if(d.palette){ for(const [m] of palMeshes(f.g,true)) m.material.color.setHex(m.userData.c0); if(v) (d.faerben||palApply)(f.g,d.palette[v-1][1],true,false,f.id); return; }
   f.g.traverse(m=>{
     if(!m.isMesh||m.material===OUT_MAT||!m.material.color||m.material.map) return;
     const u=m.userData; if(u.c0===undefined) u.c0=m.material.color.getHex();
@@ -497,7 +703,7 @@ function paint(f){
 function tintable(f){
   if(f.canTint!==undefined) return f.canTint;
   const d=ROOMS[levelIdx]; let ok=false;
-  if(d.palette) return f.canTint=!(d.tintSkip||[]).includes(f.id)&&palTintable(f.g);
+  if(d.palette) return f.canTint=!(d.tintSkip||[]).includes(f.id)&&(!!d.faerben||palTintable(f.g));
   if(d.tints&&!(d.tintSkip||[]).includes(f.id)) f.g.traverse(m=>{ if(m.isMesh&&m.material.color&&!m.material.map&&d.tints.some(t=>t[m.userData.c0??m.material.color.getHex()]!==undefined)) ok=true; });
   return f.canTint=ok;
 }
@@ -623,6 +829,6 @@ function start(){
 }
 /* Punkt lx/lz im Möbel-Raster einer Anordnung [x,z,Richtung] in Weltkoordinaten */
 const at=(p,lx,lz)=>{ const q=FACES[p[2]||'S'][2], c=Math.cos(q), s=Math.sin(q); return {x:p[0]+lx*c+lz*s,z:p[1]-lx*s+lz*c,ry:q}; };
-return {colorTarget,recolorTarget,nextItemVariant,yawOf,ROOMS,MOBEL,palette,register,at,start,mobel,kasten,hot,it,col,legs,ring,liveCanvas,screen,deco,block,quiet,floorFor,polyShell,inPoly,canPlace,commit,footprint,fixedAt,recolorFixed,unplace,
+return {colorTarget,recolorTarget,nextItemVariant,yawOf,ROOMS,MOBEL,palette,register,at,start,mobel,kasten,hot,it,col,legs,ring,liveCanvas,screen,deco,block,quiet,floorFor,polyShell,inPoly,canPlace,stoert,wandLage:geo,commit,footprint,fixedAt,recolorFixed,unplace,
   get placed(){ return placed; },get amb(){ return amb; },get home(){ return HOME; }};
 })();

@@ -13,6 +13,7 @@
 <link rel="icon" type="image/png" href="icon-192.png">
 <title>Home Sweet Mess</title>
 <style>
+  body{box-shadow:inset 0 0 0 100vmax rgba(8,7,20,var(--dunkel,0));transition:box-shadow .5s}
   html,body{margin:0;height:100%;overflow:hidden;background:radial-gradient(ellipse at 50% 40%,#4a3a78 0%,#2a2145 70%,#1c1630 100%);font-family:"Nunito","Segoe UI",system-ui,sans-serif;color:#fff;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent;touch-action:manipulation}
   canvas{position:fixed;inset:0;width:100%;height:100%;display:block;cursor:default;touch-action:none}
   canvas.pix{image-rendering:pixelated}
@@ -58,7 +59,7 @@
 </head>
 <body>
 <canvas id="c"></canvas>
-<div id="tl"><div id="tlhead"><b id="lvl"></b><span id="ver">Beta 78 · 22.12.2026</span></div><p id="hint"></p></div>
+<div id="tl"><div id="tlhead"><b id="lvl"></b><span id="ver">Beta 79 · 22.12.2026</span></div><p id="hint"></p></div>
 <div id="tr">
   <div id="head"><span id="score">0</span><span id="stat"></span></div>
   <div id="more">
@@ -302,6 +303,9 @@ function boxSpot(){
   return best||randFreePoint(0.9);
 }
 const BOX_S=1.2;
+// Was von selbst leuchtet (Aufkleber, Fenster bei Tag, Blätter) wird bei „Licht aus“ mit abgedunkelt; f = Farbfaktor in der Nacht
+let nachtMats=[];
+function nachtDunkel(m,f){ const c=m.color.clone(); m.userData.nacht=n=>{ m.color.copy(c); if(n) m.color.multiply(new T.Color(f)); }; nachtMats.push(m); if(levelIdx<10) m.userData.nacht(S.night); return m; }
 function labelMat(text){
   const t=ctex(256,128,(k,w,h)=>{
     k.fillStyle='#f7e6c4'; k.fillRect(0,0,w,h); k.strokeStyle='#7a4a1a'; k.lineWidth=8; k.strokeRect(4,4,w-8,h-8);
@@ -310,7 +314,7 @@ function labelMat(text){
     k.fillText(text,w/2,h/2+4);
   },1,1);
   t.magFilter=T.LinearFilter; t.minFilter=T.LinearFilter;
-  return new T.MeshBasicMaterial({map:t});
+  return nachtDunkel(new T.MeshBasicMaterial({map:t}),0x5a5468);
 }
 function addBox(x,z,cat){
   const g=new T.Group(); g.position.set(x,0,z); g.scale.setScalar(BOX_S); world.add(g);
@@ -723,7 +727,7 @@ const BUILDERS=[buildBedroom,buildKitchen,buildLiving,buildBath,buildKids];
 function buildRoom(n){
   if(world) scene.remove(world);
   world=new T.Group(); scene.add(world);
-  surfs.length=0; furns.length=0; blocked.length=0; walls.length=0; conts.length=0; glasses.length=0; wallBlocks.length=0;
+  surfs.length=0; furns.length=0; blocked.length=0; walls.length=0; conts.length=0; glasses.length=0; nachtMats=[]; wallBlocks.length=0;
   BUILDERS[n]();
   blockWalls(n);
 }
@@ -2276,11 +2280,15 @@ function checkProgress(dt){
 
 /* ----- Tag und Nacht ----- */
 const glows=[]; for(let i=0;i<10;i++){ const p=new T.PointLight(0xffc877,0,6.5,1.6); scene.add(p); glows.push(p); }
+// So stark wird der Hintergrund ums Zimmer bei „Licht aus“ abgedunkelt: helle Himmel mehr, dunkle weniger
+function nachtTief(){ if(!S.night||levelIdx>=10) return 0; const c=new T.Color(LEVELS[levelIdx].bg.split(',')[0]), h=0.3*c.r+0.59*c.g+0.11*c.b; return clamp(1-0.075/Math.max(h,0.01),0.5,0.9).toFixed(2); }
 function applyNight(){
   const n=S.night;
   hemi.intensity=n?0.34:0.8; hemi.color.set(n?0x8d9cff:0xfff4e6);
   sun.intensity=n?0.22:0.85; sun.color.set(n?0x9db4ff:0xfff0dd);
   for(const m of glasses) m.color.set(n?0x27305e:0xcfeaff);
+  if(levelIdx<10) for(const m of nachtMats) m.userData.nacht(n);
+  document.body.style.setProperty('--dunkel',nachtTief());
   $('bNight').textContent=n?'🌙':'☀️';
 }
 function updateGlows(){
@@ -2326,7 +2334,7 @@ function takePhoto(){
   const g=c.getContext('2d'), col=LEVELS[levelIdx].bg.split(',');
   const gr=g.createRadialGradient(c.width/2,c.height*0.4,0,c.width/2,c.height*0.4,c.width*0.75);
   gr.addColorStop(0,col[0]); gr.addColorStop(0.7,col[1]); gr.addColorStop(1,col[2]);
-  g.fillStyle=gr; g.fillRect(0,0,c.width,c.height);
+  g.fillStyle=gr; g.fillRect(0,0,c.width,c.height); g.fillStyle='rgba(8,7,20,'+nachtTief()+')'; g.fillRect(0,0,c.width,c.height);
   g.imageSmoothingEnabled=!pixel; g.drawImage(canvas,0,0,c.width,c.height);
   g.fillStyle='#fff3d6'; g.font='bold 22px system-ui'; g.textAlign='right'; g.fillText('Home Sweet Mess · '+LEVELS[levelIdx].title,c.width-18,c.height-18);
   const a=document.createElement('a'); a.href=c.toDataURL('image/png'); a.download='home-sweet-mess-level'+(levelIdx+1)+'.png'; a.click();
@@ -2571,13 +2579,13 @@ function frame(now){
 
 requestAnimationFrame(frame);
 </script>
-<script src="ipad.js?v=77"></script>
+<script src="ipad.js?v=79"></script>
 <script src="mittelalter.js?v=40"></script>
 <script src="raeume.js?v=74"></script>
-<script src="kit.js?v=78"></script>
+<script src="kit.js?v=79"></script>
 <script src="musterraeume.js?v=74"></script>
-<script src="raeume2000.js?v=48"></script>
-<script src="raeumeburg.js?v=36"></script>
+<script src="raeume2000.js?v=79"></script>
+<script src="raeumeburg.js?v=79"></script>
 <script src="vielfalt.js?v=36"></script>
 <script src="nachschub.js?v=78"></script>
 <script src="mehr1.js?v=78"></script>
@@ -2587,12 +2595,12 @@ requestAnimationFrame(frame);
 <script src="tierklaenge.js?v=65"></script>
 <script src="rueckzug.js?v=75"></script>
 <script src="tiere.js?v=76"></script>
-<script src="adminwerkzeug.js?v=78"></script>
-<script src="farben.js?v=31"></script>
+<script src="adminwerkzeug.js?v=79"></script>
+<script src="farben.js?v=79"></script>
 <script src="themen.js?v=48"></script>
 <script src="fertig.js?v=66"></script>
-<script src="menu.js?v=78"></script>
-<script src="oberflaeche.js?v=63"></script>
+<script src="menu.js?v=79"></script>
+<script src="oberflaeche.js?v=79"></script>
 <script src="lichtmodelle.js?v=77"></script>
 <script src="lichter.js?v=77"></script>
 <script src="katalog.js?v=78"></script>

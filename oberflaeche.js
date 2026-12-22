@@ -86,7 +86,7 @@ async function step(dir){
   sliding=true; document.body.classList.add('slide');
   const block=document.createElement('div'); block.id='slideblock'; document.body.appendChild(block);
   const bg=document.createElement('div'); bg.id='slidebg'; bg.style.background=document.body.style.background||getComputedStyle(document.body).background;
-  document.body.insertBefore(bg,canvas);
+  bg.style.boxShadow='inset 0 0 0 100vmax rgba(8,7,20,'+nachtTief()+')'; document.body.insertBefore(bg,canvas);
   const W=innerWidth;
   try{
     await anim(330,u=>{ const e=u*u*u; canvas.style.transform='translateX('+(-dir*W*e)+'px)'; canvas.style.opacity=String(1-0.5*e); });
@@ -102,6 +102,40 @@ async function step(dir){
 // Eingaben während des Rutschens sperren
 const _kg=window.HSM_KEYGATE;
 window.HSM_KEYGATE=e=>sliding||(_kg?_kg(e):false);
+
+/* ---------- Dezenter Umriss: zeigt, was ein Klick aufnehmen würde ---------- */
+// feiner heller Saum außen um die dunkle Kontur; eigene Netze, damit Farben und Materialien der Dinge unberührt bleiben
+const saum=new THREE.Group(), saumMat=new THREE.MeshBasicMaterial({color:0xfff0c4,side:THREE.BackSide,transparent:true,opacity:0,depthWrite:false,stencilWrite:true,stencilRef:1,stencilFunc:THREE.NotEqualStencilFunc,stencilZPass:THREE.ReplaceStencilOp});
+// Schablone: das Ding selbst wird ausgespart, der Saum liegt nur außen herum und nirgends doppelt
+const formMat=new THREE.MeshBasicMaterial({side:THREE.DoubleSide,transparent:true,colorWrite:false,depthWrite:false,depthTest:false,stencilWrite:true,stencilRef:1,stencilZPass:THREE.ReplaceStencilOp});
+saum.matrixAutoUpdate=false; scene.add(saum);
+let ziel=null, kraft=0; const SAUM=0.1, vm=new THREE.Vector3(), ms=new THREE.Matrix4();
+function saumBauen(gruppen){
+  saum.clear();
+  for(const g of gruppen) g.traverse(o=>{
+    if(!o.isMesh||o.material!==OUT_MAT) return; const q=o.geometry; if(!q.boundingBox) q.computeBoundingBox(); const b=q.boundingBox, sk=o.getWorldScale(vm.clone()), m=new THREE.Mesh(q,saumMat);
+    const c=b.getCenter(new THREE.Vector3()), d=b.getSize(new THREE.Vector3()), f=k=>1+SAUM/Math.max(0.06,d[k]*Math.abs(sk[k])), s=[f('x'),f('y'),f('z')];
+    m.userData.von=o; m.userData.m=new THREE.Matrix4().set(s[0],0,0,c.x*(1-s[0]),0,s[1],0,c.y*(1-s[1]),0,0,s[2],c.z*(1-s[2]),0,0,0,1);
+    m.matrixAutoUpdate=false; m.layers.set(1); m.raycast=()=>{}; m.renderOrder=999; saum.add(m);
+    const k=new THREE.Mesh(q,formMat); k.userData.von=o; k.matrixAutoUpdate=false; k.layers.set(1); k.raycast=()=>{}; k.renderOrder=998; saum.add(k); });
+}
+function saumWaehlen(){   // nur was sich wirklich aufnehmen lässt
+  if(levelIdx>=10||dragging||petDrag||window.HSM_PEN||document.body.classList.contains('menu')||canvas.matches(':hover')===false) return null;
+  const o=pickAtPointer(); if(!o) return null;
+  if(o.item&&o.item.state==='placed'){ const l=[]; for(let q=o.item;q;q=q.above) l.push(q.group); return l; }
+  return o.mobel&&!HSM_NAH.focus&&o.mobel.furn?[o.mobel.furn.g]:null;
+}
+// innerhalb eines Bildes wird das Ziel unter dem Zeiger nur einmal gesucht
+let merke=null, imBild=false; const _pick=pickAtPointer;
+pickAtPointer=function(){ if(!imBild) return _pick(); if(!merke) merke={o:_pick()}; return merke.o; };
+const _updateHover=updateHover;
+updateHover=function(dt){
+  if(!dragging&&dt){ imBild=true; merke=null; } let z=null; try{ _updateHover(dt); z=saumWaehlen(); } finally { imBild=false; merke=null; }
+  const neu=z&&z.map(g=>g.uuid+(g.children[0]?g.children[0].uuid:'')).join();
+  if(neu!==ziel){ ziel=neu; kraft=0; if(z) saumBauen(z); else saum.clear(); }
+  if(!z) return; kraft=Math.min(1,kraft+(dt||0)*7); saumMat.opacity=0.62*kraft;
+  for(const m of saum.children){ const o=m.userData.von; m.visible=o.visible&&(!o.parent||o.parent.visible); if(!m.visible) continue; o.updateWorldMatrix(true,false); if(m.userData.m) m.matrix.multiplyMatrices(o.matrixWorld,m.userData.m); else m.matrix.copy(o.matrixWorld); m.matrixWorldNeedsUpdate=true; }
+};
 
 window.HSM_UI={vol,setVol,hilfe,setHilfe(on){ ls.set('hsm-hilfe',on?'1':'0'); document.body.classList.toggle('hilfe',on); },
   get frozen(){ return frozen; },set frozen(v){ frozen=!!v; },step,get sliding(){ return sliding; }};

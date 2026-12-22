@@ -50,13 +50,13 @@ function einraeumen(){
 function wand(it){
   const e=dimsOf(it);
   for(const y0 of [1.6,1.1,2.2,0.6]) for(let i=0;i<walls.length;i++){
-    const w=walls[i], nx=w.n.x, nz=w.n.y, alongZ=nx!==0, face=alongZ?-nx*ROOM.x1:-nz*ROOM.z1, len=alongZ?ROOM.z1:ROOM.x1;
-    const y=clamp(y0,0.4,ROOM.h-e.h-0.1), surfW={id:'wand'+i,furn:null,tag:'wand',kind:'wall',i,wall:w,y,clear:99};
-    for(let u=-len+e.hx+0.1;u<=len-e.hx-0.1;u+=0.3){
+    const w=walls[i], nx=w.n.x, nz=w.n.y, G=KIT.wandLage(w), laengs=(x,z)=>(x-G.o.x)*G.t.x+(z-G.o.z)*G.t.z;
+    const y=clamp(y0,0.4,G.h-e.h-0.1), surfW={id:'wand'+i,furn:null,tag:'wand',kind:'wall',i,wall:w,y,clear:99};
+    for(let u=G.a+e.hx+0.1;u<=G.b-e.hx-0.1;u+=0.3){
       const hit=(u0,u1,a,b)=>u+e.hx>u0+0.02&&u-e.hx<u1-0.02&&y+e.h>a+0.02&&y<b-0.02;
-      if(w.blocks.some(b=>hit(b.u0,b.u1,b.y0,b.y1))) continue;
-      if(items.some(q=>q!==it&&isOn(q)&&q.baseSurf&&q.baseSurf.kind==='wall'&&q.baseSurf.i===i&&(()=>{ const qe=dimsOf(q), qu=alongZ?q.z:q.x; return hit(qu-qe.hx,qu+qe.hx,q.y,q.y+qe.h); })())) continue;
-      const x=alongZ?face+nx*0.01:u, z=alongZ?u:face+nz*0.01;
+      if(w.blocks.some(b=>KIT.stoert(b,u,y,e))) continue;
+      if(items.some(q=>q!==it&&isOn(q)&&q.baseSurf&&q.baseSurf.kind==='wall'&&q.baseSurf.i===i&&(()=>{ const qe=dimsOf(q), qu=laengs(q.x,q.z); return hit(qu-qe.hx,qu+qe.hx,q.y,q.y+qe.h); })())) continue;
+      const x=G.o.x+G.t.x*u+nx*0.01, z=G.o.z+G.t.z*u+nz*0.01;
       it.yaw=Math.atan2(nx,nz); attach(it,{kind:'surf',surf:surfW},x,z,y); it.state='placed';
       it.group.position.set(it.x,it.y,it.z); it.group.rotation.set(0,it.yaw,0); rescore(it,false); return true;
     }

@@ -644,7 +644,7 @@ function thumb(){
   try{
     renderer.render(scene,camera);
     const W=260, H=Math.round(W*innerHeight/innerWidth), c=document.createElement('canvas'); c.width=W; c.height=H;
-    const g=c.getContext('2d'), col_=LEVELS[levelIdx].bg.split(','); g.fillStyle=col_[1]; g.fillRect(0,0,W,H); g.drawImage(canvas,0,0,W,H);
+    const g=c.getContext('2d'), col_=LEVELS[levelIdx].bg.split(','); g.fillStyle=col_[1]; g.fillRect(0,0,W,H); g.fillStyle='rgba(8,7,20,'+nachtTief()+')'; g.fillRect(0,0,W,H); g.drawImage(canvas,0,0,W,H);
     const lv=levelIdx===TUT?(tut?tut.back:S.level):levelIdx;
     if(levelIdx!==TUT) ls.set('hsm-info-'+SLOT,JSON.stringify({img:c.toDataURL('image/jpeg',0.72),date:new Date().toLocaleDateString('de-DE'),level:lv}));
   }catch(e){}

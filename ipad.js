@@ -178,7 +178,7 @@ function render(mode){
   }
   button('⟲','Nach links drehen',()=>handTurn(-1));
   button('⟳','Nach rechts drehen',()=>handTurn(1));
-  if(mode==='m') button('🎨','Andere Variante und Farbe',pressF);
+  if(mode==='m'||mode==='f') button('🎨','Andere Variante und Farbe',pressF);
   if(mode==='b') button('📖','Aufstellen oder hinlegen',pressF);
   button('↩','Zurücklegen',()=>{ if(dragging){ cancelDrag(); sfx.pop(); } });
 }
@@ -187,7 +187,7 @@ function ui(){
   if(sel&&(sel.lv!==levelIdx||HSM_NAH.focus)) sel=null;
   let mode='';
   if(lastType!=='mouse'){
-    if(dragging&&!petDrag) mode=dragging.item.def.mobel?'m':dragging.item.type==='buch'?'b':'i';
+    if(dragging&&!petDrag) mode=dragging.item.def.mobel?'m':dragging.item.type==='buch'?'b':dragging.item.def.licht||dragging.item.kat?'f':'i';
     else if(sel) mode='fixed';
     else if(!petDrag) mode='idle';
   }
