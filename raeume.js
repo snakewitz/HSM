@@ -309,7 +309,7 @@ function fillBar(){
 const TOP_EL=T.MathUtils.degToRad(75);
 function wantsTop(c){
   if(c.type==='drawer') return true;
-  const sh=surfs.filter(s=>s.cont===c); return Math.max(...sh.map(s=>s.y+Math.min(s.clear,1.3)))<=2.1;
+  const sh=surfs.filter(s=>s.cont===c); return Math.max(...sh.map(s=>s.y+Math.min(s.clear,1.3)))-(c.f.y0||0)<=2.1;
 }
 function enter(c){
   if(focus&&focus.c===c) return;

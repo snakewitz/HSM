@@ -112,7 +112,7 @@ function collect(){
   world.traverse(o=>{
     if(!o.isMesh||skip.has(o)||!o.material) return;
     box.setFromObject(o); box.getSize(size);
-    const floor=size.y<0.08&&box.max.y<0.1&&size.x*size.z>area*0.4;
+    const floor=!!o.userData.boden||size.y<0.08&&box.max.y<0.1&&size.x*size.z>area*0.4;
     const list=[].concat(o.material), out=list.map(m=>{
       if(!m.isMeshStandardMaterial&&!m.isMeshLambertMaterial&&!m.isMeshPhongMaterial) return m;
       if(m.emissive&&(m.emissive.r+m.emissive.g+m.emissive.b)>0.05&&(m.emissiveIntensity||0)>0.05) return m;   // Lichter, Flammen

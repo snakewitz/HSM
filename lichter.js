@@ -243,7 +243,7 @@ function schritt(it,dt){
   const nx=m.mount==='w'?Math.sin(g.rotation.y):0, nz=m.mount==='w'?Math.cos(g.rotation.y):0;
   if(l>0.01&&!isShut(it)) lampen.push({it,x:x+nx*0.45,y:y+(ab===1?-Math.min(0.7,y*0.35):ab===2?0.7:m.mount==='t'?0.4:0),z:zz+nz*0.45,P:m.i*kraft*(ab?1.12:1)*(m.mount==='t'?0.8:1),R,c:farbe.clone(),f:fxf,nacht});
   F.kegel.visible=!!ab&&sicht&&l>0.01;
-  if(ab){ const H=ab===1?Math.max(0.5,Math.min(y-0.05,3.6*re)):1.9*re+0.5, w=ab===1?0.3+H*0.42:0.35+H*0.34; F.kegel.position.set(x,y,zz); F.kegel.scale.set(w,ab===1?H:-H,w); F.kegel.material.color.copy(farbe); F.kegel.material.opacity=0.34*kraft*fxf*(S.night?1:0.5); }
+  if(ab){ const H=ab===1?Math.max(0.5,Math.min(y-hoeheAn(x,zz)-0.05,3.6*re)):1.9*re+0.5, w=ab===1?0.3+H*0.42:0.35+H*0.34; F.kegel.position.set(x,y,zz); F.kegel.scale.set(w,ab===1?H:-H,w); F.kegel.material.color.copy(farbe); F.kegel.material.opacity=0.34*kraft*fxf*(S.night?1:0.5); }
   // Lichtflecken auf Boden und nächster Wand
   const key=[Math.round(x*12),Math.round(y*8),Math.round(zz*12),c.re,ab].join();
   if(F.k!==key&&l>0.01){ F.k=key; flecken(F,it,m,x,y,zz,R,ab); }
@@ -254,8 +254,8 @@ function schritt(it,dt){
 }
 const c2a=new T.Color();
 function flecken(F,it,m,x,y,z,R,ab){
-  const r=ab===1?0.35+Math.min(y,3.6)*0.5:R*(m.pat?0.72:0.5);
-  fleckGeo(F.boden,umriss(),x,z,r,(a,b)=>[a,0.078,b]);
+  const Z=ROOM.stufen?zoneAn(x):null, B=Z?Z.y:0, r=ab===1?0.35+Math.min(y-B,3.6)*0.5:R*(m.pat?0.72:0.5);
+  fleckGeo(F.boden,Z?Z.poly:umriss(),x,z,r,(a,b)=>[a,B+0.078,b]);
   const L=[]; walls.forEach(w=>{ const G=w.geo; if(!G) return; const d=(x-G.o.x)*w.n.x+(z-G.o.z)*w.n.y, u=(x-G.o.x)*G.t.x+(z-G.o.z)*G.t.z; if(d<-0.1||u<G.a-1||u>G.b+1) return; L.push({w,G,d:Math.max(0,d),u}); });
   L.sort((a,b)=>a.d-b.d); const rw=R*(m.pat?0.62:0.36);
   F.wand.forEach((q,i)=>{ const e=L[i], max=m.pat?R*0.75:rw*0.95; q.userData.w=null; if(!e||e.d>max||(i&&!m.pat)) return; q.userData.w=e.w; q.userData.nah=1-0.75*e.d/max; const G=e.G, n=e.w.n, rr=Math.sqrt(Math.max(0.3,rw*rw-e.d*e.d*0.5)); fleckGeo(q,[[G.a,0],[G.b,0],[G.b,G.h],[G.a,G.h]],e.u,y,rr,(a,b)=>[G.o.x+G.t.x*a+n.x*0.03,b,G.o.z+G.t.z*a+n.y*0.03]); });
@@ -314,14 +314,14 @@ function moebelHoehe(x,z,r){
   return h;
 }
 function grundHoehe(it){ const h=it.def.h, c=it.cfg||(it.cfg=neu(BY[it.type])), H=ROOM.h; const y=[1.5,clamp(H*0.42,1.9,3.3),clamp(H*0.62,2.5,4.9)][c.ho===undefined?1:c.ho]; return Math.min(y,H+0.9-h); }
-const hangHoehe=(it,x,z)=>{ const m=moebelHoehe(x,z,it.r*0.85); return Math.max(grundHoehe(it),m>0.5?m+0.22:0); };
+const hangHoehe=(it,x,z)=>{ const m=moebelHoehe(x,z,it.r*0.85), B=hoeheAn(x,z); return Math.max(B+grundHoehe(it),m-B>0.5?m+0.22:0); };
 function haengen(it){
-  const o=ray.ray.origin, d=ray.ray.direction, y0=grundHoehe(it), t=(y0+it.h*0.5-o.y)/d.y; if(t<=0) return null;
+  const o=ray.ray.origin, d=ray.ray.direction, g0=grundHoehe(it), S0=bodenStrahl(o,d,g0+it.h*0.5), y0=S0.y+g0, t=S0.t; if(t<=0) return null;
   let x=clamp(Math.round((o.x+d.x*t)*4)/4,ROOM.x0+it.r,ROOM.x1-it.r), z=clamp(Math.round((o.z+d.z*t)*4)/4,ROOM.z0+it.r,ROOM.z1-it.r);
   for(let k=0;k<3;k++) for(const w of walls){ const G=w.geo; if(!G) continue; const u=(x-G.o.x)*G.t.x+(z-G.o.z)*G.t.z, e=(x-G.o.x)*w.n.x+(z-G.o.z)*w.n.y, m=it.r+0.12; if(u<G.a-0.1||u>G.b+0.1||e>=m||e<-6) continue; x+=w.n.x*(m-e); z+=w.n.y*(m-e); }
   let innen=false; const P=umriss(); for(let i=0,j=P.length-1;i<P.length;j=i++) if((P[i][1]>z)!==(P[j][1]>z)&&x<(P[j][0]-P[i][0])*(z-P[i][1])/(P[j][1]-P[i][1])+P[i][0]) innen=!innen;
   const y=hangHoehe(it,x,z); let grund=innen?'':'Das hängt draußen';
-  if(!grund&&y+it.h>Math.max(ROOM.h+1.3,y0+it.h+0.01)) grund='Hier ist es zu niedrig';
+  if(!grund&&y+it.h>Math.max(ROOM.h+1.3+S0.y,y0+it.h+0.01)) grund='Hier ist es zu niedrig';
   if(!grund&&items.some(q=>q!==it&&q.def.decke&&isOn(q)&&Math.hypot(q.x-x,q.z-z)<(q.r+it.r)*0.85&&q.y<y+it.h&&q.y+q.h>y)) grund='Da hängt schon etwas';
   const s={id:'decke',kind:'decke',tag:'decke',furn:null,y,clear:99};
   return {valid:!grund,reason:grund,x,y,z,sup:{kind:'surf',surf:s},surf:s,t,decke:true};
@@ -346,7 +346,7 @@ updateHover=function(dt){
   const tip=$id('tip');
   if(it&&istLicht(it)){
     if(drauf){ marker.visible=false; tip.textContent='Zurück in die Lichter-Kiste'; }
-    else { if(hover&&hover.decke&&!overBox){ marker.visible=true; marker.position.set(hover.x,0.1,hover.z); lot.visible=hover.y>0.4; lot.position.set(hover.x,hover.y/2,hover.z); lot.scale.y=hover.y; lot.material.color.set(hover.valid?0x7dffa8:0xff6b7d); }
+    else { if(hover&&hover.decke&&!overBox){ marker.visible=true; const B=hoeheAn(hover.x,hover.z); marker.position.set(hover.x,B+0.1,hover.z); lot.visible=hover.y-B>0.4; lot.position.set(hover.x,(B+hover.y)/2,hover.z); lot.scale.y=hover.y-B; lot.material.color.set(hover.valid?0x7dffa8:0xff6b7d); }
       if(!window.HSM_PEN) tip.textContent='✋ '+it.def.name+(it.def.wall?'':' · R drehen')+' · F andere Farbe'; }
   } else if(!it&&!tip.hidden&&!petDrag&&!window.HSM_PEN){ const o=pickAtPointer(); if(o&&istLicht(o.item)) tip.textContent='Klick: einstellen · Ziehen: umstellen · F andere Farbe'; else if(o&&istKiste(o.item)) tip.textContent='Klick: Lichter-Kiste öffnen · Ziehen: umstellen'; }
 };
@@ -410,7 +410,7 @@ function stellen(e){
 function kisteDa(lk){
   if(lk&&lk.t==='lk_'+levelIdx){ stellen(lk); return; }
   const it=createItem('lk_'+levelIdx+':0'), rad=it.r+0.3; let best=null;
-  for(let i=0;i<240;i++){ const x=rnd(ROOM.x0+rad,ROOM.x1-rad), z=rnd(ROOM.z0+rad,ROOM.z1-rad); if(isBlocked(x,z,rad)||boxes.some(b=>Math.hypot(b.x-x,b.z-z)<1.2)||items.some(o=>o!==it&&isOn(o)&&o.y<0.1&&Math.hypot(o.x-x,o.z-z)<o.r+rad)) continue;
+  for(let i=0;i<240;i++){ const x=rnd(ROOM.x0+rad,ROOM.x1-rad), z=rnd(ROOM.z0+rad,ROOM.z1-rad); if(isBlocked(x,z,rad)||boxes.some(b=>Math.hypot(b.x-x,b.z-z)<1.2)||items.some(o=>o!==it&&isOn(o)&&o.y-hoeheAn(o.x,o.z)<0.1&&Math.hypot(o.x-x,o.z-z)<o.r+rad)) continue;
     let rand_=9; for(const w of walls) if(w.geo){ const d=(x-w.geo.o.x)*w.n.x+(z-w.geo.o.z)*w.n.y, u=(x-w.geo.o.x)*w.geo.t.x+(z-w.geo.o.z)*w.geo.t.z; if(d>-0.1&&u>w.geo.a-0.3&&u<w.geo.b+0.3) rand_=Math.min(rand_,d); }
     const e=rand_-(x+z)*0.09; if(!best||e<best.e) best={x,z,e}; }
   const p=best||nearestFree(0,1.5,rad); it.yaw=Math.round(Math.atan2(-p.x,-p.z)/(Math.PI/4))*(Math.PI/4); if(Math.cos(it.yaw-Math.PI/4)<0.1) it.yaw=Math.PI/4; it.group.rotation.y=it.yaw;

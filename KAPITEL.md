@@ -117,3 +117,5 @@ Neue Kapitel nutzen die Level-Nummern **ab 16** (11–15 ist das Piratenschiff).
 - [ ] alle anderen Räume und das Tutorial unverändert, keine Fehler in der Konsole
 - [ ] Spielstand der vorigen Version laden: alles steht noch am selben Platz
 - [ ] Der Besitzer hat Bilder gesehen und zugestimmt
+
+**Podeste und Decks:** Erhöhte Bereiche mit eigenem Boden legt `KIT.stufen` an (siehe „Erhöhte Decks“ in `CLAUDE.md`, Vorbild `schiff5.js`).

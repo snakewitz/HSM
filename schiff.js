@@ -155,7 +155,7 @@ function spukTakt(a,dt){
   for(const q of R.augen){ const c=(a.t*0.5+q.p)%6; q.g.visible=R.k>0.6&&c>1.2&&!(q.weg>0); if(q.weg>0) q.weg-=dt; q.g.scale.y=Math.abs(((a.t+q.p*2)%3.1)-0.1)<0.09?0.1:1; }
   const G=R.geist; if(!G) return;
   if(!G.da){ G.g.visible=false; if(R.k>0.8&&(R.wann-=dt)<=0){ const p=randFreePoint(0.6), q=randFreePoint(0.6); G.da=1; G.t=0; G.von=p; G.nach=q; G.dauer=rnd(7,10); if(!quiet()){ tone('sine',330,392,1.6,0.03); tone('sine',392,311,1.8,0.025,0.9); } } return; }
-  G.t+=dt; const u=G.t/G.dauer, x=G.von.x+(G.nach.x-G.von.x)*u, z=G.von.z+(G.nach.z-G.von.z)*u; G.g.visible=true; G.g.position.set(x+Math.sin(G.t*1.1)*0.4,1.5+Math.sin(G.t*1.9)*0.22,z); G.g.rotation.y=Math.atan2(camera.position.x-x,camera.position.z-z)+Math.sin(G.t*0.8)*0.5; G.arme.forEach((m,i)=>m.position.y=0.12+Math.sin(G.t*3+i*2)*0.07);
+  G.t+=dt; const u=G.t/G.dauer, x=G.von.x+(G.nach.x-G.von.x)*u, z=G.von.z+(G.nach.z-G.von.z)*u; G.g.visible=true; G.g.position.set(x+Math.sin(G.t*1.1)*0.4,1.5+hoeheAn(x,z)+Math.sin(G.t*1.9)*0.22,z); G.g.rotation.y=Math.atan2(camera.position.x-x,camera.position.z-z)+Math.sin(G.t*0.8)*0.5; G.arme.forEach((m,i)=>m.position.y=0.12+Math.sin(G.t*3+i*2)*0.07);
   const s=Math.min(1,G.t*1.2,(G.dauer-G.t)*1.2)*R.k; G.mats[0].opacity=0.62*Math.max(0,s); G.mats[1].opacity=0.9*Math.max(0,s); if(u>=1||R.k<0.3){ G.da=0; R.wann=rnd(9,18); }
 }
 

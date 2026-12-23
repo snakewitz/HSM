@@ -94,7 +94,7 @@ const bx=new T.Box3();
 function topOf(o){
   const g=o.g; if(!g||!g.visible) return 0;
   const k=g.position.x+','+g.position.y+','+g.position.z+','+g.rotation.y;
-  if(o._tk!==k){ o._tk=k; bx.setFromObject(g); o._top=bx.min.y<0.9?bx.max.y:0; }
+  if(o._tk!==k){ o._tk=k; bx.setFromObject(g); o._top=bx.min.y-(o.y0||0)<0.9?bx.max.y:0; }
   return o._top;
 }
 function topAt(x,z,rad){
@@ -144,7 +144,7 @@ dropActor=function(){
   if(it&&a.kind!=='vac'&&b&&Math.hypot(b.px-it.x,b.pz-it.z)<it.r+0.25){ const p=restSpot(it); a.x=p.x; a.z=p.z; a.y=p.y; beginRest(a,it); fin(); return; }
   const s=b&&b.cand.surf&&b.cand.surf.kind==='furn'?b.cand.surf:null, p=s&&spotOn(s,b.px,b.pz,a.rad);
   if(p){ a.x=p.x; a.z=p.z; a.y=s.y; a.state='idle'; a.t=rnd(6,10); }
-  else { const q=nearestFree(b?b.px:a.x,b?b.pz:a.z,a.rad); a.x=q.x; a.z=q.z; a.y=0; a.state='idle'; a.t=rnd(2,4); }
+  else { const q=nearestFree(b?b.px:a.x,b?b.pz:a.z,a.rad); a.x=q.x; a.z=q.z; a.y=hoeheAn(q.x,q.z); a.state='idle'; a.t=rnd(2,4); }
   fin();
 };
 
@@ -173,7 +173,7 @@ function ensureRZ(n){
   const it=createItem(k+':0'), rad=it.r+0.25; let best=null;
   for(let i=0;i<120;i++){
     const x=rnd(ROOM.x0+rad,ROOM.x1-rad), z=rnd(ROOM.z0+rad,ROOM.z1-rad);
-    if(isBlocked(x,z,rad)||items.some(o=>isOn(o)&&o.y<0.1&&Math.hypot(o.x-x,o.z-z)<o.r+rad)) continue;
+    if(isBlocked(x,z,rad)||items.some(o=>isOn(o)&&o.y-hoeheAn(o.x,o.z)<0.1&&Math.hypot(o.x-x,o.z-z)<o.r+rad)) continue;
     const e=Math.min(x-ROOM.x0,ROOM.x1-x,z-ROOM.z0,ROOM.z1-z)+Math.abs(x)*0.05;
     if(!best||e<best.e) best={x,z,e};
   }
@@ -206,7 +206,7 @@ function leaveRest(a){
 }
 function goRest(a){
   const it=RZ(); if(!it||!it.baseSurf) return false;
-  const p=restSpot(it); if(p.y>3.2) return false;
+  const p=restSpot(it); if(p.y-hoeheAn(p.x,p.z)>3.2) return false;
   if(a.flyer){ a.rz=it; a.state='toRest'; return true; }
   const ap=Math.hypot(p.x-a.x,p.z-a.z)<0.2&&!isBlocked(p.x,p.z,a.rad)?{x:p.x,z:p.z}:nearestFree(p.x,p.z,a.rad);
   if(!reach(a,ap.x,ap.z)) return false;
@@ -215,7 +215,7 @@ function goRest(a){
 const _pick=pickPetGoal;
 pickPetGoal=function(a){
   a.goRest=null;
-  if(a.y<=0.05&&!treats.length&&a.mood>=40&&(a.restCd||0)<=0&&Math.random()<0.45&&goRest(a)) return;
+  if(a.y-hoeheAn(a.x,a.z)<=0.05&&!treats.length&&a.mood>=40&&(a.restCd||0)<=0&&Math.random()<0.45&&goRest(a)) return;
   _pick(a);
 };
 function pose1(a,dt){

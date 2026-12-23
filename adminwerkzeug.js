@@ -51,7 +51,7 @@ function wand(it){
   const e=dimsOf(it);
   for(const y0 of [1.6,1.1,2.2,0.6]) for(let i=0;i<walls.length;i++){
     const w=walls[i], nx=w.n.x, nz=w.n.y, G=KIT.wandLage(w), laengs=(x,z)=>(x-G.o.x)*G.t.x+(z-G.o.z)*G.t.z;
-    const y=clamp(y0,0.4,G.h-e.h-0.1), surfW={id:'wand'+i,furn:null,tag:'wand',kind:'wall',i,wall:w,y,clear:99};
+    const B=w.boden||0, y=clamp(B+y0,B+0.4,G.h-e.h-0.1), surfW={id:'wand'+i,furn:null,tag:'wand',kind:'wall',i,wall:w,y,clear:99};
     for(let u=G.a+e.hx+0.1;u<=G.b-e.hx-0.1;u+=0.3){
       const hit=(u0,u1,a,b)=>u+e.hx>u0+0.02&&u-e.hx<u1-0.02&&y+e.h>a+0.02&&y<b-0.02;
       if(w.blocks.some(b=>KIT.stoert(b,u,y,e))) continue;

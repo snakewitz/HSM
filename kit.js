@@ -155,6 +155,21 @@ function polyShell(o){
   floorSurf=floorFor();
   return out;
 }
+/* Erhöhte Decks: von achtern nach vorn [{y,a,b}] mit Grenzen in x; rand = Platz für Geländer und Stirnwand beiderseits der Stufe.
+   Der Bereich mit y=0 ist der gewohnte Boden (floorSurf) */
+function stufen(list,treppen,rand){
+  const P=ROOM.poly, r=rand||{oben:0.3,unten:0.25}; ROOM.treppen=treppen||[];
+  ROOM.stufen=list.map((q,i)=>{
+    const L=list[i-1], R=list[i+1], x0=q.a+(L?(L.y<q.y?r.oben:r.unten):0), x1=q.b-(R?(R.y<q.y?r.oben:r.unten):0); let poly=P;
+    for(const [X,s] of [[x0,1],[x1,-1]]){ const out=[]; poly.forEach((p,k)=>{ const n=poly[(k+1)%poly.length], a=(p[0]-X)*s, b=(n[0]-X)*s; if(a>=0) out.push(p); if((a>0&&b<0)||(a<0&&b>0)){ const t=a/(a-b); out.push([X,p[1]+(n[1]-p[1])*t]); } }); poly=out; }
+    const cx=poly.reduce((a,p)=>a+p[0],0)/poly.length, cz=poly.reduce((a,p)=>a+p[1],0)/poly.length;
+    const edges=poly.map((p,k)=>{ const n=poly[(k+1)%poly.length], dx=n[0]-p[0], dz=n[1]-p[1], l=Math.hypot(dx,dz); if(l<1e-3) return null; let nx=-dz/l, nz=dx/l; const mx=(p[0]+n[0])/2, mz=(p[1]+n[1])/2; if((cx-mx)*nx+(cz-mz)*nz<0){ nx=-nx; nz=-nz; } if(Math.abs(nx)<1e-6) nx=0; if(Math.abs(nz)<1e-6) nz=0; return {x:mx,z:mz,nx,nz}; }).filter(Boolean);
+    const surf=q.y?Object.assign(floorFor(),{id:'deck'+i,y:q.y,stufe:i}):floorSurf; surf.x0=x0; surf.x1=x1;
+    return Object.assign({},q,{x0,x1,poly,edges,surf});
+  });
+  for(const w of walls) if(w.geo) w.boden=hoeheAn(w.geo.o.x,w.geo.o.z);
+}
+let ZONE=null;   // Deck, auf dem gerade gestellt wird
 const inPoly=(x,z,r)=>ROOM.edges.every(e=>(x-e.x)*e.nx+(z-e.z)*e.nz>=r-1e-6);
 function pushIn(x,z,r){ for(let k=0;k<3;k++) for(const e of ROOM.edges){ const d=(x-e.x)*e.nx+(z-e.z)*e.nz; if(d<r){ x+=e.nx*(r-d); z+=e.nz*(r-d); } } return {x,z}; }
 const _isBlocked=isBlocked;
@@ -175,7 +190,7 @@ boxSpot=function(){
   let best=null;
   for(let x=ROOM.x0+1.2;x<=ROOM.x1-1.2;x+=0.4) for(let z=ROOM.z0+1.1;z<=ROOM.z1-1.1;z+=0.4){
     const d=Math.hypot(x-BOXC.x,z-BOXC.z); if(best&&d>=best.d) continue;
-    if(!inPoly(x,z,1.0)||boxes.some(b=>Math.hypot(x-b.x,z-b.z)<2.6)) continue;
+    if(!inPoly(x,z,1.0)||hoeheAn(x,z)>0||boxes.some(b=>Math.hypot(x-b.x,z-b.z)<2.6)) continue;
     if(blocked.some(r=>x+1.05>r.x0&&x-1.05<r.x1&&z+0.85>r.z0&&z-0.85<r.z1)) continue;
     best={x,z,d};
   }
@@ -249,7 +264,7 @@ const _blockWallsAlt=function(){
 blockWalls=function(){
   if(istTut()){ _blockWallsAlt(); return; }   // Tutorial wie gehabt
   fitDoors(); world.updateMatrixWorld(true);
-  const H=furns.map(f=>{ const L=bauteile(f.g,f.yaw||0), hoch=L.some(t=>t.y1>HOCH); return {L,hoch}; });
+  const H=furns.map(f=>{ const L=bauteile(f.g,f.yaw||0), hoch=L.some(t=>t.y1-(f.y0||0)>HOCH); return {L,hoch}; });
   walls.forEach(w=>{
     w.blocks=wallBlocks.filter(b=>b.g===w.g);
     const G=geo(w), nx=w.n.x, nz=w.n.y;
@@ -268,10 +283,10 @@ wallPlacement=function(item){
     const G=geo(w), t=((G.o.x-o.x)*nx+(G.o.z-o.z)*nz)/dn; if(t<=0||(best&&t>=best.t)) return;
     let u=along(G,o.x+d.x*t,o.z+d.z*t); const hy=o.y+d.y*t;
     const giebel=!istTut()&&w.giebel, H=v=>giebel?Math.min(giebel(v-e.hx),giebel(v+e.hx))-0.15:G.h;   // im Giebel reicht die Wand bis unter die Dachbalken
-    if(u<G.a||u>G.b||hy<0||hy>(giebel?giebel(u):G.h)) return;
-    const fits=G.b-G.a>=2*e.hx+0.1&&G.h-0.1-e.h>=0.4;
+    const B=w.boden||0; if(u<G.a||u>G.b||hy<B||hy>(giebel?giebel(u):G.h)) return;
+    const fits=G.b-G.a>=2*e.hx+0.1&&G.h-B-0.1-e.h>=0.4;
     u=fits?clamp(Math.round(u*10)/10,G.a+e.hx+0.05,G.b-e.hx-0.05):(G.a+G.b)/2;
-    let y=Math.max(0.4,Math.min(Math.round((hy-e.h/2)*10)/10,H(u)-e.h-0.1));
+    let y=Math.max(B+0.4,Math.min(Math.round((hy-e.h/2)*10)/10,H(u)-e.h-0.1));
     const hit=(u0,u1,y0,y1)=>u+e.hx>u0+0.02&&u-e.hx<u1-0.02&&y+e.h>y0+0.02&&y<y1-0.02;
     const surfW={id:'wand'+i,furn:null,tag:'wand',kind:'wall',i,wall:w,y,clear:99};
     const full=()=>w.blocks.some(q=>stoert(q,u,y,e))||items.some(q=>{
@@ -306,9 +321,10 @@ function footprint(m,x,z,face){
 const corners=r=>r.pts||[[r.x0,r.z0],[r.x1,r.z0],[r.x0,r.z1],[r.x1,r.z1]];
 const overlap=(a,b)=>a.x0<b.x1-0.02&&a.x1>b.x0+0.02&&a.z0<b.z1-0.02&&a.z1>b.z0+0.02&&rectsOverlap(a,b);
 function canPlace(key,x,z,face){
-  const m=MOBEL[key], r=footprint(m,x,z,face), d=ROOMS[levelIdx];
+  const m=MOBEL[key], r=footprint(m,x,z,face), d=ROOMS[levelIdx], H0=hoeheAn(x,z);
   if(r.x0<ROOM.x0-0.01||r.x1>ROOM.x1+0.01||r.z0<ROOM.z0-0.01||r.z1>ROOM.z1+0.01) return 'Passt nicht in den Raum';
   if(ROOM.edges&&corners(r).some(([a,b])=>!inPoly(a,b,-0.06))) return 'Passt nicht in den Raum';
+  if(ROOM.stufen&&corners(r).some(([a])=>zoneAn(a)!==zoneAn(x))) return 'Hier ist eine Stufe';
   if(d.ceil&&corners(r).some(([a,b])=>m.h>d.ceil(a,b))) return 'Zu hoch für die Schräge';
   if(blocked.some(b=>overlap(r,b))) return 'Hier steht schon etwas';
   if(boxes.some(b=>!b.toss&&overlap(r,{x0:b.x-0.7,x1:b.x+0.7,z0:b.z-0.7,z1:b.z+0.7}))) return 'Da steht eine Kiste';
@@ -316,11 +332,11 @@ function canPlace(key,x,z,face){
     if(!isOn(i)||!i.baseSurf) continue;
     const k=i.baseSurf.kind;
     if(k==='floor'||k==='rug'){ if(rectDist(r,i.x,i.z)<i.r*0.7) return 'Da liegt etwas am Boden'; }
-    else if(k==='wall'&&i.y<m.h){
+    else if(k==='wall'&&i.y-H0<m.h){
       const w=walls[i.baseSurf.i], G=geo(w), e=dimsOf(i);
       if(!istTut()){
         const c=Math.cos(yawOf(face)), n=Math.sin(yawOf(face)), u=along(G,i.x,i.z), hoch=teileVon(key).some(t=>t.y1>HOCH);
-        if(teileVon(key).some(t=>stoert({P:anWand(t.pts.map(([a,b])=>[x+a*c+b*n,z-a*n+b*c]),G,w.n.x,w.n.y),y0:t.y0,y1:t.y1,u0:-1e9,u1:1e9,hoch},u,i.y,e))) return 'Da hängt etwas an der Wand';
+        if(teileVon(key).some(t=>stoert({P:anWand(t.pts.map(([a,b])=>[x+a*c+b*n,z-a*n+b*c]),G,w.n.x,w.n.y),y0:t.y0,y1:t.y1,u0:-1e9,u1:1e9,hoch},u,i.y-H0,e))) return 'Da hängt etwas an der Wand';
         continue;
       }
       for(const s of [-1,-0.5,0,0.5,1]){ const px=i.x+G.t.x*e.hx*s, pz=i.z+G.t.z*e.hx*s; if(rectDist(r,px,pz)<0.55) return 'Da hängt etwas an der Wand'; }
@@ -348,8 +364,8 @@ const restorePlaced=n=>{ placed=((S.levels[n]&&S.levels[n].mobel)||[]).filter(r=
 extraDone=()=>placed.length;
 function commit(key,v,x,z,face){
   const rec={k:key,v,id:placed.length?Math.max(...placed.map(r=>r.id))+1:1,x,z,face}; placed.push(rec); build(rec); blockWalls();
-  for(const a of actors) if(isBlocked(a.x,a.z,a.rad)&&a.y<0.5){ const p=nearestFree(a.x,a.z,a.rad); a.x=p.x; a.z=p.z; }
-  puff(x,0.3,z,1.4); sfx.bump(); return rec;
+  for(const a of actors) if(isBlocked(a.x,a.z,a.rad)&&a.y-hoeheAn(a.x,a.z)<0.5){ const p=nearestFree(a.x,a.z,a.rad); a.x=p.x; a.z=p.z; a.y=hoeheAn(p.x,p.z); }
+  puff(x,hoeheAn(x,z)+0.3,z,1.4); sfx.bump(); return rec;
 }
 const footMark=new T.Mesh(new T.PlaneGeometry(1,1),new T.MeshBasicMaterial({color:0x7dffa8,transparent:true,opacity:0.4,depthWrite:false}));
 footMark.rotation.x=-RX; footMark.visible=false; scene.add(footMark);
@@ -361,7 +377,7 @@ document.body.appendChild(tip);
    Nachbarn (exakt, ohne Raster) und ihre Schnittpunkte. */
 const DREH=Math.PI/4, REACH=1.05;
 const nameOf=q=>{ const k=q/DREH, r=Math.round(k); return Math.abs(k-r)<1e-4?FACE_ORDER[((r%8)+8)%8]:Math.atan2(Math.sin(q),Math.cos(q)); };
-const kanten=()=>ROOM.edges||ROOM.kanten||(ROOM.kanten=[{x:ROOM.x0,z:0,nx:1,nz:0},{x:ROOM.x1,z:0,nx:-1,nz:0},{x:0,z:ROOM.z0,nx:0,nz:1},{x:0,z:ROOM.z1,nx:0,nz:-1}]);
+const kanten=()=>ROOM.stufen&&ROOM.stufen.includes(ZONE)?ZONE.edges:ROOM.edges||ROOM.kanten||(ROOM.kanten=[{x:ROOM.x0,z:0,nx:1,nz:0},{x:ROOM.x1,z:0,nx:-1,nz:0},{x:0,z:ROOM.z0,nx:0,nz:1},{x:0,z:ROOM.z1,nx:0,nz:-1}]);
 const wandDist=(e,x,z)=>(x-e.x)*e.nx+(z-e.z)*e.nz;
 const achsen=(q,hw,hd)=>({t:{x:Math.cos(q),z:-Math.sin(q)},n:{x:Math.sin(q),z:Math.cos(q)},hw,hd});
 const reach=(A,x,z)=>Math.abs(A.t.x*x+A.t.z*z)*A.hw+Math.abs(A.n.x*x+A.n.z*z)*A.hd;   // halbe Ausdehnung in eine Richtung
@@ -395,7 +411,7 @@ function hindernisse(q,A,m){
   for(const i of items){
     if(!isOn(i)||!i.baseSurf) continue; const k=i.baseSurf.kind;
     if(k==='floor'||k==='rug') list.push({o:{x:i.x,z:i.z},t:A.t,n:A.n,hw:i.r*0.7+0.005,hd:i.r*0.7+0.005});
-    else if(m&&k==='wall'&&i.y<m.h){ const G=geo(walls[i.baseSurf.i]); list.push({o:{x:i.x,z:i.z},t:G.t,n:{x:-G.t.z,z:G.t.x},hw:dimsOf(i).hx+0.02,hd:m.h>HOCH?0.6:dimsOf(i).hz+0.04,weich:true}); }
+    else if(m&&k==='wall'&&i.y-hoeheAn(q.x,q.z)<m.h){ const G=geo(walls[i.baseSurf.i]); list.push({o:{x:i.x,z:i.z},t:G.t,n:{x:-G.t.z,z:G.t.x},hw:dimsOf(i).hx+0.02,hd:m.h>HOCH?0.6:dimsOf(i).hz+0.04,weich:true}); }
   }
   const far=Math.hypot(A.hw,A.hd)+REACH+0.1;
   return list.filter(b=>rectDist(b,q.x,q.z)<far).map(b=>({o:b.o,weich:b.weich,ax:[A.t,A.n,b.t,b.n].map(v=>({v,l:reach(A,v.x,v.z)+reach(b,v.x,v.z)}))}));
@@ -426,8 +442,9 @@ function wunsch(p,A,e){
 function mobelHover(it_){
   if(istTut()) return mobelHoverTut(it_);
   ray.setFromCamera(ndc,camera);
-  const o=ray.ray.origin, d=ray.ray.direction, t=-o.y/d.y; if(t<=0) return null;
-  const m=MOBEL[it_.type], G=it_.griff, k=G?(G.h-o.y)/d.y:t; it_.face=it_.face||'S';
+  const o=ray.ray.origin, d=ray.ray.direction, m=MOBEL[it_.type], G=it_.griff, S0=bodenStrahl(o,d,G?G.h:0), k=S0.t, H0=S0.y, t=(H0-o.y)/d.y; if(t<=0) return null;
+  ZONE=ROOM.stufen?ROOM.stufen.find(q=>q.y===H0&&S0.x>=q.a&&S0.x<=q.b)||ROOM.stufen.find(q=>!q.y):null;
+  it_.face=it_.face||'S';
   const mk=q=>achsen(q,m.w/2,m.d/2), raw={x:o.x+d.x*k-(G?G.dx:0),z:o.z+d.z*k-(G?G.dz:0)}, last=it_.platz;
   // Wand in der Nähe: gezählt ab der Mitte, damit Drehen die Wand nicht wechselt; die bisherige bleibt, bis eine andere deutlich näher ist
   const mitte=inRaum(raw,achsen(0,0.3,0.3)), halb=Math.max(m.w,m.d,(m.w+m.d)*Math.SQRT1_2)/2;
@@ -454,12 +471,13 @@ function mobelHover(it_){
   const face=nameOf(w.yaw), r=footprint(m,pos.x,pos.z,face);
   it_.yaw=w.yaw; it_.off=w.e&&typeof it_.face!=='number'?wandOff(w.e):0;
   it_.platz={x:pos.x,z:pos.z,yaw:w.yaw,f:face,wand:w.e};
-  return {mobel:true,valid:!why,reason:why,x:pos.x,y:0,z:pos.z,surf:floorSurf,t,hw:r.hw,hd:r.hd,ob:r.ob,face};
+  return {mobel:true,valid:!why,reason:why,x:pos.x,y:H0,z:pos.z,surf:floorSurf,t,hw:r.hw,hd:r.hd,ob:r.ob,face};
 }
 // Kisten verschieben: ebenso weich
 const _moveBox=moveBox;
 moveBox=function(){
   _moveBox(); if(istTut()||!boxDrag) return;
+  ZONE=ROOM.stufen?ROOM.stufen.find(q=>!q.y):null;
   const d=boxDrag, A=achsen(0,1.0,0.75), check=(x,z)=>boxSpotFree(d.b,x,z);
   ray.setFromCamera(ndc,camera); const o=ray.ray.origin, v=ray.ray.direction, t=-o.y/v.y; if(t<=0) return;
   const q=inRaum({x:raster(o.x+v.x*t),z:raster(o.z+v.z*t)},A), c=check(q.x,q.z)?suche(q,A,null,check,null,d.last):q;
@@ -471,7 +489,7 @@ const _followHeld=followHeld;
 followHeld=function(it_,dt){
   if(!it_.def.mobel||istTut()||!hover||!hover.mobel||overBox) return _followHeld(it_,dt);
   const g=it_.group, k=1-Math.exp(-dt*24); g.visible=true; g.scale.setScalar(1);
-  g.position.x+=(hover.x-g.position.x)*k; g.position.z+=(hover.z-g.position.z)*k; g.position.y+=((hover.valid?0.2:0.35)-g.position.y)*k;
+  g.position.x+=(hover.x-g.position.x)*k; g.position.z+=(hover.z-g.position.z)*k; g.position.y+=((hover.y||0)+(hover.valid?0.2:0.35)-g.position.y)*k;
   g.rotation.x=0; g.rotation.z-=g.rotation.z*k; g.rotation.y+=angDiff(g.rotation.y,it_.yaw)*k;
 };
 function mobelHoverTut(it_){   // Tutorial: unverändert
@@ -526,7 +544,7 @@ updateHover=function(dt){
     overBox=bh&&hover&&bh.distance<hover.t?ownerOf(bh.object).box:null;
     if(overBox&&(!overBox.open||overBox.toss)) overBox=null;
     footMark.visible=!!hover&&!overBox;
-    if(footMark.visible){ footMark.position.set(hover.x,0.09,hover.z); if(hover.ob){ footMark.scale.set(hover.ob.hw*2,hover.ob.hd*2,1); footMark.rotation.z=Math.atan2(-hover.ob.t.z,hover.ob.t.x); } else { footMark.scale.set(hover.hw*2,hover.hd*2,1); footMark.rotation.z=0; } footMark.material.color.set(hover.valid?0x7dffa8:0xff6b7d); }
+    if(footMark.visible){ footMark.position.set(hover.x,(hover.y||0)+0.09,hover.z); if(hover.ob){ footMark.scale.set(hover.ob.hw*2,hover.ob.hd*2,1); footMark.rotation.z=Math.atan2(-hover.ob.t.z,hover.ob.t.x); } else { footMark.scale.set(hover.hw*2,hover.hd*2,1); footMark.rotation.z=0; } footMark.material.color.set(hover.valid?0x7dffa8:0xff6b7d); }
     return;
   }
   footMark.visible=false; _updateHover(dt);
@@ -544,9 +562,9 @@ endDrag=function(){
   if(box){ it_.cat=box.cat; returnToBox(it_); unload(it_); saveGame(); return; }
   if(h&&h.valid){
     items.splice(items.indexOf(it_),1); scene.remove(it_.group);
-    settleLoad(commit(it_.type,it_.v,h.x,h.z,h.face||it_.face),it_); popupAt(new T.Vector3(h.x,MOBEL[it_.type].h+0.6,h.z),'+10','plus'); saveGame(); return;
+    settleLoad(commit(it_.type,it_.v,h.x,h.z,h.face||it_.face),it_); popupAt(new T.Vector3(h.x,(h.y||0)+MOBEL[it_.type].h+0.6,h.z),'+10','plus'); saveGame(); return;
   }
-  sfx.nope(); if(h&&h.reason) popupAt(new T.Vector3(h.x,1.5,h.z),h.reason,'info');
+  sfx.nope(); if(h&&h.reason) popupAt(new T.Vector3(h.x,(h.y||0)+1.5,h.z),h.reason,'info');
   putBack(it_); saveGame();
 };
 function putBack(it_){
@@ -563,11 +581,12 @@ function lift(rec){
   const f=rec.furn, own=surfs.filter(s=>s.furn===f), list=items.filter(i=>isOn(i)&&i.rootF===f&&i.sup).sort((a,b)=>depthOf(a)-depthOf(b));
   const load=list.map(i=>{ const s=i.baseSurf, l=toLocal(s,i.x,i.z); return {it:i,idx:own.indexOf(s),u:l.u,v:l.v,dy:i.sup.kind==='surf'?i.y-s.y:0,on:i.sup.kind==='item'?list.indexOf(i.sup.item):-1,turn:i.turn}; });
   const hit=!istTut()&&ray.intersectObject(f.g,true)[0];
+  const H0=hoeheAn(rec.x,rec.z); ZONE=ROOM.stufen?zoneAn(rec.x):null;
   unbuild(rec); blockWalls();
-  const it_=createItem(rec.k+':'+(rec.v||0)); it_.group.position.set(rec.x,0.5,rec.z); it_.face=rec.face;
+  const it_=createItem(rec.k+':'+(rec.v||0)); it_.group.position.set(rec.x,H0+0.5,rec.z); it_.face=rec.face;
   if(!istTut()){
-    it_.group.position.y=0; it_.group.rotation.y=it_.yaw=yawOf(rec.face);
-    if(hit) it_.griff={h:Math.max(0,hit.point.y),dx:hit.point.x-rec.x,dz:hit.point.z-rec.z};   // bleibt da am Zeiger, wo man es anfasst
+    it_.group.position.y=H0; it_.group.rotation.y=it_.yaw=yawOf(rec.face);
+    if(hit) it_.griff={h:Math.max(0,hit.point.y-H0),dx:hit.point.x-rec.x,dz:hit.point.z-rec.z};   // bleibt da am Zeiger, wo man es anfasst
     if(typeof rec.face==='number'){   // an einer schrägen Wand ausgerichtet: die Drehstufe dahinter wiederfinden
       const A=achsen(rec.face,MOBEL[rec.k].w/2,MOBEL[rec.k].d/2);
       const e=kanten().map(e=>({e,g:wandDist(e,rec.x,rec.z)-reach(A,e.nx,e.nz)})).sort((a,b)=>a.g-b.g).find(q=>q.g<1.3&&Math.abs((rec.face-wandOff(q.e))/DREH-stufe(rec.face,wandOff(q.e)))<1e-3);
@@ -577,7 +596,7 @@ function lift(rec){
   }
   it_.home=rec; it_.cat='moebel'; if(rec.g) it_.kat=1;
   newDrag(it_);
-  if(list.length){ carryAlong(it_,list,{x:rec.x,y:0,z:rec.z,yaw:yawOf(rec.face)}); it_.load=load; it_.stackH=0; }
+  if(list.length){ carryAlong(it_,list,{x:rec.x,y:H0,z:rec.z,yaw:yawOf(rec.face)}); it_.load=load; it_.stackH=0; }
 }
 function unload(it_){ if(!it_.load) return; for(const q of it_.load){ q.it.cat=q.it.cat||boxOf(keyOf(q.it)); returnToBox(q.it); } it_.load=null; it_.ride=null; }
 function settleLoad(rec,it_){
@@ -760,6 +779,7 @@ function recolorTarget(t){
 function register(n,d){
   ROOMS[n]=d;
   BUILDERS[n]=()=>{
+    if(d.bau&&S.levels[n]&&S.levels[n].bau!==d.bau) delete S.levels[n];   // Grundriss umgebaut (neue `bau`-Nummer): der Raum fängt frisch an
     layoutIdx=chooseLayout(n,d);
     amb={t:0,frame:0,windows:[],hot:[],L:layoutIdx,P:d.layouts?d.layouts[layoutIdx]:{}}; flames.length=0; torches.length=0; d.build(amb);
     fixed=furns.slice(); tint=Object.assign({},(S.levels[n]&&S.levels[n].tint)||{});
@@ -775,12 +795,12 @@ const _saveGame=saveGame;
 saveGame=function(){
   if(!loaded) return;
   _saveGame();
-  if(ROOMS[levelIdx]){ const s=S.levels[levelIdx]; s.mobel=placed.map(r=>({k:r.k,v:r.v,id:r.id,x:r.x,z:r.z,face:r.face,g:r.g})); s.layout=layoutIdx; s.tint=Object.assign({},tint); persist(); }
+  if(ROOMS[levelIdx]){ const s=S.levels[levelIdx]; s.mobel=placed.map(r=>({k:r.k,v:r.v,id:r.id,x:r.x,z:r.z,face:r.face,g:r.g})); s.layout=layoutIdx; s.tint=Object.assign({},tint); if(ROOMS[levelIdx].bau) s.bau=ROOMS[levelIdx].bau; persist(); }
 };
 const _loadLevel=loadLevel;
 loadLevel=function(n){
   pan=null; footMark.visible=false; tip.hidden=true; zoomT=zoom=1;
-  Object.assign(sun.shadow.camera,{left:-19,right:19,top:19,bottom:-19}); sun.shadow.camera.updateProjectionMatrix();
+  { const w=(ROOMS[n]&&ROOMS[n].schatten)||19; Object.assign(sun.shadow.camera,{left:-w,right:w,top:w,bottom:-w}); } sun.shadow.camera.updateProjectionMatrix();
   _loadLevel(n);
   fitView(); TARGET.copy(HOME); setCam();
   // Möbel landen immer in der Möbel-Kiste
@@ -829,6 +849,6 @@ function start(){
 }
 /* Punkt lx/lz im Möbel-Raster einer Anordnung [x,z,Richtung] in Weltkoordinaten */
 const at=(p,lx,lz)=>{ const q=FACES[p[2]||'S'][2], c=Math.cos(q), s=Math.sin(q); return {x:p[0]+lx*c+lz*s,z:p[1]-lx*s+lz*c,ry:q}; };
-return {colorTarget,recolorTarget,nextItemVariant,yawOf,ROOMS,MOBEL,palette,register,at,start,mobel,kasten,hot,it,col,legs,ring,liveCanvas,screen,deco,block,quiet,floorFor,polyShell,inPoly,canPlace,stoert,wandLage:geo,commit,footprint,fixedAt,recolorFixed,unplace,
+return {colorTarget,recolorTarget,nextItemVariant,yawOf,ROOMS,MOBEL,palette,register,at,start,mobel,kasten,hot,it,col,legs,ring,liveCanvas,screen,deco,block,quiet,floorFor,polyShell,stufen,inPoly,canPlace,stoert,wandLage:geo,commit,footprint,fixedAt,recolorFixed,unplace,
   get placed(){ return placed; },get amb(){ return amb; },get home(){ return HOME; }};
 })();

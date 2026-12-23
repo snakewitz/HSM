@@ -16,8 +16,8 @@ const lerp=(a,b,u)=>a+(b-a)*u, glatt=u=>{ u=clamp(u,0,1); return u*u*(3-2*u); };
 // Lage der Räume im Schiff und ihr Grundriss (für noch leere Räume)
 const ORT={11:{x:7.6,y:0,h:4.6,p:[[-8,-5.5],[3.5,-5.5],[8,-1.8],[8,1.8],[3.5,5.5],[-8,5.5]]},12:{x:-8.2,y:0,h:3.6,p:[[-4.5,-5.2],[7.5,-5.2],[7.5,5.2],[-7.5,5.2],[-7.5,-2.2]]},
   13:{x:8.3,y:5.2,h:3.9,p:[[-9,-4],[-3,-4.9],[3,-4.9],[9,-4],[9,4],[3,4.9],[-3,4.9],[-9,4]]},14:{x:-8.3,y:5.2,h:4.8,p:[[-5,-5.4],[7.4,-5.4],[7.4,5.4],[-5,5.4],[-8,3.2],[-8,-3.2]]},
-  15:{x:0,y:10.4,h:0,p:[[-15,-4.2],[-9,-5.2],[4,-5.3],[10,-4],[15.5,-0.9],[15.5,0.9],[10,4],[4,5.3],[-9,5.2],[-15,4.2]]}};
-const MASTEN=[[-10.9,0,0.8],[-2.5,0,1],[8,0,0.88]];   // [x,z,Größe] Besan, Groß, Fock
+  15:{x:0,y:10.4,h:0,p:[[-17.2,-4.2],[-12.5,-5.35],[-7.2,-5.55],[3,-5.6],[9.5,-5.45],[13.6,-4.85],[17.4,-3.7],[20.4,-1.9],[20.4,1.9],[17.4,3.7],[13.6,4.85],[9.5,5.45],[3,5.6],[-7.2,5.55],[-12.5,5.35],[-17.2,4.2]]}};
+const MASTEN=[[-13.6,0,0.72,12.9],[-2.5,0,1,10.4],[8,0,0.88,10.4]];   // [x,z,Größe,Fußhöhe] Besan (auf dem Achterdeck), Groß, Fock
 
 SCHIFF.sparen();   // Gegenstände aller Schiffsräume zusammenfassen (alle Raumdateien sind jetzt geladen)
 
@@ -61,7 +61,7 @@ const weg=g=>{ if(g.parent) g.parent.remove(g); g.traverse(o=>{ if(o.geometry) o
 /* ---------- Rumpf: schwarze Planken über Spanten gelegt ---------- */
 // Halbe Breite je Höhe, von Heck nach Bug: [y,[[x,Breite]…]]
 const LINIE=[[-2.8,[[-14,0.2],[-10,1.6],[0,2.2],[9,1.7],[14.5,0.1]]],[-0.8,[[-16.6,5.1],[-13,5.8],[0,6.1],[11,5.95],[15.8,2.5],[18.2,0.1]]],[1.6,[[-17,5.6],[-14,6.15],[0,6.4],[11,6.25],[16,2.8],[19.4,0.1]]],
-  [6.4,[[-17.4,4.2],[-13.6,5.95],[0,6.35],[11,6.0],[17.4,4.5],[20.6,2.3],[22.2,0.1]]],[9.7,[[-17.9,4.6],[-13.6,5.7],[0,5.95],[11,5.6],[17.4,4.2],[21,2.0],[23.2,0.1]]]];
+  [6.4,[[-17.4,4.2],[-13.6,5.95],[0,6.35],[11,6.0],[17.4,4.5],[20.6,2.3],[22.2,0.1]]],[9.7,[[-17.75,4.62],[-12.5,5.76],[-7.2,5.97],[3,6.02],[9.5,5.87],[13.6,5.28],[17.4,4.16],[20.7,2.25],[23.4,0.1]]]];
 const brei=(L,x)=>{ let i=1; while(i<L.length-1&&x>L[i][0]) i++; const a=L[i-1],b=L[i]; return Math.max(0.02,lerp(a[1],b[1],Math.sin(clamp((x-a[0])/(b[0]-a[0]),0,1)*RX*(i===L.length-1?1:1))*0.35+clamp((x-a[0])/(b[0]-a[0]),0,1)*0.65)); };
 function P(u,y,s){   // Punkt auf der Bordwand: u 0 Heck … 1 Bug
   let i=1; while(i<LINIE.length-1&&y>LINIE[i][0]) i++; const A=LINIE[i-1],B=LINIE[i], q=clamp((y-A[0])/(B[0]-A[0]),0,1), e=L=>{ const x=lerp(L[0][0],L[L.length-1][0],u); return [x,brei(L,x)]; }, a=e(A[1]), b=e(B[1]), k=glatt(q)*0.5+q*0.5; return new V3(lerp(a[0],b[0],k),y,s*lerp(a[1],b[1],k));
@@ -101,17 +101,17 @@ function bauSchiff(){
     for(let i=0;i<9;i++) pforte(g,-11.6+i*3.05,6.75,s,i<4?14:13); [-10,-6.5,-3,1.5,5,8.5,12].forEach(x=>bullauge(g,x,2.7,s,x<0?12:11)); [-13.6,-12.2].forEach(x=>bullauge(g,x,8.9,s,14,0.24));
     for(let i=0;i<11;i++){ const b=anBord(-12.5+i*2.5,5.6,s), q=P(uVon(-12.5+i*2.5,8.2),8.2,s), a=P(uVon(-12.5+i*2.5,4.4),4.4,s); stick(g,[a.x,a.y,a.z+s*0.06],[b.p.x,b.p.y,b.p.z+s*0.08],0.09,0x3a2e32); stick(g,[b.p.x,b.p.y,b.p.z+s*0.08],[q.x,q.y,q.z+s*0.06],0.09,0x3a2e32); } }
   // Decks und Schotten
-  deckPlatte(fest,-0.02,0,0x4a3830); deckPlatte(fest,5.18,5.2,0x4a3830); deckPlatte(fest,9.86,9.7,0x6a5040,1.0); { const s=new T.Shape(ORT[15].p.map(q=>new T.Vector2(q[0]*1.03,-q[1]*1.05))); add(fest,new T.ExtrudeGeometry(s,{depth:0.5,bevelEnabled:false}),0x33282b,0,9.84,0,{r:[-RX,0,0]}); }
+  deckPlatte(fest,-0.02,0,0x4a3830); deckPlatte(fest,5.18,5.2,0x4a3830); deckPlatte(fest,9.86,9.7,0x33282b,0.99);
   for(let i=0;i<13;i++){ const x=-14.5+i*2.5; bx(fest,0.28,0.3,10.6,0x3a2c2a,x,9.4,-0.1,{out:0.03}); }
   // Galion: Plattform am Bug mit Geländerbögen und silberner Galionsfigur
-  for(const s of [-1,1]) for(const [y,r,c] of [[10.35,0.1,gold],[9.95,0.07,0x54423e]]){ const Q=[]; for(let i=0;i<=10;i++){ const p=P(lerp(0.86,0.985,i/10),9.7,s); Q.push(new V3(p.x,y+0.9*Math.pow(i/10,2),p.z)); } add(fest,new T.TubeGeometry(new T.CatmullRomCurve3(Q),24,r,6),c,0,0,0,{out:0}); if(r>0.08) for(let i=0;i<=9;i+=1.5){ const p=P(lerp(0.86,0.985,i/10),9.7,s); stick(fest,[p.x,9.6,p.z],[p.x,10.3+0.9*Math.pow(i/10,2),p.z],0.05,0x54423e); } }
+  for(const s of [-1,1]) for(const [y,r,c] of [[10.35,0.1,gold],[9.95,0.07,0x54423e]]){ const Q=[]; for(let i=0;i<=10;i++){ const p=P(lerp(0.925,0.985,i/10),9.7,s); Q.push(new V3(p.x,y+0.9*Math.pow(i/10,2),p.z)); } add(fest,new T.TubeGeometry(new T.CatmullRomCurve3(Q),24,r,6),c,0,0,0,{out:0}); if(r>0.08) for(let i=0;i<=9;i+=2){ const p=P(lerp(0.925,0.985,i/10),9.7,s); stick(fest,[p.x,9.6,p.z],[p.x,10.3+0.9*Math.pow(i/10,2),p.z],0.05,0x54423e); } }
   stick(fest,[20.6,9.3,0],[24.6,10.2,0],0.4,0x33282b); for(const s of [-1,1]){ const Q=[[18.4,4.6,3.2*s],[21,6.0,1.6*s],[23.2,7.9,0.5*s],[24.4,9.6,0.15*s]].map(q=>new V3(...q)); add(fest,new T.TubeGeometry(new T.CatmullRomCurve3(Q),24,0.12,6),gold,0,0,0,{out:0}); }
   { const f=new T.Group(); f.position.set(24.3,8.9,0); f.rotation.z=-0.62; f.scale.setScalar(1.45); fest.add(f); const c=silber;   // Engel, der eine Laterne vorausträgt
     cy(f,0.3,0.62,1.7,c,0,-0.5,0); for(let i=0;i<5;i++) stick(f,[Math.cos(i)*0.28,0.2,Math.sin(i*1.3)*0.28],[Math.cos(i)*0.62,-1.35,Math.sin(i*1.3)*0.6],0.07,0x86a29c); sp(f,0.36,c,0,0.62,0,{s:[0.85,1.1,1]}); sp(f,0.27,c,0.02,1.24,0); [[-0.16,1.34,0],[-0.24,1.14,0.1],[-0.24,1.12,-0.1],[-0.34,0.9,0]].forEach(q=>sp(f,0.19,0x7e9a94,...q)); add(f,new T.TorusGeometry(0.3,0.035,6,18),0xe0c878,-0.04,1.52,0,{r:[RX-0.3,0.2,0],out:0.02});
     for(const s of [-1,1]){ stick(f,[0.05,0.85,0.3*s],[0.55,0.75,0.42*s],0.09,c); stick(f,[0.55,0.75,0.42*s],[1.05,1.2,0.1*s],0.08,c); for(let i=0;i<7;i++){ const e=add(f,new T.SphereGeometry(0.5,10,8),i%2?c:0xb8ccc6,-0.5-i*0.23,0.75-i*0.13+(i<3?0.25:0),(0.42+i*0.16)*s,{s:[1.15-i*0.05,0.24,0.1],r:[0,s*0.35,0.75-i*0.14],out:0.03}); } }
     schein(sp(f,0.2,0x3a3024,1.2,1.35,0,{out:0.03,m:undefined,mat:new T.MeshBasicMaterial({color:0x3a3024})}),0,0xffe08a); }
   // Bugspriet
-  stick(fest,[17.2,10.2,0],[31.5,15.6,0],0.24,0x33282b); [[21,0.3],[25,0.28],[29,0.25]].forEach(([x,r])=>add(fest,new T.TorusGeometry(r,0.05,6,14),gold,x,10.2+(x-17.2)*0.378,0,{r:[0,RX,0],out:0.02})); stick(fest,[26.5,13.7,-2.6],[26.5,13.7,2.6],0.09,0x33282b);
+  stick(fest,[19.2,11.5,0],[31.5,15.6,0],0.24,0x33282b); [[22,0.3],[25.5,0.28],[29,0.25]].forEach(([x,r])=>add(fest,new T.TorusGeometry(r,0.05,6,14),gold,x,11.5+(x-19.2)*0.333,0,{r:[0,RX,0],out:0.02})); stick(fest,[26.5,13.93,-2.6],[26.5,13.93,2.6],0.09,0x33282b);
   // Heck: Spiegel mit Galerie, Schnitzwerk, Namensschild, hohe Heckreling
   { const h=new T.Group(); h.position.x=-17.55; fest.add(h); const UM=[]; for(const s of [1,-1]) for(let i=0;i<=8;i++){ const y=s>0?lerp(-2.6,9.7,i/8):lerp(9.7,-2.6,i/8), p=P(0,y,s); UM.push([p.z,y]); }
     const q=brett(h,UM,0.3,0x2c2328,0,0,0,{r:[0,RX,0]}); q.position.x=0.25;
@@ -120,30 +120,31 @@ function bauSchiff(){
     for(const [y,w] of [[8.5,8.8],[5.75,9.2],[4.5,9.4],[2.9,9]]) bx(h,0.42,0.22,w,y>5?gold:0x4a3a34,-0.12,y,0,{}); [-4.1,-2.25,-0.75,0.75,2.25,4.1].forEach(z=>cy(h,0.09,0.12,2.6,gold,-0.2,7.1,z,{},8));
     // Namensschild
     nameTex=ctex(512,80,malName,1,1); nameTex.minFilter=nameTex.magFilter=T.LinearFilter; const nm=new T.Mesh(new T.PlaneGeometry(6.6,1.03),new T.MeshBasicMaterial({map:nameTex})); nm.rotation.y=-RX; nm.position.set(-0.36,9.35,0); h.add(nm); bx(h,0.22,1.2,6.9,gold,-0.2,9.35,0,{}); nameNeu=()=>{ malName(nameTex.image.getContext('2d'),512,80); nameTex.needsUpdate=true; };
-    // Aufbau über dem Deck: geschnitzter Bogen
-    const B=[[-4.9,0]]; for(let i=0;i<=20;i++){ const z=lerp(-4.9,4.9,i/20); B.push([z,2.35+1.25*Math.cos(z/4.9*RX)+0.35*Math.cos(z*2.6)*(1-Math.abs(z)/5)]); } B.push([4.9,0]); brett(h,B,0.3,0x2c2328,0.1,9.9,0,{r:[0,RX,0]});
-    const K=B.slice(1,-1).map(q=>new V3(0.05,9.95+q[1],-q[0])); add(h,new T.TubeGeometry(new T.CatmullRomCurve3(K),44,0.13,6),gold,0,0,0,{out:0}); { const g=new T.Group(); g.position.set(-0.12,11.75,0); g.rotation.y=-RX; h.add(g); sp(g,0.62,0xd8ccb0,0,0.25,0,{s:[1,0.95,0.5]}); bx(g,0.62,0.42,0.4,0xd8ccb0,0,-0.28,0.02,{}); [-0.23,0.23].forEach(x=>sp(g,0.17,0x1a1216,x,0.2,0.27,{s:[1,1.1,0.4],out:0})); [-0.18,0,0.18].forEach(x=>bx(g,0.05,0.22,0.04,0x1a1216,x,-0.36,0.23,{out:0})); for(const s of [-1,1]){ stick(g,[-1.5*s,-0.65,-0.05],[1.5*s,0.75,-0.05],0.11,0xd8ccb0); [[-1.5,-0.65],[1.5,0.75]].forEach(([x,y])=>[0.12,-0.12].forEach(k=>sp(g,0.17,0xd8ccb0,x*s+k*0.6,y+k*-1,-0.05))); } }
-    for(const s of [-1,1]){ brett(h,[[0,0],[0,2.45],[1.2,2.2],[2.4,1.5],[3.8,1.35],[5.2,0.75],[6.2,0.7],[6.2,0]],0.22,0x2c2328,0,9.9,4.86*s,{r:[0,s*0.06*-1,0]}); const K2=[[0,2.45],[1.2,2.2],[2.4,1.5],[3.8,1.35],[5.2,0.75],[6.2,0.7]].map(q=>new V3(q[0],9.95+q[1],4.86*s+q[0]*s*0.06)); add(h,new T.TubeGeometry(new T.CatmullRomCurve3(K2),30,0.11,6),gold,0,0,0,{out:0});
+    // Achterdeck: zweite Fensterreihe, darüber der geschnitzte Bogen
+    { const q=brett(h,[[-4.72,0],[4.72,0],[4.6,3.0],[-4.6,3.0]],0.3,0x2c2328,0.1,9.7,0,{r:[0,RX,0]}); } [-2.9,-1.45,0,1.45,2.9].forEach(z=>Z(0.95,1.35,11.2,z,14)); [-3.7,-2.18,-0.72,0.72,2.18,3.7].forEach(z=>cy(h,0.08,0.1,2.0,gold,-0.2,11.2,z,{},8)); [10.15,12.35].forEach(y=>bx(h,0.42,0.2,9.3,gold,-0.12,y,0,{}));
+    const B=[[-4.7,0]]; for(let i=0;i<=20;i++){ const z=lerp(-4.7,4.7,i/20); B.push([z,1.75+1.0*Math.cos(z/4.7*RX)+0.35*Math.cos(z*2.6)*(1-Math.abs(z)/5)]); } B.push([4.7,0]); brett(h,B,0.3,0x2c2328,0.1,12.4,0,{r:[0,RX,0]});
+    const K=B.slice(1,-1).map(q=>new V3(0.05,12.45+q[1],-q[0])); add(h,new T.TubeGeometry(new T.CatmullRomCurve3(K),44,0.13,6),gold,0,0,0,{out:0}); { const g=new T.Group(); g.position.set(-0.12,14.1,0); g.rotation.y=-RX; h.add(g); sp(g,0.62,0xd8ccb0,0,0.25,0,{s:[1,0.95,0.5]}); bx(g,0.62,0.42,0.4,0xd8ccb0,0,-0.28,0.02,{}); [-0.23,0.23].forEach(x=>sp(g,0.17,0x1a1216,x,0.2,0.27,{s:[1,1.1,0.4],out:0})); [-0.18,0,0.18].forEach(x=>bx(g,0.05,0.22,0.04,0x1a1216,x,-0.36,0.23,{out:0})); for(const s of [-1,1]){ stick(g,[-1.5*s,-0.65,-0.05],[1.5*s,0.75,-0.05],0.11,0xd8ccb0); [[-1.5,-0.65],[1.5,0.75]].forEach(([x,y])=>[0.12,-0.12].forEach(k=>sp(g,0.17,0xd8ccb0,x*s+k*0.6,y+k*-1,-0.05))); } }
+    for(const s of [-1,1]){
       // Seitengalerie
       const e=new T.Group(); e.position.set(1.9,7.0,5.05*s); h.add(e); cy(e,1.0,1.0,2.5,0x33282b,0,0,0,{s:[1.35,1,0.85]},10); cy(e,0.15,1.05,0.9,0x33282b,0,1.7,0,{s:[1.35,1,0.85]},10); cy(e,1.05,0.15,1.1,0x33282b,0,-1.8,0,{s:[1.35,1,0.85]},10); [1.25,-1.25].forEach(y=>add(e,new T.TorusGeometry(1.0,0.09,6,22),gold,0,y,0,{r:[RX,0,0],s:[1.35,0.85,1],out:0.03})); [-0.75,0,0.75].forEach(a=>{ const w=new T.Group(); w.rotation.y=a+(s<0?Math.PI:0); w.scale.set(1.2,1,1); e.add(w); schein(add(w,new T.PlaneGeometry(0.6,1.6),0x201818,0,0,0.99,{out:0,cast:false,mat:new T.MeshBasicMaterial({color:0x201818})}),14); bx(w,0.05,1.6,0.05,0x3a2c2a,0,0,1.0,{out:0}); bx(w,0.6,0.05,0.05,0x3a2c2a,0,0.2,1.0,{out:0}); }); }
-    hecklaterne(h,-0.3,15.0,0,1.25); hecklaterne(h,-0.2,13.6,3.4,0.95); hecklaterne(h,-0.2,13.6,-3.4,0.95); bx(h,1.0,8.5,0.45,0x33282b,-0.4,0.6,0,{});   // Ruder
+    hecklaterne(h,-0.3,16.9,0,1.25); hecklaterne(h,-0.2,15.6,3.4,0.95); hecklaterne(h,-0.2,15.6,-3.4,0.95); bx(h,1.0,8.5,0.45,0x33282b,-0.4,0.6,0,{});   // Ruder
   }
   // Anker am Bug
   for(const s of [-1,1]){ const p=P(uVon(16.6,8.6),8.6,s), a=new T.Group(); a.position.set(p.x,p.y,p.z+0.35*s); a.rotation.y=s>0?0.35:-0.35; fest.add(a); stick(a,[0,0.6,0],[0,-1.7,0],0.12,0x565a66); stick(a,[-0.7,0.35,0],[0.7,0.35,0],0.1,0x6a4e3c); add(a,new T.TorusGeometry(0.2,0.05,6,12),0x565a66,0,0.85,0,{out:0.02}); add(a,new T.TorusGeometry(0.95,0.12,6,16,Math.PI*0.8),0x565a66,0,-0.85,0,{r:[0,0,Math.PI*1.1]}); }
   // Masten, Rahen, Krähennester, Wanten
   const tau=[], linie=(a,b)=>tau.push(...a,...b);
-  MASTEN.forEach(([x,z,k],i)=>{ const g=new T.Group(); g.position.set(x,10.4,z); fest.add(g); const H=20.5*k; cy(g,0.24*k,0.42*k,H*0.62,0x3a2c2e,0,H*0.31,0,{},12); cy(g,0.12*k,0.22*k,H*0.46,0x3a2c2e,0,H*0.77,0,{},10); [0.12,0.2,0.3,0.4].forEach(q=>add(g,new T.TorusGeometry(0.41*k-q*0.18,0.05,6,14),q===0.2?gold:0x5a463c,0,H*q,0,{r:[RX,0,0],out:0.02}));
+  MASTEN.forEach(([x,z,k,Y],i)=>{ const g=new T.Group(); g.position.set(x,Y,z); fest.add(g); const H=20.5*k; cy(g,0.24*k,0.42*k,H*0.62,0x3a2c2e,0,H*0.31,0,{},12); cy(g,0.12*k,0.22*k,H*0.46,0x3a2c2e,0,H*0.77,0,{},10); [0.12,0.2,0.3,0.4].forEach(q=>add(g,new T.TorusGeometry(0.41*k-q*0.18,0.05,6,14),q===0.2?gold:0x5a463c,0,H*q,0,{r:[RX,0,0],out:0.02}));
     const N=new T.Group(); N.position.y=H*0.585; g.add(N); cy(N,0.95*k,0.6*k,0.34,0x4a3834,0,0,0,{},12); add(N,new T.TorusGeometry(0.98*k,0.06,6,20),gold,0,0.75*k,0,{r:[RX,0,0],out:0.03}); for(let a=0;a<10;a++){ const q=a/10*TAU; stick(N,[Math.cos(q)*0.92*k,0.15,Math.sin(q)*0.92*k],[Math.cos(q)*0.98*k,0.75*k,Math.sin(q)*0.98*k],0.05,0x4a3834); }
-    for(const s of [-1,1]){ const f=[-1.9,-0.95,0,0.95].map(d=>[x+d-0.9,10.5,s*(P(uVon(x+d-0.9,9.6),9.6,1).z+0.12)]), o=[x,10.4+H*0.57,s*0.3]; f.forEach(q=>linie(o,q)); for(let r=1;r<13;r++){ const u=r/13.5; for(let q=0;q<3;q++) linie(o.map((v,j)=>lerp(v,f[q][j],u)),o.map((v,j)=>lerp(v,f[q+1][j],u))); } linie([x,10.4+H*0.95,0],[x-0.2,10.4+H*0.6,s*0.95*k]); }
+    for(const s of [-1,1]){ const f=[-1.9,-0.95,0,0.95].map(d=>[x+d-0.9,Y+1.2,s*(P(uVon(x+d-0.9,9.6),9.6,1).z+0.12)]), o=[x,Y+H*0.57,s*0.3]; f.forEach(q=>linie(o,q)); for(let r=1;r<13;r++){ const u=r/13.5; for(let q=0;q<3;q++) linie(o.map((v,j)=>lerp(v,f[q][j],u)),o.map((v,j)=>lerp(v,f[q+1][j],u))); } linie([x,Y+H*0.95,0],[x-0.2,Y+H*0.6,s*0.95*k]); }
     // Segel: [Höhe der Rah, Segelhöhe, Breite unten, Breite oben]
     const R=new T.Group(); R.rotation.y=RX-0.86; g.add(R); const L=i===0?[[0.86,0.27,7.4,5.2]]:[[0.5,0.27,11.6,10.2],[0.79,0.25,10,7.8],[0.955,0.145,7.6,5.8]];
     L.forEach(([y,hh,w,ob],j)=>{ const rah=H*y; stick(R,[-ob*k*0.56,rah,0.35],[ob*k*0.56,rah,0.35],0.13*k,0x3a2c2e); [-1,1].forEach(s=>{ stick(R,[0,rah+1.4*k,0.1],[s*ob*k*0.5,rah,0.35],0.025,F.tau); sp(R,0.12*k,gold,s*ob*k*0.57,rah,0.35,{out:0.02}); });
       const m=S_.segel(w*k,H*hh,{oben:ob/w,zeichen:i===1&&j===0||i===1&&j===1&&false,saat:i*3+j+2,bauch:w*k*0.2,fest:true}); m.position.set(0,rah-0.12,0.45); R.add(m); const roll=new T.Group(); R.add(roll); for(let q=0;q<7;q++) sp(roll,0.3*k,0x2f2b33,lerp(-0.44,0.44,q/6)*ob*k,rah-0.3,0.42,{s:[ob*k*0.085/(0.3*k),0.75,0.85],out:0.04}); segelListe.push({m,roll,n:i===1?1:i===2?2:3,k:0,v:j*0.25}); });
     if(i===0){ // Besan: schräges Gaffelsegel in Schiffsrichtung
       stick(g,[0.2,H*0.18,0],[-7.2,H*0.23,0],0.14,0x3a2c2e); stick(g,[0,H*0.5,0],[-5.6,H*0.68,0],0.11,0x3a2c2e); const m=tuch3([[-0.4,H*0.2,0],[-7,H*0.25,0],[-5.4,H*0.66,0],[-0.3,H*0.49,0]],7); g.add(m); segelListe.push({m,roll:null,n:3,k:0,v:0.3}); }
-    const fl=S_.fahne(i===1?4.4:2.6,i===1?2.7:1.5,true); fl.position.set(x,10.4+H+(i===1?0.6:0.2),z); fl.rotation.y=Math.PI*0.93; fest.userData.f=1; schiff.add(fl); fahnen.push(fl); stick(g,[0,H*0.98,0],[0,H+(i===1?2.1:1.1),0],0.06,0x3a2c2e); sp(g,0.13,gold,0,H+(i===1?2.2:1.2),0,{out:0.02});
+    const fl=S_.fahne(i===1?4.4:2.6,i===1?2.7:1.5,true); fl.position.set(x,Y+H+(i===1?0.6:0.2),z); fl.rotation.y=Math.PI*0.93; fest.userData.f=1; schiff.add(fl); fahnen.push(fl); stick(g,[0,H*0.98,0],[0,H+(i===1?2.1:1.1),0],0.06,0x3a2c2e); sp(g,0.13,gold,0,H+(i===1?2.2:1.2),0,{out:0.02});
   });
-  const top=i=>[MASTEN[i][0],10.4+20.5*MASTEN[i][2]*0.94,0], mid=i=>[MASTEN[i][0],10.4+20.5*MASTEN[i][2]*0.57,0]; linie(top(2),[31.3,15.5,0]); linie(top(1),mid(2)); linie(top(1),top(2)); linie(top(0),mid(1)); linie(top(1),top(0)); linie(top(0),[-17.6,13.2,0]); [-2.4,2.4].forEach(z=>linie([31.3,15.5,0],[22,9.6,z*0.6]));
+  const top=i=>[MASTEN[i][0],MASTEN[i][3]+20.5*MASTEN[i][2]*0.94,0], mid=i=>[MASTEN[i][0],MASTEN[i][3]+20.5*MASTEN[i][2]*0.57,0]; linie(top(2),[31.3,15.5,0]); linie(top(1),mid(2)); linie(top(1),top(2)); linie(top(0),mid(1)); linie(top(1),top(0)); linie(top(0),[-17.6,15.3,0]); [-2.4,2.4].forEach(z=>linie([31.3,15.5,0],[22,9.6,z*0.6]));
   // Klüver: Dreiecksegel zum Bugspriet
   linie([8,24.75,0],[27.5,14.0,0]); linie([8,20.9,0],[24.2,12.7,0]);
   [[[10.6,15.4,0],[23.4,13.0,0],[9.2,20.2,0],1],[[13,17.6,0],[26.8,14.3,0],[9.4,23.9,0],2],[[16,19.4,0],[30.4,15.9,0],[9.6,26.5,0],3]].forEach(([a,b,c,i])=>{ const m=tuch3([a,b,c,c],i+11); fest.add(m); segelListe.push({m,roll:null,n:4,k:0,v:i*0.2,drei:true}); });

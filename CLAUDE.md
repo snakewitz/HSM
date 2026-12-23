@@ -53,6 +53,7 @@ Die Skripte überschreiben nacheinander globale Funktionen; die Reihenfolge in `
 | `mehr2.js` | Dasselbe für die Burg (Level 5–9), im Thronsaal auch Tische und Stühle (`HSM_MEHR2`) |
 | `schiff.js` | Kapitel 3, gemeinsame Bausteine (`SCHIFF`): Rumpf, Fenster mit Meer, Laternen, Schaukeln (`pendel`, abschaltbar), Spuk bei „Licht aus“, Kartenteile, Zeichen/Segel/Flagge, `SCHIFF.raum(n,{…})`. Neue Räume tragen Tür, Themen, Palette, Lichter, Kiste, Rückzugsort und Tier gesammelt in `HSM_RAUM[n]` ein; `tueren.js`, `themen.js`, `farben.js`, `lichtmodelle.js`, `lichter.js`, `rueckzug.js` lesen es von dort |
 | `schiff1.js` … `schiff5.js` | Laderaum, Kombüse, Mannschaftsdeck, Kapitänskajüte, Oberdeck (Level 11–15), je Raum eine Datei; Kürzel `la_ ko_ ma_ ka_ od_` |
+| `schiff5b.js` | Kapitänsdinge und -möbel fürs Achterdeck (`od_k…`, `m_od_k…`), lädt vor `schiff5.js` |
 | `tueren.js` | Je Raum eine Tür, logisch gesetzt und in allen Möbel-Anordnungen frei: Zimmertür (Dachzimmer, Wohnzimmer, Spa-Bad), Sondertür (Diner-Schwingtür, Baumhaus-Falltür), Burg-Rundbogentür. Anklicken öffnet kurz (Blick dahinter, eigener Klang), das Tier schaut nach; davor bleibt Boden frei. Neue Level brauchen einen Eintrag in `DOORS` |
 | `burgleben.js` | Lebendige Burg: Banner, Wappen, Fackeln, Fenstervögel zum Anklicken (Level 5, 6, 8, 9) |
 | `tierklaenge.js` | Echte Tierklänge aus Aufnahmen (`klaenge/`, Quellen in `klaenge/QUELLEN.txt`). Kapitel 1: Hund (Bellen, Grummeln beim Hochheben und vor Unfug, Welpe heller), Katze (Miau, Schnurren beim Hochheben), Saugroboter (kein Dauerbrummen; Saugerlaut in wechselnder Tonhöhe beim Anstoßen und Hochheben), Schildkröte (Stöhnen; Klavier-Akkord nur solange sie in der Hand ist), Hase (Laute; eigener Laut beim Hochheben). Kapitel 2 (Gans, Narr, Eule; Hermelin, Drache offen) wird später neu gemacht, Kapitel 3 klingt noch synthetisch. Fehlt eine Datei, bleibt der Synth-Klang |
@@ -82,6 +83,10 @@ Möbel (`mobelHover` in kit.js) suchen den nächsten freien Platz im Umkreis von
 Dezenter heller Umriss beim Hovern zeigt, was ein Klick aufnimmt (`oberflaeche.js`, `saum`).
 
 „Licht aus“ (`S.night`) dunkelt auch den Hintergrund ab (`nachtTief`). Was von selbst leuchtet und keine Lichtquelle ist (`MeshBasicMaterial`), braucht `nachtDunkel(material, Faktor)`.
+
+## Erhöhte Decks (Oberdeck)
+`KIT.stufen([{y,a,b}…], Treppen)` teilt den Boden entlang x in Zonen mit eigener Höhe (`ROOM.stufen`); darunter gibt es keinen zweiten Boden. Bodenhöhe immer über `hoeheAn(x,z)`, Bodenfläche über `bodenAn(x,z)`, Zeiger auf den Boden über `bodenStrahl(o,d,dy)` holen, nie mit y=0 rechnen. Sperren mit `frei:true` sind begehbar, aber nichts darf darauf stehen (Treppen, vor der Tür). Boden-Netze oben brauchen `userData.boden`. Der Umriss `PTS` in `schiff5.js` muss zu `ORT[15].p` und zur obersten `LINIE` in `schiffsansicht.js` passen.
+Wird ein Grundriss so umgebaut, dass alte Stände nicht mehr passen, `bau` im Raum hochzählen: Der Raum fängt dann frisch an. Nur nach Rücksprache.
 
 ## Kleidung aufhängen
 Kleidung mit einem Eintrag in `HANG` (kit.js, vielfalt.js) hängt sich an Stangen (`rail()` bzw. `MOBEL[key].rails`). Neue Kleidung braucht einen `HANG`-Eintrag, neue Kleiderständer eine Stange.
