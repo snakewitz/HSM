@@ -44,6 +44,7 @@ Die Skripte überschreiben nacheinander globale Funktionen; die Reihenfolge in `
 | `mittelalter.js` | Kapitel 2: Burg-Aktionen, Geheimfach, fliegende Bücher |
 | `raeume.js` | Gegenstände, Sets, Schrankansichten: erster Klick öffnet nur, Klick ins Innere gibt die Ansicht (Schubladen und niedrige Schränke von oben, hohe von vorn), Klick auf Tür/Front schließt. Mit passendem Item in der Hand 0,4 s über Schrank/Schublade: geht auf und fokussiert, nach dem Ablegen zurück und zu |
 | `kit.js` | Baukasten für Räume: Vieleck-Wände, aufstellbare Möbel (wandern mit allem darauf/darin), WASD/Pfeile, Stimmung, Anklickdinge |
+| `ablegen.js` | Ablegen auf Möbelflächen (`HSM_ABLEGEN`): echter Umriss, Lückensuche, Ausweichen; siehe „Ablegen und Drehen“. Lädt nach `kit.js` |
 | `musterraeume.js` | Wohnzimmer und Thronsaal |
 | `raeume2000.js` | Dachzimmer, Retro-Diner, Spa-Bad, Baumhaus |
 | `raeumeburg.js` | Turmzimmer, Gewölbeküche, Schmiede, Zauberturm |
@@ -80,6 +81,8 @@ Tiere: Hund, Katze, Saugroboter, Schildkröte, Hase; in der Burg Hermelin (5), G
 
 ## Ablegen und Drehen
 Alle Möbelflächen haben Einrastplätze im Raster 0,25 (Lage der Fläche: `o`, `t`, `n`, `hw`, `hd`, `yaw`; `toLocal`/`toWorldS`). Gleiche Items (jede Variante) bekommen bündige Plätze daneben, flache/niedrige stapeln sich (`stackOf`). R dreht alles in 8 Stufen, außer stufenlos ist an. Nichts geht kaputt; Tiere werfen nur herunter.
+
+`ablegen.js` rechnet mit dem echten Umriss jedes Dings (`umriss`, gedreht auch schräg), nicht mit Kasten oder Kreis. Reihenfolge: ordentliche Plätze (Raster, bündig am Rand oder Nachbarn), sonst jede echte Lücke, sonst dreht sich das Ding von selbst (`it.wunsch` merkt die gewünschte Drehung), sonst die nächste passende Fläche desselben Möbels. Zielt man knapp über ein Regal, gilt das Regal. `luftraum(s)` erkennt selbst, was vom Möbel auf oder über einer offenen Fläche sitzt (Schornstein, Bildschirm), dort landet nichts. Wird eine Fläche umgebaut, `surf(…).neu=1` setzen: Dinge alter Stände, die nun im Möbel stecken, rücken beim Laden auf den nächsten freien Platz; sonst verschiebt das Laden nichts.
 
 Möbel (`mobelHover` in kit.js) suchen den nächsten freien Platz im Umkreis von 1,05, richten sich an schrägen Wänden aus und liegen bündig an; die Markierung zeigt genau den Ablageort. Wanddinge (`stoert`, `wallPlacement`): Es zählt jedes Bauteil einzeln, darum bleibt die Wand über, neben und hinter niedrigen Möbeln frei; ab Höhe 2,3 sperrt alles bis 0,6 vor der Wand. Im Dachzimmer reicht die Wand bis in den Giebel (`w.giebel`).
 Dezenter heller Umriss beim Hovern zeigt, was ein Klick aufnimmt (`oberflaeche.js`, `saum`).

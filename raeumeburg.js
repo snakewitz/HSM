@@ -265,10 +265,29 @@ function buildTower(a){
   // Kamin
   (()=>{
     const U=unit('feuerstelle','Kamin',...P.kamin,3.4,1.4), l=U.l, g=new T.Group(); g.userData.tap='glut'; l.add(g);
-    [-1.35,1.35].forEach(x=>bx(g,0.6,2.0,1.2,0xa8a2b4,x,1.0,-0.05)); bx(g,2.1,2.0,0.15,0x2a2028,0,1.0,-0.6,{out:0.02}); bx(g,2.1,0.12,1.2,0x55505e,0,0.06,0);
-    bx(g,3.4,0.3,1.4,0xc0bacc,0,2.15,0); cy(g,0.55,1.45,1.7,0x8a8298,0,3.15,-0.25,{r:[0,Math.PI/4,0],s:[1,1,0.55]},4);
-    [-0.45,0.1,0.55].forEach((x,n)=>cy(g,0.11,0.11,1.1,0x6a4128,x,0.22,0.05,{r:[RX,0,(n-1)*0.6]})); [-0.4,0,0.4].forEach((x,n)=>flame(g,x,0.3,0.1,n===1?1.7:1.2));
-    surf(U,2.3,-1.6,1.6,-0.5,0.62,99,'ablage');
+    const S1=0xa8a2b4, S2=0x958fa4, S3=0xc0bacc, DU=0x2a2028;
+    // Sockel und Feuerraum
+    bx(g,3.4,0.14,1.4,0x6e6880,0,0.07,0); bx(g,2.0,1.95,0.12,DU,0,1.1,-0.6,{out:0}); bx(g,1.9,0.05,1.1,0x3a3040,0,0.16,-0.05,{out:0});
+    // Pfeiler aus versetzten Quadern
+    [-1,1].forEach(k=>{ for(let i=0;i<4;i++) bx(g,i%2?0.56:0.66,0.42,i%2?1.06:1.14,i%2?S2:S1,k*(i%2?1.29:1.25),0.35+i*0.42,-0.08,{out:0.02}); bx(g,0.72,0.16,1.24,S3,k*1.24,1.88,-0.06,{out:0.02}); });
+    // Bogen aus Keilsteinen über dem Feuer, dahinter dunkel
+    bx(g,1.9,0.5,0.9,DU,0,1.76,-0.18,{out:0});
+    for(let i=0;i<7;i++){ const w=(i-3)/3*0.98, m=i===3; bx(g,m?0.36:0.31,m?0.52:0.42,m?0.2:0.14,m?S3:i%2?S1:S2,Math.sin(w)*1.02,0.92+Math.cos(w)*0.82,0.4+(m?0.03:0),{r:[0,0,-w*0.72],out:0.02}); }
+    [-1,1].forEach(k=>bx(g,0.46,0.34,0.13,S2,k*0.86,1.86,0.38,{out:0.02}));
+    // Sims
+    bx(g,3.3,0.12,1.3,S2,0,2.02,-0.04,{out:0.02}); bx(g,3.4,0.2,1.4,S3,0,2.19,0);
+    // Schornstein an der Wand: Quaderlagen, nach oben schmaler, mit Kranz
+    const r=new T.Group(); l.add(r);
+    for(let i=0;i<6;i++){ const b=2.3-i*0.14; bx(r,b,0.44,0.56-i*0.01,i%2?S2:S1,0,2.5+i*0.44,-0.41,{out:0.02}); }
+    bx(r,1.86,0.16,0.68,S3,0,5.02,-0.37,{out:0.02}); bx(r,1.6,0.2,0.56,S2,0,5.2,-0.41,{out:0.02});
+    // Wappenschild auf dem Schornstein
+    const wp=new T.Group(); wp.position.set(0,3.55,-0.1); r.add(wp); bx(wp,0.78,0.6,0.07,0xf2c14e,0,0.16,0); add(wp,new T.CylinderGeometry(0.39,0.39,0.07,3),0xf2c14e,0,-0.25,0,{r:[RX,0,0],s:[1,1,0.9]}); bx(wp,0.62,0.5,0.05,0x9c2a38,0,0.15,0.03,{out:0}); add(wp,new T.OctahedronGeometry(0.17),0xf2c14e,0,0.14,0.07,{s:[1,1.25,0.25],out:0});
+    // Feuerböcke, Scheite, Glut
+    [-0.62,0.62].forEach(x=>{ stick(g,[x,0.18,0.36],[x,0.62,0.36],0.035,0x3a3a46); sp(g,0.07,0xd9a84a,x,0.68,0.36,{out:0.02}); bx(g,0.05,0.05,0.8,0x3a3a46,x,0.3,-0.02,{out:0}); });
+    [[-0.12,0.4,0.08],[0.14,0.4,-0.06],[0.02,0.6,0.16]].forEach(([z,y,w])=>cy(g,0.12,0.12,1.35,0x6a4128,0,y,z,{r:[w*0.3,w,RX]}));
+    for(let i=0;i<8;i++) sp(g,0.07,i%2?0xff7a2a:0xffb040,-0.6+i*0.17,0.21,0.08*(i%3)-0.05,{out:0,cast:false,m:{emissive:0xff5a1a,emissiveIntensity:0.9}});
+    [-0.4,0,0.4].forEach((x,n)=>flame(g,x,0.5,0.05,n===1?1.7:1.2));
+    surf(U,2.3,-1.62,1.62,-0.1,0.66,99,'ablage').neu=1;
   })();
   drawers(unit('fussbank','Bettbank',...P.bank,3.0,1.2),{h:1.0,color:0x6a4128,front:0x8c5a32,topColor:0x9c2a38,rows:1,cols:2,top:'ablage'});
   motes(a,16,[0xffb040,0xff7a2a,0xffd86b],0.06,(p,first)=>{ const q=at(P.kamin,rnd(-0.5,0.5),rnd(0,0.5)); p.m.position.set(q.x,first?rnd(0.6,2.0):0.6,q.z); });
@@ -322,7 +341,8 @@ function buildCellar(a){
   // Riesenkamin mit Spanferkel (Prachtstück)
   (()=>{
     const U=unit('kamin','Feuerstelle',...P.kamin,4.8,1.8), l=U.l;
-    [-2.05,2.05].forEach(x=>bx(l,0.7,2.8,1.6,0xa8a2b4,x,1.4,0)); bx(l,4.8,0.5,1.8,0xc0bacc,0,3.05,0); bx(l,3.4,2.8,0.2,0x2a2028,0,1.4,-0.75,{out:0.02}); bx(l,3.4,0.14,1.6,0x55505e,0,0.07,0); cy(l,1.2,2.6,1.3,0x8a8298,0,3.95,-0.35,{r:[0,Math.PI/4,0],s:[1,1,0.45]},4);
+    [-2.05,2.05].forEach(x=>bx(l,0.7,2.8,1.6,0xa8a2b4,x,1.4,0)); bx(l,4.8,0.5,1.8,0xc0bacc,0,3.05,0); bx(l,3.4,2.8,0.2,0x2a2028,0,1.4,-0.75,{out:0.02}); bx(l,3.4,0.14,1.6,0x55505e,0,0.07,0);
+    for(let i=0;i<3;i++) bx(l,3.5-i*0.22,0.42,0.62-i*0.02,i%2?0x958fa4:0xa8a2b4,0,3.5+i*0.42,-0.58,{out:0.02}); bx(l,3.2,0.16,0.76,0xc0bacc,0,4.63,-0.51,{out:0.02});   // gemauerter Schornstein an der Wand, davor bleibt der Sims frei
     [-0.7,0.1,0.9].forEach((x,i)=>cy(l,0.14,0.14,1.3,0x6a4128,x,0.26,0,{r:[RX,0,(i-1)*0.5]}));
     const fire=[-0.8,-0.1,0.65,1.3].map(x=>flame(l,x,0.32,0.12,1.25));
     const pot=new T.Group(); pot.userData.act='feuer'; l.add(pot);
@@ -332,7 +352,7 @@ function buildCellar(a){
     sp(pig,0.36,0xc87a48,0,0,0,{s:[1.6,0.95,0.95]}); sp(pig,0.22,0xd08a54,0.65,0.02,0); cy(pig,0.09,0.11,0.14,0xe09a6a,0.88,0,0,{r:[0,0,RX]}); [-0.1,0.1].forEach(z=>cy(pig,0.001,0.08,0.18,0xa86038,0.66,0.24,z));
     [[-0.3,0.24],[0.3,0.24],[-0.3,-0.24],[0.3,-0.24]].forEach(([x,z])=>cy(pig,0.07,0.07,0.28,0xa86038,x,-0.3,z,{r:[z>0?0.5:-0.5,0,0]}));
     a.pig=pig;
-    surf(U,3.31,-0.9,0.9,-0.75,0.8,99,'ablage');
+    surf(U,3.31,-2.3,2.3,-0.22,0.84,99,'ablage').neu=1;
     room={boost:0,fire};
   })();
   drawers(unit('steinbank','Steinanrichte',...P.bank,4.2,1.3),{h:1.7,color:0x8a84a4,front:0xa8704a,topColor:0xc0bacc,rows:1,cols:3,top:'arbeit'});
