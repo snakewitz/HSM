@@ -556,7 +556,6 @@ body.tut .toast{margin-top:92px}
 document.head.appendChild(css);
 
 const doneRooms=s=>alleRaeume().filter(n=>s&&s.stickers&&s.stickers['done'+n]).length;
-const chapterOf=n=>kapVon(n)+1;
 function slotData(n){
   if(n===+SLOT) return S;
   try{ return JSON.parse(ls.get('hsm-save-'+n)); }catch(e){ return null; }
@@ -596,6 +595,7 @@ function render(){
 }
 function render0(){
   if(view==='kapitel') return wo==='titel'?renderChapters():renderRaeume();
+  if(view==='raeume') return renderAuswahl();
   if(view==='slots') return renderSlots();
   if(view==='optionen') return renderOptions();
   if(view==='album') return renderAlbum();
@@ -620,8 +620,8 @@ function logo(parent){
 function renderStart(){
   const box=el('div','start',undefined,menu); logo(box);
   const cur=aktLevel(), fresh=!hasProgress(S);
-  btn(tut?'Weiter im Tutorial':fresh?'Spielen':'Weiterspielen',play,box,'knopf haupt band fang','spielen',fresh?'Ein neues Zuhause wartet':roomTitle(cur)+' · Spielstand '+SLOT);
-  btn('Kapitel',()=>{ kapI=chapterOf(cur)-1; geh('kapitel'); },box,'knopf fang','kapitel');
+  btn(tut?'Weiter im Tutorial':'Spielen',play,box,'knopf haupt band fang','spielen',fresh?'Ein neues Zuhause wartet':'Zuletzt: '+roomTitle(cur)+' · Spielstand '+SLOT);
+  btn('Kapitel',()=>{ kapI=kapVon(cur); geh('kapitel'); },box,'knopf fang','kapitel');
   btn('Spielstände',()=>geh('slots'),box,'knopf fang','staende');
   btn('Einstellungen',()=>geh('optionen'),box,'knopf fang','einstellungen');
   const r=el('div','knopfreihe',undefined,box);
@@ -729,10 +729,10 @@ const fortschritt=n=>{ if(S.stickers['done'+n]) return 100; const l=S.levels[n];
 function raumBild(n){ const f=((window.HSM_FERTIG&&HSM_FERTIG.fotos)||{})[n]; return f&&f.img||fortschritt(n)&&bilder()[n]||null; }
 function raumKarten(parent,k){
   const r=el('div','raumreihe fang',undefined,parent);
-  KAPITEL[k].raeume.forEach((n,i)=>{ const b=el('button','raumkarte'+(n===levelIdx?' hier':''),undefined,r), p=el('span','bild',undefined,b), img=raumBild(n), f=fortschritt(n); b.style.setProperty('--i',i);
+  KAPITEL[k].raeume.forEach((n,i)=>{ const da=n===aktLevel()&&(wo==='pause'||hasProgress(S)), b=el('button','raumkarte'+(da?' hier':''),undefined,r), p=el('span','bild',undefined,b), img=raumBild(n), f=fortschritt(n); b.style.setProperty('--i',i);
     if(img) p.style.backgroundImage='url('+img+')'; else p.textContent=i+1;
     el('b','',roomTitle(n),b); const q=el('span','balken',undefined,b); el('i','',undefined,q).style.width=f+'%'; b.title=f===100?'Fertig eingeräumt':f?f+' % eingeräumt':'Noch leer';
-    if(f===100) el('span','haken',undefined,b).innerHTML=icon('fertig');
+    if(f===100) el('span','haken',undefined,b).innerHTML=icon('fertig'); if(da&&view==='raeume') el('span','zuletzt','Zuletzt gespielt',b);
     b.onclick=e=>{ e.stopPropagation(); audioInit(); n===levelIdx&&wo==='pause'?closeMenu():insSpiel(n); }; });
 }
 const wieAuf=k=>'Noch eingepackt. Räum erst alle Räume von „'+KAPITEL[k-1].name+'“ fertig ein.';
@@ -744,6 +744,13 @@ function renderChapters(){   // Startseite: Diorama in der Mitte, hier nur Schil
   const s=el('div','kapname band',undefined,box); el('h2','',c.name,s); el('small','','Kapitel '+(kapI+1)+' · '+(kapOffen(kapI)?dn+' von '+c.raeume.length+' Räumen fertig':'verschlossen'),s);
   if(kapOffen(kapI)) raumKarten(box,kapI); else { const z=el('div','nochzu',undefined,box); z.innerHTML=icon('schloss'); el('span','',wieAuf(kapI),z); }
   const p=el('div','punkte',undefined,box); KAPITEL.forEach((_,i)=>el('i',i===kapI?'an':'',undefined,p));
+}
+function renderAuswahl(){   // nach „Spielen“: Räume des zuletzt gespielten Kapitels, darunter dezent der Kapitelwechsel
+  const box=el('div','staende auswahl fang',undefined,menu), sch=el('div','schild band',undefined,box), c=KAPITEL[kapI], dn=c.raeume.filter(n=>S.stickers['done'+n]).length;
+  rund('zurueck','Zurück (Esc)',zurueck,sch); el('h2','','Wohin geht’s?',sch);
+  if(kapOffen(kapI)) raumKarten(box,kapI); else { const z=el('div','nochzu',undefined,box); z.innerHTML=icon('schloss'); el('span','',wieAuf(kapI),z); }
+  const w=el('div','kapwahl',undefined,box), pfeil=(cl,d,t)=>rund('zurueck',t,()=>blaettern(d),w).classList.add(cl);
+  pfeil('l',-1,'Voriges Kapitel'); const m=el('div','',undefined,w); el('b','',c.name,m); el('small','',kapOffen(kapI)?dn+' von '+c.raeume.length+' fertig':'verschlossen',m); pfeil('r',1,'Nächstes Kapitel');
 }
 function renderRaeume(){   // Pause: alle Räume auf einem Blatt
   const s=blatt('Räume','breit');
@@ -789,9 +796,10 @@ function altenStand(n){
   const k='hsm-save-'+n, alt=ls.get(k+'-sicherung'); if(!alt) return; if(n===+SLOT) saveGame(); const jetzt=ls.get(k);
   loaded=false; ls.set(k,alt); if(jetzt) ls.set(k+'-sicherung',jetzt); try{ sessionStorage.setItem('hsm-direkt','1'); }catch(e){} location.reload();
 }
-function play(){ insSpiel(aktLevel(),tut?()=>{}:!ls.get(TDONE)&&!hasProgress(S)?startTutorial:null); }
+// Spielen: neue Spieler ins Tutorial, sonst zur Raumauswahl des zuletzt gespielten Kapitels
+function play(){ if(tut) insSpiel(aktLevel(),()=>{}); else if(!ls.get(TDONE)&&!hasProgress(S)) insSpiel(aktLevel(),startTutorial); else { kapI=kapVon(aktLevel()); geh('raeume'); } }
 function switchSlot(n){
-  saveGame(); thumb(); ls.set('hsm-slot',String(n)); try{ sessionStorage.setItem('hsm-direkt','1'); }catch(e){}
+  saveGame(); thumb(); ls.set('hsm-slot',String(n)); try{ if(hasProgress(slotData(n))) sessionStorage.setItem('hsm-view','raeume'); else sessionStorage.setItem('hsm-direkt','1'); }catch(e){}
   loaded=false; location.reload();
 }
 function deleteSlot(n){
@@ -836,8 +844,9 @@ window.HSM_KEYGATE=e=>{
   if(open){
     if(wo==='titel'&&TI()&&TI().an&&TI().taste(e)) return true;
     if(e.key==='Escape'){ if(view!=='main') zurueck(); else if(wo==='pause') closeMenu(); }
-    else if(view==='kapitel'&&wo==='titel'&&(e.key==='ArrowLeft'||e.key==='ArrowRight')) blaettern(e.key==='ArrowLeft'?-1:1);
-    else if(/^Arrow(Up|Down|Left|Right)$/.test(e.key)){ const L=[...menu.querySelectorAll('button:not(:disabled)')], i=L.indexOf(document.activeElement), d=/Up|Left/.test(e.key)?-1:1; const z=L[i<0?(d>0?Math.max(0,L.findIndex(b=>b.classList.contains('haupt'))):L.length-1):(i+d+L.length)%L.length]; if(z){ z.focus(); klang.rascheln(); } }
+    else if((view==='kapitel'||view==='raeume')&&wo==='titel'&&(e.key==='ArrowLeft'||e.key==='ArrowRight')) blaettern(e.key==='ArrowLeft'?-1:1);
+    else if(e.key==='Enter'||e.key===' '){ const a=document.activeElement, z=a&&a!==document.body&&menu.contains(a)?a:menu.querySelector('.raumkarte.hier')||menu.querySelector('.haupt'); if(z&&!e.repeat){ klang.plopp(); z.click(); } }
+    else if(/^(Arrow(Up|Down|Left|Right)|Tab)$/.test(e.key)){ const L=[...menu.querySelectorAll('button:not(:disabled)')], i=L.indexOf(document.activeElement), d=/Up|Left/.test(e.key)||e.key==='Tab'&&e.shiftKey?-1:1; const z=L[i<0?(d>0?Math.max(0,L.findIndex(b=>b.matches('.haupt,.raumkarte'))):L.length-1):(i+d+L.length)%L.length]; if(z){ z.focus(); klang.rascheln(); } }
     return true; }
   if(e.key==='Escape'&&!dragging&&!petDrag&&!boxDrag&&!HSM_NAH.focus&&$('album').hidden){ openMenu(); return true; }
   return false;
@@ -850,6 +859,6 @@ delete S.levels[TUT];
 let direkt=null, startView=null;
 try{ direkt=sessionStorage.getItem('hsm-direkt'); sessionStorage.removeItem('hsm-direkt'); startView=sessionStorage.getItem('hsm-view'); sessionStorage.removeItem('hsm-view'); }catch(e){}
 if(direkt){ setTimeout(()=>{ if(!ls.get(TDONE)&&!hasProgress(S)) startTutorial(); },300); }
-else { open=true; wo='titel'; view=startView||'main'; menu.hidden=false; document.body.classList.add('menu'); blende.classList.add('da');
+else { open=true; wo='titel'; view=startView||'main'; kapI=kapVon(S.level); menu.hidden=false; document.body.classList.add('menu'); blende.classList.add('da');
   addEventListener('load',()=>setTimeout(()=>{ try{ if(open&&TI()) TI().auf(); }catch(e){ console.error(e); } if(open) render(); bilder2().then(()=>blende.classList.remove('da')); },0)); }
 })();

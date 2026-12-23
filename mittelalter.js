@@ -651,8 +651,6 @@ css.textContent=`
   body.burg #tr:hover #help{border-color:#7a4a22}
   body.burg #tr:hover #score{color:#9a3a22;text-shadow:none}
   body.burg #tr:hover #head{text-shadow:none}
-  body.burg button{background:#e2c489;box-shadow:0 3px 0 #8a5a2a;color:#3a2410}
-  body.burg button.on{background:#b8323c;color:#fff3d6;box-shadow:0 3px 0 #6a1a22}
   body.burg #tl{font-family:Georgia,"Times New Roman",serif}
   #zeitreise{position:fixed;inset:0;z-index:20;background:radial-gradient(circle,#3a2a7a 0%,#120c2a 70%);display:flex;flex-direction:column;align-items:center;justify-content:center;animation:rein .7s ease-out;transition:opacity 1.1s}
   #zeitreise.weg{opacity:0}

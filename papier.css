@@ -119,6 +119,10 @@ body.menu #tl,body.menu #tr,body.menu #hand,body.menu #tip,body.menu .mood,body.
 #menu .blaettern{all:unset;position:absolute;top:33%;width:62px;height:62px;border-radius:50%;display:grid;place-items:center;cursor:pointer;background:var(--papier);color:var(--tinte);box-shadow:var(--schatten);font-size:24px;transition:transform .2s var(--feder)}
 #menu .blaettern.l{left:clamp(14px,12vw,210px)} #menu .blaettern.r{right:clamp(14px,12vw,210px)} #menu .blaettern.r .ic{transform:scaleX(-1)} #menu .blaettern.l:hover{transform:translateX(-5px)} #menu .blaettern.r:hover{transform:translateX(5px)} #menu .blaettern:active{transform:scale(.92)} #menu .blaettern:focus-visible{outline:3px solid var(--gelb)}
 #menu .punkte{display:flex;gap:9px} #menu .punkte i{width:9px;height:9px;border-radius:50%;background:rgba(59,43,42,.3);transition:.2s} #menu .punkte i.an{background:var(--rot);transform:scale(1.3)}
+#menu .kapwahl{display:flex;align-items:center;gap:6px;padding:4px;background:var(--papier);border-radius:24px;box-shadow:var(--schatten)} #menu .kapwahl>div{width:196px;line-height:1.1} #menu .kapwahl b{font:700 15.5px/1.1 var(--titelschrift);display:block;padding-top:2px} #menu .kapwahl small{font:700 11.5px var(--schrift);color:var(--tinte2)}
+#menu .kapwahl .rund{width:36px;height:36px;font-size:14px} #menu .kapwahl .r .ic{transform:scaleX(-1)} #menu .kapwahl .r:hover{transform:translateX(3px)}
+#menu .auswahl{gap:30px;text-align:center} #menu .auswahl .raumreihe{gap:18px} #menu .auswahl .raumkarte{width:204px;padding:10px 10px 12px} #menu .auswahl .raumkarte .bild{height:122px;font-size:40px} #menu .auswahl .raumkarte b{font-size:17px}
+.raumkarte .zuletzt{position:absolute;left:50%;top:-13px;transform:translateX(-50%);background:var(--rot);color:#fff6e6;font:700 12px/1 var(--titelschrift);padding:7px 10px 5px;border-radius:4px;white-space:nowrap;box-shadow:0 2px 5px rgba(35,20,25,.3)}
 #menu .nochzu{background:var(--karton);color:#fff8e8;padding:15px 26px;border-radius:5px;font:700 17px/1.35 var(--titelschrift);box-shadow:var(--schatten);position:relative;display:flex;align-items:center;gap:12px}
 
 /* Pause */
@@ -199,7 +203,8 @@ body.menu #tl,body.menu #tr,body.menu #hand,body.menu #tip,body.menu .mood,body.
 
 @media (max-width:760px),(max-aspect-ratio:1/1){
   #menu .start{left:50%;margin-left:calc(min(330px,100vw - 52px)/-2);justify-content:flex-end;bottom:46px} #menu .logo{font-size:38px} #menu .logo .z2{font-size:54px}
-  #menu .links{left:0;right:0;justify-content:center;align-items:flex-end;padding-bottom:26px} .raumkarte{width:112px} .raumkarte .bild{height:56px} #menu .raumreihe{gap:9px}
+  #menu .links{left:0;right:0;justify-content:center;align-items:flex-end;padding-bottom:26px} .raumkarte{width:112px} .raumkarte .bild{height:56px} #menu .auswahl .raumreihe{max-width:680px} #menu .raumreihe{gap:9px}
 }
+@media (max-width:1180px){#menu .auswahl .raumkarte{width:168px}#menu .auswahl .raumkarte .bild{height:98px}#menu .auswahl .raumreihe{gap:14px}}
 @media (max-height:640px){#menu .start{gap:8px}#menu .logo{font-size:36px;margin-bottom:8px}#menu .logo .z2{font-size:50px}.knopf{padding:9px 16px}}
 @media (prefers-reduced-motion:reduce){#menu *,.knopf,.toast,#blende{animation:none!important;transition-duration:.01s!important}}
