@@ -226,7 +226,7 @@ function frameAndView(F,s,n){
   } else {
     bx(F,w+0.36,0.2,0.16,fc,0,h+0.1,0.05,{out:0.02,cast:false});
     [-1,1].forEach(k=>bx(F,0.18,h+0.2,0.16,fc,k*(w/2+0.09),(h+0.2)/2,0.05,{out:0.02,cast:false}));
-    const m=flat(pix(96,144,VIEW[n]),w,h); m.position.set(0,h/2,0.015); F.add(m);
+    const m=flat(pix(96,144,VIEW[n]),w,h); if(s.nachtBlick) nachtDunkel(m.material,s.nachtBlick); m.position.set(0,h/2,0.015); F.add(m);
   }
 }
 function leafPivot(F,x,z){ const p=new T.Group(); p.position.set(x,0,z); F.add(p); return p; }

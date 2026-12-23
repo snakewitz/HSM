@@ -58,9 +58,9 @@
 <script>if(typeof THREE==="undefined"){document.write('<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"><\/script>');}</script>
 </head>
 <body>
-<link rel="stylesheet" href="papier.css?v=86">
+<link rel="stylesheet" href="papier.css?v=88">
 <canvas id="c"></canvas>
-<div id="tl"><div id="tlhead"><b id="lvl"></b><span id="ver">Beta 87 · 23.12.2026</span></div><p id="hint"></p></div>
+<div id="tl"><div id="tlhead"><b id="lvl"></b><span id="ver">Beta 88 · 23.12.2026</span></div><p id="hint"></p></div>
 <div id="tr">
   <div id="head"><span id="score">0</span><span id="stat"></span></div>
   <div id="more">
@@ -128,7 +128,7 @@ function resize(){
 }
 addEventListener('resize',resize);
 // Suchfeld im Katalog: Tippen löst keine Tasten im Spiel aus
-addEventListener('keydown',e=>{ const f=e.target&&e.target.id; if((f==='katsuch'||f==='schiffname'&&e.key!=='Enter')&&e.key!=='Escape') e.stopImmediatePropagation(); },true);
+addEventListener('keydown',e=>{ const f=e.target&&e.target.id; if((f==='katsuch'||f==='bandenname'&&e.key!=='Enter'||f==='schiffname'&&e.key!=='Enter')&&e.key!=='Escape') e.stopImmediatePropagation(); },true);
 
 const hemi=new T.HemisphereLight(0xfff4e6,0x9a86c8,0.8); scene.add(hemi);
 const sun=new T.DirectionalLight(0xfff0dd,0.85);
@@ -2619,7 +2619,10 @@ requestAnimationFrame(frame);
 <script src="schiff4.js?v=82"></script>
 <script src="schiff5b.js?v=83"></script>
 <script src="schiff5.js?v=84"></script>
-<script src="tueren.js?v=82"></script>
+<script src="western.js?v=88"></script>
+<script src="western5a.js?v=88"></script>
+<script src="western5.js?v=88"></script>
+<script src="tueren.js?v=88"></script>
 <script src="burgleben.js?v=76"></script>
 <script src="tierklaenge.js?v=65"></script>
 <script src="rueckzug.js?v=82"></script>
@@ -2629,12 +2632,13 @@ requestAnimationFrame(frame);
 <script src="themen.js?v=83"></script>
 <script src="fertig.js?v=85"></script>
 <script src="papier.js?v=85"></script>
-<script src="menu.js?v=86"></script>
+<script src="menu.js?v=88"></script>
 <script src="oberflaeche.js?v=85"></script>
 <script src="lichtmodelle.js?v=82"></script>
 <script src="lichter.js?v=83"></script>
 <script src="katalog.js?v=85"></script>
 <script src="schiffsansicht.js?v=85"></script>
+<script src="bande.js?v=88"></script>
 <script src="titel.js?v=85"></script>
 <script src="schildkroete.js?v=80"></script>
 <script>resize(); loadLevel(LEVELS[S.level]?S.level:0);</script>
