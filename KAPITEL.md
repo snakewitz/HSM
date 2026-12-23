@@ -120,3 +120,6 @@ Neue Kapitel nutzen die Level-Nummern **ab 16** (11–15 ist das Piratenschiff).
 - [ ] Der Besitzer hat Bilder gesehen und zugestimmt
 
 **Podeste und Decks:** Erhöhte Bereiche mit eigenem Boden legt `KIT.stufen` an (siehe „Erhöhte Decks“ in `CLAUDE.md`, Vorbild `schiff5.js`).
+
+## Räume im Freien
+Vorgabe des Besitzers: kein Plateau, kein Sockel, keine Kante. Der Platzierbereich bleibt erkennbar, geht aber weich in die Umgebung über (Vorbild: Bandenlager, `land` in `western.js`).

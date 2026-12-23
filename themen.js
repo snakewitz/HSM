@@ -110,7 +110,7 @@ function collect(){
   const wallMats=new Set(BUNTE_WAND.has(levelIdx)?[]:walls.map(w=>w.m)), seen=new Map(), mats=[], texs=new Map(), box=new T.Box3(), size=new T.Vector3();
   world.updateMatrixWorld(true);
   world.traverse(o=>{
-    if(!o.isMesh||skip.has(o)||!o.material) return;
+    if(!o.isMesh||skip.has(o)||!o.material||o.userData.fest) return;
     box.setFromObject(o); box.getSize(size);
     const floor=!!o.userData.boden||size.y<0.08&&box.max.y<0.1&&size.x*size.z>area*0.4;
     const list=[].concat(o.material), out=list.map(m=>{
@@ -118,7 +118,7 @@ function collect(){
       if(m.emissive&&(m.emissive.r+m.emissive.g+m.emissive.b)>0.05&&(m.emissiveIntensity||0)>0.05) return m;   // Lichter, Flammen
       if(m.map&&live.has(m.map)) return m;
       let r=seen.get(m);
-      if(!r){ const mm=furnMats.has(m)?m.clone():m, wall=wallMats.has(m); r={m:mm,c0:mm.color.clone(),floor,wall}; seen.set(m,r); mats.push(r);
+      if(!r){ const mm=furnMats.has(m)?m.clone():m, wall=wallMats.has(m)||!!o.userData.wand; r={m:mm,c0:mm.color.clone(),floor,wall}; seen.set(m,r); mats.push(r);
         if(wall) walls.forEach(w=>{ if(w.m===m) w.m=mm; });
         if(mm.map&&mm.map.image&&mm.map.image.getContext&&!texs.has(mm.map)){ const c=mm.map.image, g=c.getContext('2d'); try{ texs.set(mm.map,{t:mm.map,g,data:g.getImageData(0,0,c.width,c.height),floor,wall}); }catch(e){} } }
       if(floor) r.floor=true;
