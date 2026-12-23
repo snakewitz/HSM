@@ -1,0 +1,205 @@
+/* =========================================================
+   Papier-Stil der ganzen Oberfläche: Zettel, Etiketten, Klebeband, Tinte.
+   Farben und Schriften nur hier ändern. Lädt im body, darum gewinnt es gegen die Stile der Skripte im head.
+   ========================================================= */
+@font-face{font-family:"Grandstander";src:url(schrift/grandstander-latin-wght-normal.woff2) format("woff2");font-weight:100 900;font-display:swap}
+@font-face{font-family:"Nunito";src:url(schrift/nunito-latin-wght-normal.woff2) format("woff2");font-weight:200 1000;font-display:swap}
+:root{
+  --papier:#f9f1df; --papier2:#efe2c6; --papier3:#e2d0ab; --karton:#cda06b; --karton2:#a97a48;
+  --tinte:#3b2b2a; --tinte2:#7b6353; --rot:#d4523f; --rot2:#a93b2c; --gruen:#5f8f56; --gelb:#f0c05a; --band:rgba(236,205,140,.82);
+  --titelschrift:"Grandstander","Nunito","Segoe UI",system-ui,sans-serif; --schrift:"Nunito","Segoe UI",system-ui,sans-serif;
+  --schatten:0 1px 0 rgba(59,43,42,.18),0 5px 14px rgba(35,20,25,.28); --feder:cubic-bezier(.3,1.5,.5,1)
+}
+.ic{width:1.35em;height:1.35em;display:block;flex:none;overflow:visible}
+.ic path{stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;fill:none}
+.ic path[fill=currentColor]{fill:currentColor;stroke:none}
+
+/* ---------- Zettel und Knöpfe ---------- */
+.papier,.panel,body.burg .panel{background:var(--papier);color:var(--tinte);border:0;border-radius:5px;box-shadow:var(--schatten);font-family:var(--schrift)}
+.knopf,body.burg .knopf{position:relative;display:flex;align-items:center;gap:13px;box-sizing:border-box;border:0;border-radius:5px;padding:12px 18px;cursor:pointer;text-align:left;
+  background:var(--papier);color:var(--tinte);font:700 19px/1.15 var(--titelschrift);box-shadow:var(--schatten);transform-origin:20% 60%;
+  transition:transform .2s var(--feder),box-shadow .2s,background .2s,opacity .2s}
+.knopf small{display:block;font:700 12.5px/1.3 var(--schrift);opacity:.75;margin-top:2px}
+.knopf.haupt,body.burg .knopf.haupt{background:var(--rot);color:#fff6e6}
+.knopf.klein{font-size:15px;padding:8px 13px;gap:8px}
+.knopf.mitte{justify-content:center;text-align:center}
+.knopf.ja{background:var(--gelb)}
+.knopf.sicher,body.burg .knopf.sicher{background:var(--rot);color:#fff6e6}
+/* Klebestreifen: hebt sich beim Drüberfahren an einer Ecke */
+.band::before{content:"";position:absolute;right:22px;top:-9px;width:52px;height:18px;background:var(--band);box-shadow:0 1px 2px rgba(59,43,42,.2);transform:rotate(3deg);transform-origin:100% 50%;transition:transform .25s var(--feder);
+  clip-path:polygon(0 0,4% 18%,0 36%,4% 54%,0 72%,4% 100%,96% 100%,100% 82%,96% 64%,100% 46%,96% 28%,100% 0)}
+@media (hover:hover){
+  .knopf:not(:disabled):hover{transform:translateY(-3px) rotate(-.7deg);box-shadow:0 1px 0 rgba(59,43,42,.18),0 11px 20px rgba(35,20,25,.3)}
+  .knopf.band:not(:disabled):hover::before{transform:rotate(13deg)}
+}
+.knopf:not(:disabled):active{transform:translateY(1px) rotate(0) scale(.985);box-shadow:0 1px 2px rgba(35,20,25,.35);transition-duration:.05s}
+.knopf:disabled{opacity:.5;cursor:default}
+.knopf:focus-visible,.reiter:focus-visible,.raumkarte:focus-visible,#tlhead button:focus-visible{outline:3px solid var(--gelb);outline-offset:3px}
+
+.papier h2,#stapelzahl{font-family:var(--titelschrift);font-weight:800}
+/* ---------- Menü: Grundgerüst ---------- */
+#menu{position:fixed;inset:0;z-index:30;box-sizing:border-box;color:var(--tinte);font-family:var(--schrift);touch-action:manipulation;user-select:none;-webkit-user-select:none}
+#menu[hidden]{display:none}
+#menu.titel{pointer-events:none} #menu.titel>*{pointer-events:none} #menu.titel .fang{pointer-events:auto}
+#menu.pause{background:rgba(40,24,28,.28);animation:pAuf .2s ease-out}
+@keyframes pAuf{from{background:rgba(40,24,28,0)}}
+#menu h2{margin:0;font:800 27px/1.1 var(--titelschrift)} #menu h3{margin:0 0 8px;font:700 16px/1.2 var(--titelschrift)}
+#menu p{margin:0} #menu .hinweis{font-size:13px;line-height:1.45;color:var(--tinte2)}
+body.stapelspiel #menu{opacity:0;visibility:hidden}
+#menu>*{transition:opacity .3s} body.stapelspiel #menu,#menu.weg{transition:opacity .25s,visibility .25s} #menu.weg{opacity:0;visibility:hidden}
+body.menu #tl,body.menu #tr,body.menu #hand,body.menu #tip,body.menu .mood,body.menu #nah,body.menu #tut,body.menu .toast:not(.menut),body.menu #album,body.menu .pop,body.menu #help{display:none!important}
+
+/* ---------- Titelseite ---------- */
+#menu .start{position:absolute;left:clamp(26px,4.6vw,84px);top:0;bottom:0;width:min(330px,calc(100vw - 52px));display:flex;flex-direction:column;justify-content:center;gap:12px}
+#menu .start>*{animation:mHoch .5s cubic-bezier(.2,.9,.3,1.1) both;animation-delay:calc(var(--i,0)*55ms)} #menu .start.ruhig>*{animation:none}
+@keyframes mHoch{from{opacity:0;transform:translateY(22px)}}
+#menu .logo{margin:0 0 20px -4px;cursor:pointer;font:900 47px/.98 var(--titelschrift);width:max-content;white-space:nowrap}
+#menu .logo .z1{display:block;width:max-content;background:var(--papier);color:var(--tinte);padding:12px 18px 6px;box-shadow:var(--schatten);border-radius:4px;transform:rotate(-1.6deg);position:relative}
+#menu .logo .z2{display:block;width:max-content;background:var(--karton);color:#fff8e8;padding:12px 20px 4px;margin:-5px 0 0 92px;font-size:67px;box-shadow:var(--schatten);border-radius:4px;transform:rotate(1.4deg);position:relative;
+  background-image:repeating-linear-gradient(90deg,rgba(255,240,210,.09) 0 3px,transparent 3px 9px)}
+#menu .logo i{display:inline-block;font-style:normal;transition:transform .55s cubic-bezier(.3,1.35,.5,1);transform:translate(var(--x,0),var(--y,0)) rotate(var(--r,0deg));white-space:pre}
+#menu .knopfreihe{display:flex;gap:9px} #menu .knopfreihe .knopf{flex:1}
+#menu .fassung{position:absolute;left:clamp(26px,4.6vw,84px);bottom:16px;font:700 12px var(--schrift);color:#fff6e6;text-shadow:0 1px 3px rgba(35,20,25,.75)}
+
+/* ---------- Blätter: Einstellungen, Spielstände, Album, Admin ---------- */
+#menu .blatt{position:relative;box-sizing:border-box;width:min(468px,calc(100vw - 32px));max-height:calc(100vh - 48px);display:flex;flex-direction:column;padding:22px 26px 24px;border-radius:6px;background:var(--papier);box-shadow:0 1px 0 rgba(59,43,42,.2),0 18px 44px rgba(30,16,22,.4);animation:mBlatt .34s cubic-bezier(.2,.9,.3,1.12)}
+#menu .blatt.ruhig,#menu .blatt.ruhig .raumkarte{animation:none}
+@keyframes mBlatt{from{opacity:0;transform:translateX(-26px) rotate(-1.4deg)}}
+#menu .blatt.band::before{left:50%;right:auto;top:-11px;margin-left:-42px;width:84px;height:23px;transform:rotate(-1.5deg)}
+#menu .links{position:absolute;left:clamp(16px,4.6vw,84px);top:0;bottom:0;display:flex;align-items:center}
+#menu .mittig{position:absolute;inset:0;display:flex;align-items:center;justify-content:center}
+#menu .kopf{display:flex;align-items:center;gap:13px;margin-bottom:16px} #menu .kopf h2{flex:1}
+#menu .rund{all:unset;box-sizing:border-box;width:40px;height:40px;display:grid;place-items:center;border-radius:50%;cursor:pointer;background:var(--papier2);color:var(--tinte);font-size:16px;transition:transform .2s var(--feder),background .15s}
+#menu .rund:hover{background:var(--papier3);transform:translateX(-3px)} #menu .rund:active{transform:scale(.92)} #menu .rund:focus-visible{outline:3px solid var(--gelb);outline-offset:2px}
+#menu .rollt{overflow:auto;margin:0 -8px;padding:2px 8px 4px;scrollbar-width:thin;scrollbar-color:var(--karton) transparent}
+#menu .reiterzeile{display:flex;gap:5px;margin:0 -26px 18px;padding:0 26px;border-bottom:2px solid var(--papier3)}
+.reiter{all:unset;box-sizing:border-box;flex:1;display:flex;align-items:center;justify-content:center;gap:7px;height:40px;border-radius:7px 7px 0 0;cursor:pointer;color:var(--tinte2);font:700 15.5px var(--titelschrift);transition:background .15s,color .15s;margin-bottom:-2px;border-bottom:3px solid transparent}
+.reiter:hover{background:var(--papier2)} .reiter.an{color:var(--tinte);border-bottom-color:var(--rot)}
+#menu .zeile{display:flex;align-items:center;gap:14px;min-height:46px;font:700 16px var(--schrift)} #menu .zeile+.zeile{border-top:1.5px dashed var(--papier3)}
+#menu .zeile>span{flex:1;min-width:0} #menu .zeile>span small{display:block;font:600 12.5px/1.35 var(--schrift);color:var(--tinte2);padding-bottom:7px}
+#menu .zeile.tippt{all:unset;box-sizing:border-box;width:100%;display:flex;align-items:center;gap:14px;min-height:46px;font:700 16px var(--schrift);cursor:pointer;border-radius:5px;padding-top:4px} #menu .zeile+.zeile.tippt{border-top:1.5px dashed var(--papier3);border-radius:0}
+#menu .zeile.tippt:focus-visible{outline:3px solid var(--gelb)}
+#menu .schalter{flex:none;width:50px;height:27px;border-radius:14px;background:var(--papier3);position:relative;transition:background .2s;box-shadow:inset 0 1px 3px rgba(59,43,42,.25)}
+#menu .schalter::after{content:"";position:absolute;left:3px;top:3px;width:21px;height:21px;border-radius:50%;background:#fffaf0;box-shadow:0 1px 3px rgba(59,43,42,.45);transition:transform .24s var(--feder)}
+#menu .an>.schalter{background:var(--gruen)} #menu .an>.schalter::after{transform:translateX(23px)}
+#menu input[type=range]{flex:1.7;min-width:0;-webkit-appearance:none;appearance:none;height:28px;background:none;cursor:pointer;margin:0;--v:50%}
+#menu input[type=range]::-webkit-slider-runnable-track{height:7px;border-radius:4px;background:linear-gradient(90deg,var(--rot) var(--v),var(--papier3) var(--v))}
+#menu input[type=range]::-moz-range-track{height:7px;border-radius:4px;background:linear-gradient(90deg,var(--rot) var(--v),var(--papier3) var(--v))}
+#menu input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:24px;height:20px;margin-top:-7px;border-radius:4px;background:var(--karton);box-shadow:0 2px 4px rgba(59,43,42,.4);background-image:linear-gradient(90deg,transparent 42%,rgba(249,241,223,.75) 42% 58%,transparent 58%);transition:transform .15s var(--feder)}
+#menu input[type=range]::-moz-range-thumb{width:24px;height:20px;border:0;border-radius:4px;background:var(--karton);box-shadow:0 2px 4px rgba(59,43,42,.4)}
+#menu input[type=range]:hover::-webkit-slider-thumb{transform:rotate(-6deg) scale(1.08)} #menu input[type=range]:active::-webkit-slider-thumb{transform:scale(1.18)}
+#menu input[type=range]:focus-visible{outline:3px solid var(--gelb);border-radius:6px} #menu .stumm input{opacity:.4}
+#menu .kasten{display:flex;gap:9px;flex-wrap:wrap;margin-top:12px} #menu .kasten .knopf{flex:1 1 auto;justify-content:center;background:var(--papier2);box-shadow:0 2px 0 var(--papier3)}
+#menu .kasten .knopf:hover{box-shadow:0 5px 8px rgba(35,20,25,.18)} #menu .kasten .knopf.sicher{background:var(--rot)}
+
+/* Spielstände als Fotos */
+#menu .staende{position:absolute;inset:0;overflow:auto;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:24px;padding:24px;box-sizing:border-box}
+#menu .schild{display:flex;align-items:center;gap:14px;padding:9px 22px 9px 11px;background:var(--papier);box-shadow:var(--schatten);border-radius:5px;position:relative}
+#menu .fotoreihe{display:flex;gap:26px;justify-content:center;flex-wrap:wrap}
+.foto{position:relative;box-sizing:border-box;width:270px;padding:13px 13px 15px;background:#fffaf0;color:var(--tinte);border-radius:3px;box-shadow:0 1px 0 rgba(59,43,42,.2),0 13px 28px rgba(30,16,22,.34);display:flex;flex-direction:column;gap:3px;transform:rotate(var(--dreh,0deg));transition:transform .28s var(--feder)}
+.foto:hover{transform:rotate(0) translateY(-5px)}
+.foto.band::before{left:50%;right:auto;margin-left:-32px;width:64px;height:20px;top:-10px;transform:rotate(-2deg)}
+.foto .bild{height:152px;background:var(--papier2) center/cover;display:grid;place-items:center;color:var(--karton);font-size:34px;margin-bottom:9px;box-shadow:inset 0 0 0 1px rgba(59,43,42,.12)}
+.foto b{font:700 18px var(--titelschrift)} .foto small{font:600 13px/1.4 var(--schrift);color:var(--tinte2);min-height:36px}
+.foto .tun{display:flex;gap:8px;margin-top:9px} .foto .tun .knopf{flex:1;justify-content:center;background:var(--papier2);box-shadow:0 2px 0 var(--papier3);font-size:15px;padding:9px 11px} .foto .tun .knopf.haupt{background:var(--rot);box-shadow:0 2px 0 var(--rot2)} .foto .tun .knopf.eng{flex:0 0 auto} .foto .tun .knopf.sicher{background:var(--rot);flex:1}
+
+/* Kapitel blättern: Diorama in der Mitte (titel.js), Schild und Räume unten */
+#menu .kapitelkopf{position:absolute;left:clamp(16px,2.4vw,40px);top:20px}
+#menu .kapitel{position:absolute;left:0;right:0;bottom:0;padding:0 24px clamp(18px,3.4vh,40px);display:flex;flex-direction:column;align-items:center;gap:16px;text-align:center}
+#menu .kapname{position:relative;padding:12px 30px 11px;background:var(--papier);border-radius:5px;box-shadow:var(--schatten);animation:mPlopp .34s var(--feder)} #menu .kapname small{font:700 13.5px var(--schrift);color:var(--tinte2)}
+@keyframes mPlopp{from{opacity:0;transform:scale(.92) rotate(-1.5deg)}}
+#menu .raumreihe{display:flex;gap:13px;justify-content:center;flex-wrap:wrap}
+.raumkarte{all:unset;box-sizing:border-box;position:relative;width:146px;padding:7px 7px 9px;border-radius:3px;background:#fffaf0;color:var(--tinte);cursor:pointer;box-shadow:0 1px 0 rgba(59,43,42,.2),0 6px 15px rgba(30,16,22,.3);transition:transform .22s var(--feder),box-shadow .2s;animation:mHoch .4s cubic-bezier(.2,.9,.3,1.1) both;animation-delay:calc(var(--i)*45ms);text-align:center}
+.raumkarte .bild{height:78px;background:var(--papier2) center/cover;display:grid;place-items:center;font:800 30px var(--titelschrift);color:var(--karton);margin-bottom:7px}
+.raumkarte b{font:700 13.5px/1.15 var(--titelschrift);display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.raumkarte .balken{display:block;height:4px;border-radius:2px;background:var(--papier3);margin:6px 12px 0;overflow:hidden} .raumkarte .balken i{display:block;height:100%;background:var(--gruen);border-radius:2px}
+.raumkarte.hier{outline:3px solid var(--rot);outline-offset:-1px}
+.raumkarte .haken,.foto .haken{position:absolute;right:-7px;top:-8px;width:27px;height:27px;border-radius:50%;display:grid;place-items:center;background:var(--gruen);color:#fffaf0;font-size:13px;box-shadow:0 2px 4px rgba(35,20,25,.35)} .haken path{stroke-width:3.4}
+@media (hover:hover){.raumkarte:not(.zu):hover{transform:translateY(-6px) rotate(-1deg);box-shadow:0 13px 22px rgba(30,16,22,.34)}} .raumkarte:active{transform:scale(.97)}
+#menu .blaettern{all:unset;position:absolute;top:33%;width:62px;height:62px;border-radius:50%;display:grid;place-items:center;cursor:pointer;background:var(--papier);color:var(--tinte);box-shadow:var(--schatten);font-size:24px;transition:transform .2s var(--feder)}
+#menu .blaettern.l{left:clamp(14px,12vw,210px)} #menu .blaettern.r{right:clamp(14px,12vw,210px)} #menu .blaettern.r .ic{transform:scaleX(-1)} #menu .blaettern.l:hover{transform:translateX(-5px)} #menu .blaettern.r:hover{transform:translateX(5px)} #menu .blaettern:active{transform:scale(.92)} #menu .blaettern:focus-visible{outline:3px solid var(--gelb)}
+#menu .punkte{display:flex;gap:9px} #menu .punkte i{width:9px;height:9px;border-radius:50%;background:rgba(59,43,42,.3);transition:.2s} #menu .punkte i.an{background:var(--rot);transform:scale(1.3)}
+#menu .nochzu{background:var(--karton);color:#fff8e8;padding:15px 26px;border-radius:5px;font:700 17px/1.35 var(--titelschrift);box-shadow:var(--schatten);position:relative;display:flex;align-items:center;gap:12px}
+
+/* Pause */
+#menu .pauseblatt{position:absolute;left:calc(22px + env(safe-area-inset-left));top:50%;margin-top:0;translate:0 -50%}
+#menu .pauseblatt.schmal{width:286px;padding:24px 20px 20px}
+#menu .liste{display:flex;flex-direction:column;gap:3px}
+.zettelknopf{all:unset;box-sizing:border-box;display:flex;align-items:center;gap:14px;padding:11px 13px;border-radius:6px;cursor:pointer;font:700 18px/1.1 var(--titelschrift);color:var(--tinte);transition:background .14s,transform .2s var(--feder)}
+.zettelknopf:hover{background:var(--papier2);transform:translateX(5px)} .zettelknopf:active{background:var(--papier3);transform:translateX(2px)} .zettelknopf:focus-visible{outline:3px solid var(--gelb)}
+.zettelknopf.haupt{background:var(--rot);color:#fff6e6;margin-bottom:8px;padding:14px 15px;font-size:20px} .zettelknopf.haupt:hover{background:#c74835} #menu .liste hr{all:unset;height:0;border-top:1.5px dashed var(--papier3);margin:8px 4px}
+.zettelknopf kbd{margin-left:auto;font:700 11.5px var(--schrift);color:var(--tinte2)} .zettelknopf.haupt kbd{color:#ffe0cf}
+#menu .pauseblatt .raumreihe{justify-content:flex-start;gap:12px;margin:0 0 18px} #menu .pauseblatt .raumkarte{width:126px;box-shadow:0 1px 4px rgba(30,16,22,.3)} #menu .pauseblatt .raumkarte .bild{height:62px}
+#menu .pauseblatt.breit{width:min(760px,calc(100vw - 44px))}
+
+/* Admin */
+#menu .admin{width:min(780px,calc(100vw - 32px))} #menu .admin .teile{display:grid;grid-template-columns:1fr 1fr;gap:20px 26px;align-items:start} #menu .admin .knopf{font-size:14px;padding:8px 11px} #menu .admin .zeile{min-height:36px;font-size:14px}
+#menu .lv{display:grid;grid-template-columns:repeat(5,1fr);gap:6px} #menu .lv .knopf{justify-content:center;background:var(--papier2);box-shadow:0 2px 0 var(--papier3);padding:7px 0} #menu .lv .knopf.an{background:var(--rot);color:#fff6e6}
+#menu input.pw{font:700 17px var(--schrift);padding:11px 13px;border-radius:5px;border:2px solid var(--papier3);background:#fffaf0;color:var(--tinte);outline:none;width:100%;box-sizing:border-box} #menu input.pw:focus{border-color:var(--rot)} #menu input.pw.shake{animation:shake .3s}
+@keyframes shake{25%{transform:translateX(-6px)}75%{transform:translateX(6px)}}
+
+/* Blende beim Gang durch die Tür */
+#blende{position:fixed;inset:0;z-index:60;background:#ffdf9e;opacity:0;pointer-events:none;transition:opacity .55s ease} #blende.da{opacity:1;transition-duration:.12s;pointer-events:auto}
+
+/* ---------- Anzeigen im Spiel ---------- */
+#tl,body.burg #tl{opacity:1;font-family:var(--schrift);text-shadow:none;color:var(--tinte);max-width:none}
+#tlhead{align-items:center;gap:7px}
+#tlhead button,body.burg #tlhead button{all:unset;box-sizing:border-box;width:40px;height:40px;display:grid;place-items:center;border-radius:5px;background:var(--papier);color:var(--tinte);font-size:17px;box-shadow:0 1px 0 rgba(59,43,42,.18),0 3px 8px rgba(35,20,25,.25);cursor:pointer;margin:0;transition:transform .2s var(--feder)}
+#tlhead button:hover{transform:translateY(-2px) rotate(-3deg)} #tlhead button:active{transform:scale(.93)}
+#lvl{font:700 15px/1 var(--titelschrift)!important;background:var(--papier);padding:12px 13px 9px;border-radius:5px;box-shadow:0 1px 0 rgba(59,43,42,.18),0 3px 8px rgba(35,20,25,.25);height:40px;box-sizing:border-box;margin-left:3px}
+#ver{color:#fff6e6;opacity:.6;text-shadow:0 1px 3px rgba(35,20,25,.8);font-size:10.5px}
+#tl p{background:var(--papier);padding:9px 13px;border-radius:5px;box-shadow:var(--schatten);max-width:300px;margin-top:8px;font-size:13px;font-weight:600}
+#tr #stat,body.burg #tr #stat{display:inline-flex;align-items:center;gap:11px;opacity:1;text-shadow:none;letter-spacing:0;color:var(--tinte);background:var(--papier);height:36px;box-sizing:border-box;padding:3px 14px 0;border-radius:5px;box-shadow:0 1px 0 rgba(59,43,42,.18),0 3px 8px rgba(35,20,25,.25);font:700 14.5px var(--titelschrift)}
+#stat .strich{width:64px;height:6px;border-radius:3px;background:var(--papier3);overflow:hidden;margin-top:-3px} #stat .strich i{display:block;height:100%;background:var(--gruen);border-radius:3px;transition:width .4s}
+#stat .leck{display:inline-flex;align-items:center;gap:5px;color:var(--tinte2)} #stat .leck .ic{margin-top:-3px;color:var(--karton2)}
+#stat.voll{background:var(--gelb)!important}
+.mood span{filter:drop-shadow(0 1px 1px rgba(35,20,25,.4))} .mood i{background:var(--papier);border:1.5px solid var(--papier);height:6px;box-shadow:0 1px 4px rgba(35,20,25,.4)} .mood b{border-radius:3px}
+.toast,.panel.toast{background:var(--papier);color:var(--tinte);padding:12px 24px 10px;font:700 17px var(--titelschrift);animation:tRein .34s var(--feder)}
+.toast::before{content:"";position:absolute;left:50%;top:-9px;width:58px;height:18px;margin-left:-29px;background:var(--band);transform:rotate(-2deg);clip-path:polygon(0 0,4% 18%,0 36%,4% 54%,0 72%,4% 100%,96% 100%,100% 82%,96% 64%,100% 46%,96% 28%,100% 0)}
+@keyframes tRein{from{opacity:0;margin-top:-22px}}
+.pop{font-family:var(--titelschrift)}
+#tip{background:var(--papier)!important;color:var(--tinte)!important;font:700 13.5px var(--schrift)!important;border-radius:5px!important;padding:8px 15px!important;box-shadow:var(--schatten)}
+#nah button,#hand button,#tut button,body.burg #nah button,body.burg #hand button,body.burg #tut button{border-radius:5px;background:var(--papier);color:var(--tinte);font:700 15px var(--titelschrift);padding:11px 16px 9px;box-shadow:var(--schatten);transition:transform .2s var(--feder)}
+#nah button:hover,#hand button:hover,#tut button:hover{transform:translateY(-3px) rotate(-.7deg)} #nah button:active,#hand button:active,#tut button:active{transform:scale(.96)}
+#hand{background:rgba(249,241,223,.55)!important} #hand span{color:var(--tinte)!important} #hand button.on{background:var(--gelb)}
+#help{background:var(--papier)!important;color:var(--tinte)!important;opacity:.93!important;border-radius:5px!important;box-shadow:var(--schatten);font:600 12.5px/1.6 var(--schrift)!important}
+.lvarrow{filter:drop-shadow(0 1px 2px rgba(35,20,25,.5))} .lvarrow,body.burg .lvarrow{color:var(--papier)}
+
+/* Tutorial-Zettel */
+#tut{border:0;padding:16px 124px 11px} #tut::before{content:"";position:absolute;left:50%;top:-10px;width:80px;height:21px;margin-left:-40px;background:var(--band);transform:rotate(-1.5deg)}
+#tut .d{background:var(--papier3);box-shadow:none;border-radius:50%} #tut .d.done{background:var(--gruen)} #tut .d.cur{background:var(--rot)}
+#tut .tt{color:var(--tinte);font:800 23px/1.1 var(--titelschrift)} #tut .tc{opacity:1} #tut .tc .ok,#tut.ok .tt::after{color:var(--gruen)}
+#tut button.skip{font-size:11.5px;padding:6px 9px 5px;background:var(--papier2);box-shadow:none;opacity:.85} #tut button.skip:hover{transform:translateY(-50%)} #tut button.again{padding:6px 11px 5px;background:var(--papier2);box-shadow:none} #tut button.go{background:var(--rot);color:#fff6e6;font-size:18px}
+.hl-demo{outline-color:var(--rot)!important}
+
+/* Album */
+.album>b{display:block;font:800 19px var(--titelschrift);margin:22px 0 12px} .album>b:first-child{margin-top:0}
+.album>b{font:800 25px var(--titelschrift);margin:22px 0 12px!important} .album>b:first-of-type{margin-top:0!important}
+.album .fotos{gap:20px;min-width:0;grid-template-columns:repeat(auto-fill,minmax(215px,1fr))}
+.album figure{background:#fffaf0;padding:10px 10px 11px;box-shadow:0 6px 16px rgba(30,16,22,.26);border-radius:3px;transition:transform .25s var(--feder)} .album figure:nth-child(odd){transform:rotate(-1.2deg)} .album figure:nth-child(even){transform:rotate(1deg)} .album figure:hover{transform:scale(1.04)}
+.album figure img{border-radius:1px;box-shadow:none} .album figcaption{font:700 13px var(--titelschrift);opacity:1;margin-top:7px}
+.album .sticker{display:grid;grid-template-columns:repeat(auto-fill,minmax(172px,1fr));gap:10px}
+.album .sticker div{opacity:1;display:grid;grid-template-columns:44px 1fr;align-items:center;gap:10px;padding:8px;border-radius:6px;background:var(--papier2);color:var(--tinte2);font:600 11.5px/1.3 var(--schrift)} .album .sticker div b{font:700 13.5px/1.15 var(--titelschrift);display:block}
+.album .sticker span{font-size:24px;width:44px;height:44px;display:grid;place-items:center;border-radius:50%;border:2px dashed var(--papier3);box-sizing:border-box} .album .sticker .got{background:#fffaf0;color:var(--tinte);box-shadow:0 2px 6px rgba(30,16,22,.18)} .album .sticker .got span{border:0;background:var(--papier2)}
+
+/* Lichter: Mini-Leiste und Kiste */
+#lichtl,#lichtw,body.burg #lichtl,body.burg #lichtw{--bg:var(--papier);--rd:var(--papier3);--fg:var(--tinte);--zell:var(--papier2);font-family:var(--schrift);border:0;border-radius:6px}
+#lichtl{box-shadow:var(--schatten),0 0 26px -4px var(--glut,#ffd86b)} #lichtw{box-shadow:0 14px 34px rgba(30,16,22,.36)}
+#lichtl .extra button.an{color:var(--papier)} #lichtl .extra button:hover,#lichtl .mehr:hover,#lichtw .kopf button:hover{filter:brightness(.94)} #lichtw .kopf b{font:700 16px var(--titelschrift)}
+#lichtl .hell i:not(.an){background:var(--papier3)} #lichtl .farb button{box-shadow:0 0 0 1px rgba(59,43,42,.25)}
+
+/* Katalog und Schiffsansicht */
+#kat{--pap:var(--papier);--pap2:var(--papier2);--tin:var(--tinte)} #kat .kopfl{font:800 20px var(--titelschrift)} #kat .fuss,#kat .kart i,#kat .leer{font-style:normal;font-family:var(--titelschrift)}
+#schiff{font-family:var(--schrift);color:var(--tinte)} #schiff .titel b{font:800 32px var(--titelschrift);color:#fff6e6;letter-spacing:0} #schiff .titel span{color:#fff6e6;font-weight:700}
+#schiff button{font:700 15px var(--titelschrift);background:var(--papier);color:var(--tinte);border:0;border-radius:5px;padding:12px 16px 9px;box-shadow:var(--schatten);transition:transform .2s var(--feder)} #schiff button:not(:disabled):hover{background:var(--papier);transform:translateY(-3px) rotate(-.7deg)} #schiff button.an{background:var(--gelb);color:var(--tinte)}
+#schiff .stand button{opacity:.86;font-size:14px;padding:9px 13px 7px} #schiff .stand small{font-family:var(--schrift)}
+#schiff .werft{background:var(--papier);border:0;border-radius:6px;box-shadow:0 14px 34px rgba(30,16,22,.36);scrollbar-width:thin} #schiff .werft h4{font:700 15px var(--titelschrift);color:var(--tinte)} #schiff .werft .m{background:var(--papier2);padding:8px 10px 6px} #schiff .werft .m.an{background:var(--gelb)} #schiff .werft .w.an{outline-color:var(--rot);background:var(--papier2)}
+#schiff .werft input{font:700 16px var(--titelschrift);background:#fffaf0;color:var(--tinte);border:2px solid var(--papier3);border-radius:5px}
+#schiff .zettel{background:var(--papier);color:var(--tinte);font:700 14px var(--titelschrift);box-shadow:var(--schatten);border-radius:5px} #schiff .vorhang{font:700 20px var(--titelschrift);color:var(--papier)} #schiff .gross b,#schiff .gross span{font-family:var(--titelschrift)}
+
+@media (max-width:760px),(max-aspect-ratio:1/1){
+  #menu .start{left:50%;margin-left:calc(min(330px,100vw - 52px)/-2);justify-content:flex-end;bottom:46px} #menu .logo{font-size:38px} #menu .logo .z2{font-size:54px}
+  #menu .links{left:0;right:0;justify-content:center;align-items:flex-end;padding-bottom:26px} .raumkarte{width:112px} .raumkarte .bild{height:56px} #menu .raumreihe{gap:9px}
+}
+@media (max-height:640px){#menu .start{gap:8px}#menu .logo{font-size:36px;margin-bottom:8px}#menu .logo .z2{font-size:50px}.knopf{padding:9px 16px}}
+@media (prefers-reduced-motion:reduce){#menu *,.knopf,.toast,#blende{animation:none!important;transition-duration:.01s!important}}

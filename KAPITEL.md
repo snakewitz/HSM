@@ -108,6 +108,7 @@ Neue Kapitel nutzen die Level-Nummern **ab 16** (11–15 ist das Piratenschiff).
 
 ## 8. Abnahme
 
+- [ ] `titel.js`: Diorama des Kapitels und sein Platz in der Titelszene (sonst erscheint nur ein Karton)
 - [ ] `node werkzeuge/raumpruefung.js 11 --bilder <ordner außerhalb des Projekts>`: kein ✗, jedes ! angesehen und begründet
 - [ ] Bilder leer, voll und bei Nacht neben dem Wohnzimmer verglichen: wirkt gleich voll, gleich detailliert, nichts sticht nachts heraus
 - [ ] mit echter Maus: Kiste ausräumen, Schublade und Schrank, Stapel, Kleiderstange, Bild aufhängen, Möbel an jede Wand schieben, R, F, Strg+Z

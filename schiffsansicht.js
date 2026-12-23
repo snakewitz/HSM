@@ -241,15 +241,15 @@ const ui=mk('div','',undefined,document.body); ui.id='schiff'; ui.hidden=true;
 const titel=mk('div','titel',undefined,ui), stand_=mk('div','stand',undefined,ui), werft=mk('div','werft',undefined,ui), zettel=mk('div','zettel','',ui), leiste_=mk('div','leiste',undefined,ui), gross=mk('div','gross',undefined,ui), vor=mk('div','vorhang auf','Das Schiff wird klargemacht …',ui); werft.hidden=true; zettel.hidden=true;
 const schleier=v=>vor.classList.toggle('auf',!v);
 const knopf=(txt,fn,p)=>{ const b=mk('button','',txt,p||leiste_); b.addEventListener('click',e=>{ e.stopPropagation(); audioInit(); fn(b); }); return b; };
-knopf('⬅ Zurück an Bord',()=>zu());
-const kSchnitt=knopf('Bordwand öffnen',()=>{ schneiden(schnittT>0?false:true); }), kWerft=knopf('🏴‍☠️ Flagge, Segel, Name',()=>{ werft.hidden=!werft.hidden; kWerft.classList.toggle('an',!werft.hidden); vorschau=!werft.hidden; if(vorschau) werftBau(); sfx.pop(); });
-const kNacht=knopf('🌙',()=>{ $('bNight').click(); nachtWechsel(); }), kFilm=knopf('▶ Ausfahrt',()=>ausfahrt()), kKarte=mk('button','','',leiste_); kKarte.disabled=true;
+knopf('Zurück an Bord',()=>zu());
+const kSchnitt=knopf('Bordwand öffnen',()=>{ schneiden(schnittT>0?false:true); }), kWerft=knopf('Flagge, Segel, Name',()=>{ werft.hidden=!werft.hidden; kWerft.classList.toggle('an',!werft.hidden); vorschau=!werft.hidden; if(vorschau) werftBau(); sfx.pop(); });
+const kNacht=knopf('Licht aus',()=>{ $('bNight').click(); nachtWechsel(); }), kFilm=knopf('Ausfahrt',()=>ausfahrt()), kKarte=mk('button','','',leiste_); kKarte.disabled=true;
 const raumName=n=>LEVELS[n].title.split(' · ').pop();
 const prozent=n=>{ if(fertig(n)) return 100; const l=S.levels[n]; if(!l) return 0; const q=(l.queue||[]).length, i=(l.items||[]).length+(l.mobel||[]).length; return i+q?Math.round(i/(i+q)*100):0; };
 function anzeigen(){
   const k=anzahl(), s=S_.stand(); titel.textContent=''; mk('b','',s.name,titel); mk('span','',k>=5?'Alle Räume sind bereit. Leinen los!':k+' von 5 Räumen fertig',titel);
   stand_.textContent=''; RAEUME().slice().reverse().forEach(n=>{ const b=knopf('',()=>{ const o=levelIdx!==n; zu(); if(o) loadLevel(n); },stand_), p=prozent(n); mk('i','',fertig(n)?'🏮':'·',b); const t=mk('span','',raumName(n),b); mk('small','',fertig(n)?'fertig':p?p+' % eingeräumt':'noch leer',t); b.classList.toggle('fertig',fertig(n)); });
-  kKarte.textContent='🗺️ '+S_.teile()+'/5'; kKarte.title='Gefundene Teile der Schatzkarte'; kFilm.style.display=k>=5?'':'none'; kNacht.textContent=S.night?'☀️':'🌙'; kSchnitt.textContent=schnittT>0?'Bordwand schließen':'Bordwand öffnen'; kSchnitt.classList.toggle('an',schnittT>0); licht();
+  kKarte.textContent='Schatzkarte '+S_.teile()+'/5'; kKarte.title='Gefundene Teile der Schatzkarte'; kFilm.style.display=k>=5?'':'none'; kNacht.textContent=S.night?'Licht an':'Licht aus'; kSchnitt.textContent=schnittT>0?'Bordwand schließen':'Bordwand öffnen'; kSchnitt.classList.toggle('an',schnittT>0); licht();
 }
 async function nachtWechsel(){ stimmung(); await raeumeHolen(); schleier(false); anzeigen(); }
 function schneiden(v){ schnittT=v?30:-30; anzeigen(); if(!muted){ noise(1.2,0.16,'lowpass',500,0,0.4); [0,0.18,0.36,0.55].forEach((d,i)=>tone('triangle',150-i*12,90,0.16,0.12,d)); } }
@@ -326,12 +326,12 @@ function filmEnde(){ film=null; ui.classList.remove('film'); gross.classList.rem
 STICKERS.push(['schiff','🏴‍☠️','Leinen los!','Alle fünf Räume des Piratenschiffs einrichten'],['schatz','💰','Schatzfinder','Die Schatzkarte vollenden und die große Truhe öffnen']);
 
 /* ---------- Knopf und Auslöser ---------- */
-const kS=document.createElement('button'); kS.id='bSchiff'; kS.textContent='⛵'; kS.title='Das ganze Schiff (V)'; kS.addEventListener('click',e=>{ e.stopPropagation(); auf(); }); $('tlhead').insertBefore(kS,($('bKat')||$('bSave')).nextSibling);
+const kS=document.createElement('button'); kS.id='bSchiff'; kS.innerHTML=HSM_PAPIER.icon('schiff'); kS.title='Das ganze Schiff (V)'; kS.addEventListener('click',e=>{ e.stopPropagation(); auf(); }); $('tlhead').insertBefore(kS,($('bKat')||$('bSave')).nextSibling);
 const kZeigen=()=>{ kS.style.display=imSchiff()?'':'none'; };
 let warFertig=-1, warte=0;
 { const l=loadLevel; loadLevel=function(n){ if(offen&&!laedt) zu(); l(n); kZeigen(); if(!laedt) warFertig=imSchiff()?anzahl():-1; }; }
 setInterval(()=>{ if(!loaded||laedt||offen||document.body.classList.contains('menu')) return; kZeigen(); if(!imSchiff()) return; const k=anzahl(); if(warFertig>=0&&k>warFertig){ kS.classList.remove('neu'); void kS.offsetWidth; kS.classList.add('neu'); warFertig=k; if(k>=5) warte=6; } if(k>=5&&!S_.stand().fahrt&&(warte=(warte||4)-1)<=0&&!dragging&&!petDrag) auf({film:true}); },1000);
 kZeigen();
-function schatz(){ award('schatz'); setTimeout(()=>{ const el=document.createElement('div'); el.className='panel toast'; el.textContent='💰 Schatzgold für Flagge und Segel ist jetzt in der Werft'; document.body.appendChild(el); setTimeout(()=>el.remove(),4500); },3200); }
+function schatz(){ award('schatz'); setTimeout(()=>{ const el=document.createElement('div'); el.className='panel toast'; el.textContent='Schatzgold für Flagge und Segel ist jetzt in der Werft'; document.body.appendChild(el); setTimeout(()=>el.remove(),4500); },3200); }
 return {auf,zu,ausfahrt,schatz,anzahl,ORT,MASTEN,KISTE,get offen(){ return offen; },_:{sz,cam,klapp,segelListe,set az(v){ az=azT=v; },set el(v){ el=elT=v; },set zo(v){ zo=zoT=v; },set schnitt(v){ schnitt=schnittT=v; },get film(){ return film; }}};
 })();

@@ -32,6 +32,8 @@ body.slide .mood,body.slide .pop,body.slide .toast,body.slide #nah,body.slide #h
 document.head.appendChild(css);
 
 /* ---------- Anzeige oben rechts / Hilfe ---------- */
+{ let alt=''; zeigeStand=function(d,t,l){ const k=d+'/'+t+'/'+l; if(k===alt) return; alt=k; const s=$('stat'); s.classList.toggle('voll',d===t&&t>0);
+  s.innerHTML='<span>'+d+' / '+t+'</span><span class="strich"><i style="width:'+(t?Math.min(100,d/t*100):0)+'%"></i></span>'+(l<0?'':'<span class="leck" title="Leckerli (Rechtsklick auf den Boden)">'+HSM_PAPIER.icon('knochen')+l+'</span>'); }; }
 document.body.appendChild($('help'));
 const hilfe=()=>ls.get('hsm-hilfe')==='1';
 document.body.classList.toggle('hilfe',hilfe());

@@ -220,6 +220,7 @@ saveGame=function(){ _saveGame(); if(levelIdx===TUT&&loaded){ S.level=tut?tut.ba
 const _loadLevel=loadLevel;
 loadLevel=function(n){
   if(tut&&n!==TUT){ stopDemo(); ls.set(TDONE,'1'); tut=null; card.hidden=true; document.body.classList.remove('tut'); }
+  if(n!==levelIdx) thumb();   // Bild für die Raumkarten
   _loadLevel(n);
 };
 
@@ -517,42 +518,10 @@ async function dUndo(r){
    Hauptmenü
    ========================================================= */
 const menu=document.createElement('div'); menu.id='menu'; menu.hidden=true; document.body.appendChild(menu);
-let open=false, view='main', confirmDel=0;
+let open=false, view='main', confirmDel=0, wo='titel', kapI=0, optTab='ton', gehtRein=false;   // wo: 'titel' = Startseite mit der Szene aus titel.js, 'pause' = Zettel im Raum
+const TI=()=>window.HSM_TITEL, {icon,klang}=HSM_PAPIER;
 const css=document.createElement('style');
 css.textContent=`
-#menu{position:fixed;inset:0;z-index:30;display:flex;align-items:center;justify-content:center;overflow:auto;
-  background:radial-gradient(ellipse at 50% 45%,rgba(28,22,48,.15) 0%,rgba(20,15,36,.72) 75%);backdrop-filter:blur(1.5px);-webkit-backdrop-filter:blur(1.5px);
-  padding:calc(16px + env(safe-area-inset-top)) 16px calc(16px + env(safe-area-inset-bottom));box-sizing:border-box;touch-action:manipulation}
-#menu[hidden]{display:none}
-#menu .mbox{display:flex;flex-direction:column;align-items:stretch;gap:12px;width:min(360px,88vw);margin:auto}
-#menu .wide{width:min(940px,94vw)}
-#menu h1{font:900 46px/1.02 "Nunito","Segoe UI",system-ui,sans-serif;text-align:center;margin:0 0 2px;color:#fff3d6;letter-spacing:.5px;
-  text-shadow:0 3px 0 #b49cf0,0 6px 0 #6a54a8,0 9px 0 #1b1432,0 0 30px rgba(255,216,107,.35)}
-#menu h2{font-size:24px;margin:0;color:#fff3d6;text-shadow:0 2px 0 #1b1432}
-#menu .sub{text-align:center;margin:4px 0 10px;color:#e4dbff;font-size:14px;font-weight:700;text-shadow:0 1px 3px #1b1432}
-#menu button{font-size:18px;padding:13px 18px;border-radius:14px;box-shadow:0 4px 0 #9d8bd6}
-#menu button:disabled{opacity:.45;cursor:default}
-#menu button.big{background:#ffd86b;box-shadow:0 4px 0 #c79a2a;font-size:22px;padding:15px 18px}
-#menu .row{display:flex;gap:10px} #menu .row button{flex:1;font-size:15px;padding:10px}
-#menu .ver{text-align:center;font-size:11px;opacity:.55;margin-top:2px}
-#menu .top{display:flex;align-items:center;gap:14px;margin-bottom:6px} #menu .top button{font-size:15px;padding:9px 14px}
-#menu .cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:14px}
-#menu .card{background:rgba(30,22,52,.93);border:2px solid #8f7ccf;border-radius:16px;padding:12px;display:flex;flex-direction:column;gap:8px;position:relative}
-#menu .card.on{border-color:#ffd86b}
-#menu .pic{height:120px;border-radius:11px;display:flex;align-items:center;justify-content:center;font-size:52px;background-size:cover;background-position:center;box-shadow:inset 0 0 0 1px rgba(255,255,255,.08)}
-#menu .card b{font-size:17px} #menu .card small{font-size:13px;color:#d5c9f5;line-height:1.45}
-#menu .rooms{display:grid;grid-template-columns:1fr;gap:6px}
-#menu .rooms button{font-size:14px;padding:8px 10px;text-align:left;display:flex;justify-content:space-between}
-#menu .rooms button.cur{background:#ffd86b;box-shadow:0 3px 0 #c79a2a}
-#menu .lock{position:absolute;inset:0;border-radius:14px;background:rgba(20,15,36,.72);display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:20px;gap:6px;font-weight:800}
-#menu .lock span{font-size:44px}
-#menu .acts{display:flex;gap:8px;margin-top:auto} #menu .acts button{flex:1;font-size:15px;padding:10px}
-#menu .acts button.del{flex:0 0 auto;background:#ffd0d8;box-shadow:0 3px 0 #c07a8a}
-#menu .acts button.del.sure{flex:1;background:#e0425a;color:#fff;box-shadow:0 3px 0 #8a1f33}
-#menu .test{align-self:center;font-size:13px;padding:7px 12px;opacity:.85}
-#menu .reset{margin-top:4px;font-size:12px;padding:6px 11px;opacity:.7} #menu .reset.sure{opacity:1;background:#e0425a;color:#fff;box-shadow:0 3px 0 #8a1f33}
-body.menu #tl,body.menu #tr,body.menu #hand,body.menu #tip,body.menu .mood,body.menu #nah,body.menu #tut,body.menu .toast,body.menu #album{display:none!important}
-#bMenu,#bSave{font-size:15px;padding:3px 9px;margin-right:4px;align-self:center}
 #tut{left:50%;top:calc(12px + env(safe-area-inset-top));transform:translateX(-50%);z-index:8;min-width:260px;max-width:calc(100vw - 32px);box-sizing:border-box;padding:9px 104px 11px;border-color:#ffd86b;text-align:center}
 #tut .dots{display:flex;gap:5px;justify-content:center;margin:0 0 6px}
 #tut .d{width:8px;height:8px;background:#4a3f70;box-shadow:inset 0 0 0 1px #8f7ccf} #tut .d.done{background:#8dffb0;box-shadow:none} #tut .d.cur{background:#ffd86b;box-shadow:none}
@@ -583,52 +552,6 @@ body.menu #tl,body.menu #tr,body.menu #hand,body.menu #tip,body.menu .mood,body.
 .hl-demo{outline:3px solid #ffd86b!important;outline-offset:2px}
 body.menu #demo{display:none}
 body.tut .toast{margin-top:92px}
-@media (max-width:700px){ #menu h1{font-size:34px} }
-#menu{animation:mFade .28s ease-out}
-@keyframes mFade{from{opacity:0}to{opacity:1}}
-#menu .mbox.in{animation:mIn .32s cubic-bezier(.2,.9,.3,1.15)}
-@keyframes mIn{from{opacity:0;transform:translateY(10px) scale(.98)}to{opacity:1;transform:none}}
-#menu .mbox{gap:10px}
-#menu button{transition:transform .16s cubic-bezier(.3,1.6,.5,1),box-shadow .16s,background .2s,opacity .2s,filter .2s}
-@media (hover:hover){ #menu button:not(:disabled):hover{transform:translateY(-2px);filter:brightness(1.06);box-shadow:0 6px 0 #9d8bd6}
-  #menu button.big:not(:disabled):hover{box-shadow:0 6px 0 #c79a2a} }
-#menu button:not(:disabled):active{transform:translateY(3px) scale(.985);box-shadow:0 1px 0 #9d8bd6;transition-duration:.05s}
-#menu button.big{font-size:24px;padding:17px 18px;margin-bottom:4px}
-#menu .dez{display:flex;flex-wrap:wrap;justify-content:center;gap:6px;margin:6px -40px 0}
-#menu .dez button,#menu button.dezent{font-size:13px;padding:6px 11px;border-radius:10px;background:rgba(241,232,255,.14);color:#f1e8ff;box-shadow:none;opacity:.6}
-#menu .dez button:hover,#menu button.dezent:hover{opacity:1;box-shadow:none;background:rgba(241,232,255,.24)}
-#menu button.dezent{align-self:center;margin-top:4px}
-#menu button.sure{opacity:1!important;background:#e0425a!important;color:#fff!important;box-shadow:0 3px 0 #8a1f33!important}
-#menu .top button.back{font-size:18px;padding:6px 13px;border-radius:12px}
-#menu .sec{background:rgba(30,22,52,.72);border-radius:14px;padding:10px 12px 12px;display:flex;flex-direction:column;gap:8px}
-#menu .st{font-size:11px;font-weight:900;letter-spacing:1.2px;text-transform:uppercase;color:#b9a9ec;opacity:.85}
-#menu .hint{margin:0;font-size:12px;color:#d5c9f5;opacity:.7;line-height:1.4}
-#menu .grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
-#menu button.soft,#menu button.tg{font-size:14px;padding:9px 12px;border-radius:11px;box-shadow:0 3px 0 #9d8bd6}
-#menu button.tg{display:flex;align-items:center;justify-content:space-between;gap:10px;text-align:left}
-#menu button.tg i{flex:0 0 auto;width:30px;height:16px;border-radius:9px;background:#b9a9ec;position:relative;transition:background .2s}
-#menu button.tg i::after{content:'';position:absolute;left:2px;top:2px;width:12px;height:12px;border-radius:50%;background:#fff;transition:transform .22s cubic-bezier(.3,1.6,.5,1)}
-#menu button.tg.on i{background:#6fd58f} #menu button.tg.on i::after{transform:translateX(14px)}
-#menu .vol{display:flex;align-items:center;gap:10px;font-size:14px;font-weight:800;transition:opacity .2s}
-#menu .vol>span{width:62px} #menu .vol.mute input{opacity:.4}
-#menu .vol input{flex:1;-webkit-appearance:none;appearance:none;height:8px;border-radius:5px;outline:none;cursor:pointer;
-  background:linear-gradient(90deg,#ffd86b 0,#ffd86b var(--v,50%),#4a3f70 var(--v,50%))}
-#menu .vol input::-webkit-slider-thumb{-webkit-appearance:none;width:18px;height:18px;border-radius:50%;background:#fff3d6;box-shadow:0 2px 0 #9d8bd6;transition:transform .15s}
-#menu .vol input::-moz-range-thumb{width:18px;height:18px;border:0;border-radius:50%;background:#fff3d6;box-shadow:0 2px 0 #9d8bd6}
-#menu .vol input:active::-webkit-slider-thumb{transform:scale(1.25)}
-#menu button.mini{font-size:12px;padding:4px 0;width:42px;border-radius:8px;box-shadow:0 2px 0 #9d8bd6}
-#menu button.mini.off{background:#4a3f70;color:#d5c9f5;box-shadow:0 2px 0 #2a2145}
-#menu .adm{font-family:ui-monospace,Menlo,Consolas,monospace;width:min(760px,94vw);display:grid;grid-template-columns:1fr 1fr;gap:10px;align-items:start}
-#menu .adm .top{grid-column:1/-1} #menu .adm .sec{gap:6px}
-#menu .adm button.soft,#menu .adm button.tg{font-size:12px;padding:7px 9px}
-#menu .adm .lv button{font-size:12px;padding:6px 0}
-#menu .adm .st{text-transform:none;letter-spacing:0}
-#menu .lv{display:grid;grid-template-columns:repeat(5,1fr);gap:6px} #menu .lv button{font-size:14px;padding:7px 0}
-#menu .lv button.cur{background:#ffd86b;box-shadow:0 3px 0 #c79a2a}
-#menu input.pw{font:800 16px ui-monospace,monospace;padding:11px 13px;border-radius:12px;border:2px solid #8f7ccf;background:#1e1634;color:#fff;outline:none}
-#menu input.pw:focus{border-color:#ffd86b}
-#menu input.pw.shake{animation:shake .3s}
-@keyframes shake{25%{transform:translateX(-6px)}75%{transform:translateX(6px)}}
 `;
 document.head.appendChild(css);
 
@@ -639,124 +562,149 @@ function slotData(n){
   try{ return JSON.parse(ls.get('hsm-save-'+n)); }catch(e){ return null; }
 }
 const hasProgress=s=>!!s&&(Object.entries(s.levels||{}).some(([k,l])=>+k!==TUT&&l&&((l.items&&l.items.some(e=>!(ITEMDEF[e.t]&&ITEMDEF[e.t].rueckzug)))||(l.mobel&&l.mobel.length)||(l.licht&&l.licht.length)))||Object.keys(s.stickers||{}).length>0);
+const bilder=()=>{ try{ return JSON.parse(ls.get('hsm-bilder-'+SLOT))||{}; }catch(e){ return {}; } };   // letztes Bild je Raum für die Karten
 function thumb(){
-  if(!loaded) return;
+  if(!loaded||TI()&&TI().an) return;
   try{
     renderer.render(scene,camera);
     const W=260, H=Math.round(W*innerHeight/innerWidth), c=document.createElement('canvas'); c.width=W; c.height=H;
     const g=c.getContext('2d'), col_=LEVELS[levelIdx].bg.split(','); g.fillStyle=col_[1]; g.fillRect(0,0,W,H); g.fillStyle='rgba(8,7,20,'+nachtTief()+')'; g.fillRect(0,0,W,H); g.drawImage(canvas,0,0,W,H);
     const lv=levelIdx===TUT?(tut?tut.back:S.level):levelIdx;
-    if(levelIdx!==TUT) ls.set('hsm-info-'+SLOT,JSON.stringify({img:c.toDataURL('image/jpeg',0.72),date:new Date().toLocaleDateString('de-DE'),level:lv}));
+    const img=c.toDataURL('image/jpeg',0.72);
+    if(levelIdx!==TUT){ const a=bilder(); a[levelIdx]=img; ls.set('hsm-bilder-'+SLOT,JSON.stringify(a)); ls.set('hsm-info-'+SLOT,JSON.stringify({img,date:new Date().toLocaleDateString('de-DE'),level:lv})); }
   }catch(e){}
 }
 addEventListener('pagehide',thumb);
 document.addEventListener('visibilitychange',()=>{ if(document.hidden) thumb(); });
 
 function el(tag,cls,txt,parent){ const e=document.createElement(tag); if(cls) e.className=cls; if(txt!==undefined) e.textContent=txt; if(parent) parent.appendChild(e); return e; }
-function btn(txt,fn,parent,cls){ const b=el('button',cls||'',txt,parent); b.onclick=e=>{ e.stopPropagation(); audioInit(); sfx.pop(); fn(b); }; return b; }
+// Knopf mit Zeichen; klein = zweite Zeile. Klänge kommen aus papier.js
+function btn(txt,fn,parent,cls,zeichen,klein){
+  const b=el('button',cls||'knopf',undefined,parent); if(zeichen) b.innerHTML=icon(zeichen); const t=el('span','',txt,b); if(klein) el('small','',klein,t);
+  b.onclick=e=>{ e.stopPropagation(); audioInit(); fn(b,t); }; return b;
+}
+const rund=(zeichen,titel,fn,parent)=>{ const b=btn('',fn,parent,'rund',zeichen); b.lastChild.remove(); b.title=titel; b.setAttribute('aria-label',titel); return b; };
+const geh=v=>{ view=v; confirmDel=0; render(); };
+const zurueck=()=>{ if(view==='admin') closeMenu(); else geh('main'); };
+const aktLevel=()=>levelIdx===TUT?(tut?tut.back:S.level):levelIdx;
 let shownView=null, adminMsg='', admin=false, sureReset=false, sureRestart=false, sureAlt=false;
 function render(){
-  menu.innerHTML='';
-  const v=view; render0();
-  const box=menu.firstChild; if(box&&v!==shownView){ box.classList.add('in'); } shownView=v;
+  const v=wo+view, neu=v!==shownView; shownView=v; if(view!=='main'&&neu) klang.blatt();
+  if(view!=='optionen') sureRestart=false; if(view!=='admin') sureReset=false;
+  menu.innerHTML=''; menu.className=wo; if(TI()&&TI().an) TI().kapitel(view==='kapitel'?kapI:null);
+  render0(); const box=menu.querySelector('.blatt,.start'); if(box&&!neu) box.classList.add('ruhig');
 }
 function render0(){
-  if(view==='kapitel') return renderChapters();
+  if(view==='kapitel') return wo==='titel'?renderChapters():renderRaeume();
   if(view==='slots') return renderSlots();
   if(view==='optionen') return renderOptions();
+  if(view==='album') return renderAlbum();
   if(view==='admin') return admin?renderAdmin():renderPw();
-  sureReset=sureRestart=false;
-  const box=el('div','mbox',undefined,menu);
-  el('h1','','Home Sweet Mess',box);
-  const cur=levelIdx===TUT?(tut?tut.back:S.level):levelIdx;
-  el('p','sub','Spielstand '+SLOT+' · Kapitel '+chapterOf(cur)+' · '+roomTitle(cur),box);
-  const fresh=!hasProgress(S);
-  btn(tut?'▶ Weiter im Tutorial':fresh?'▶ Spielen':'▶ Weiterspielen',play,box,'big');
-  btn('Kapitel',()=>{ view='kapitel'; render(); },box);
-  btn('Einstellungen',()=>{ view='optionen'; render(); },box);
-  btn('Spielstände',()=>{ view='slots'; confirmDel=0; render(); },box);
-  const row=el('div','dez',undefined,box);
-  btn('🎓 Tutorial',startTutorial,row);
-  btn('💾 Speichern',b=>{ saveNow(false); b.textContent='✓ Gespeichert'; b.disabled=true; setTimeout(()=>{ if(b.isConnected){ b.textContent='💾 Speichern'; b.disabled=false; } },1600); },row);
-  btn('⭐ Album',()=>{ closeMenu(); $('bAlbum').click(); },row);
-  btn('📷 Foto',()=>{ closeMenu(); setTimeout(()=>$('bPhoto').click(),60); },row);
-  el('div','ver',$('ver').textContent,box);
+  return wo==='titel'?renderStart():renderPause();
 }
-function head(box,title){ const t=el('div','top',undefined,box); btn('←',()=>{ if(view==='admin') closeMenu(); else { view='main'; render(); } },t,'back'); el('h2','',title,t); }
-function sec(box,t){ const s=el('div','sec',undefined,box); el('div','st',t,s); return s; }
-function toggle(parent,label,on,fn){ const b=btn('',fn,parent,'tg'+(on?' on':'')); el('span','',label,b); el('i','',undefined,b); return b; }
-/* Einstellungen (gelten für das ganze Gerät) */
+/* Blatt Papier mit Kopfzeile; im Titel links, in der Pause ebenso */
+function blatt(titel,cls){
+  const h=el('div',wo==='titel'?'links':'',undefined,menu), box=el('div','blatt band fang '+(wo==='pause'?'pauseblatt ':'')+(cls||''),undefined,h);
+  const k=el('div','kopf',undefined,box); rund('zurueck','Zurück (Esc)',zurueck,k); el('h2','',titel,k); return el('div','rollt',undefined,box);
+}
+/* ---------- Startseite ---------- */
+function logo(parent){
+  const h=el('h1','logo fang',undefined,parent), L=[]; h.setAttribute('aria-label','Home Sweet Mess'); h.title='Aufräumen?';
+  for(const [c,t] of [['z1','Home Sweet'],['z2','Mess']]){ const z=el('span',c+' band',undefined,h); for(const q of t){ const i=el('i','',q,z); i.setAttribute('aria-hidden','true'); L.push(i); } }
+  const ruhe=()=>L.slice(10).forEach((i,k)=>{ i.style.setProperty('--r',[-5,4,-3,6][k]+'deg'); i.style.setProperty('--y',[1,-2,2,-1][k]+'px'); }); ruhe();
+  let lauf=0;   // Klick: die Buchstaben purzeln durcheinander und räumen sich von selbst wieder auf
+  h.addEventListener('click',()=>{ audioInit(); if(lauf) return; lauf=1; klang.band(); klang.plopp();
+    L.forEach(i=>{ i.style.setProperty('--x',rnd(-46,46)+'px'); i.style.setProperty('--y',rnd(-22,64)+'px'); i.style.setProperty('--r',rnd(-150,150)+'deg'); });
+    L.forEach((i,k)=>setTimeout(()=>{ i.style.setProperty('--x','0px'); i.style.setProperty('--y','0px'); i.style.setProperty('--r','0deg'); if(AC&&!muted&&i.textContent.trim()) tone('triangle',[392,440,494,587,659,784][k%6]*(k>9?2:1),null,0.16,0.07); if(k===L.length-1){ ruhe(); lauf=0; } },850+k*85)); });
+}
+function renderStart(){
+  const box=el('div','start',undefined,menu); logo(box);
+  const cur=aktLevel(), fresh=!hasProgress(S);
+  btn(tut?'Weiter im Tutorial':fresh?'Spielen':'Weiterspielen',play,box,'knopf haupt band fang','spielen',fresh?'Ein neues Zuhause wartet':roomTitle(cur)+' · Spielstand '+SLOT);
+  btn('Kapitel',()=>{ kapI=chapterOf(cur)-1; geh('kapitel'); },box,'knopf fang','kapitel');
+  btn('Spielstände',()=>geh('slots'),box,'knopf fang','staende');
+  btn('Einstellungen',()=>geh('optionen'),box,'knopf fang','einstellungen');
+  const r=el('div','knopfreihe',undefined,box);
+  btn('Album',()=>geh('album'),r,'knopf klein fang','album'); btn('Tutorial',()=>insSpiel(0,startTutorial),r,'knopf klein fang','tutorial');
+  [...box.children].forEach((e,i)=>e.style.setProperty('--i',i));
+  el('div','fassung',$('ver').textContent,menu);
+}
+/* ---------- Pause: Zettel im Raum ---------- */
+function renderPause(){
+  const box=el('div','blatt band fang pauseblatt schmal',undefined,menu), l=el('div','liste',undefined,box);
+  const z=(t,fn,i,taste,c)=>{ const b=btn(t,fn,l,'zettelknopf'+(c||''),i); if(taste&&!TABLET) el('kbd','',taste,b); return b; };
+  z(tut?'Weiter im Tutorial':'Weiter',closeMenu,'spielen','Esc',' haupt');
+  z('Räume',()=>geh('kapitel'),'kapitel'); z('Einstellungen',()=>geh('optionen'),'einstellungen'); z('Album',()=>geh('album'),'album');
+  z('Foto machen',()=>{ closeMenu(); setTimeout(()=>$('bPhoto').click(),60); },'foto','O');
+  z('Speichern',(b,t)=>{ saveNow(false); klang.stempel(); t.textContent='Gespeichert'; b.disabled=true; setTimeout(()=>{ if(b.isConnected){ t.textContent='Speichern'; b.disabled=false; } },1500); },'speichern','Strg S');
+  el('hr','',undefined,l); z('Zum Hauptmenü',zumTitel,'haus');
+}
+function sec(box,t){ const s=el('div','sec',undefined,box); el('h3','',t,s); return s; }
+function toggle(parent,label,on,fn,klein){ const b=btn(label,()=>{ klang.schalter(!on); fn(); },parent,'zeile tippt'+(on?' an':''),'',klein); el('i','schalter',undefined,b); b.setAttribute('role','switch'); b.setAttribute('aria-checked',on); return b; }
+/* ---------- Einstellungen (gelten für das ganze Gerät) ---------- */
 function renderOptions(){
-  const box=el('div','mbox',undefined,menu); head(box,'Einstellungen');
-  const UI=window.HSM_UI;
-  let s=sec(box,'Lautstärke');
-  if(UI) for(const [k,lab,isOn,flip] of [['sfx','Klänge',()=>!muted,()=>setMuted(!muted)],['mus','Musik',()=>S.music,()=>$('bMusic').click()]]){
-    const r=el('div','vol',undefined,s); el('span','',lab,r);
-    const inp=el('input','',undefined,r); inp.type='range'; inp.min=0; inp.max=100; inp.value=Math.round(UI.vol[k]*100);
+  const s=blatt('Einstellungen'), box=s.parentNode, UI=window.HSM_UI, r0=el('div','reiterzeile'); box.insertBefore(r0,s);
+  for(const [k,t,i] of [['ton','Ton','ton'],['bild','Bild','bild'],['steuerung','Steuerung','steuerung']]) btn(t,()=>{ optTab=k; sureRestart=false; render(); },r0,'reiter'+(optTab===k?' an':''),i);
+  if(optTab==='ton'&&UI) for(const [k,lab,isOn,flip] of [['sfx','Klänge',()=>!muted,()=>setMuted(!muted)],['mus','Musik',()=>S.music,()=>$('bMusic').click()]]){
+    const r=el('div','zeile'+(isOn()?' an':' stumm'),undefined,s); el('span','',lab,r);
+    const inp=el('input','',undefined,r); inp.type='range'; inp.min=0; inp.max=100; inp.value=Math.round(UI.vol[k]*100); inp.setAttribute('aria-label',lab);
     const fill=()=>inp.style.setProperty('--v',inp.value+'%'); fill();
-    inp.oninput=()=>{ audioInit(); UI.setVol(k,inp.value/100); fill(); };
-    inp.onchange=()=>{ try{ sfx.pop(); }catch(e){} };
-    const t=btn(isOn()?'an':'aus',()=>{ flip(); t.textContent=isOn()?'an':'aus'; t.classList.toggle('off',!isOn()); r.classList.toggle('mute',!isOn()); },r,'mini'+(isOn()?'':' off'));
-    r.classList.toggle('mute',!isOn());
+    inp.oninput=()=>{ audioInit(); UI.setVol(k,inp.value/100); fill(); }; inp.onchange=()=>klang.plopp();
+    const t=el('button','schalter',undefined,r); t.style.cssText='border:0;padding:0;cursor:pointer'; t.setAttribute('aria-label',lab+' an oder aus');
+    t.onclick=()=>{ audioInit(); flip(); klang.schalter(isOn()); r.className='zeile'+(isOn()?' an':' stumm'); };
   }
-  s=sec(box,'Darstellung');
-  const g=el('div','grid',undefined,s);
-  toggle(g,'Pixel-Look',pixel,()=>{ $('bPix').click(); render(); });
-  toggle(g,'Nacht',!!S.night,()=>{ $('bNight').click(); render(); });
-  if(window.HSM_SCHIFF&&kapOffen(kapVon(11))){ toggle(g,'Schiff schaukelt',SCHIFF.schaukeln.an,()=>{ SCHIFF.schaukeln.setzen(!SCHIFF.schaukeln.an); render(); }); }
-  btn('🎨 Raum-Thema wechseln',()=>$('bStyle').click(),s,'soft');
-  s=sec(box,'Steuerung');
-  const on=smoothTurn();
-  toggle(s,'Stufenlos drehen',on,()=>{ try{ localStorage.setItem('hsm-glatt',smoothTurn()?'0':'1'); }catch(e){} render(); });
-  el('p','hint',on?(window.HSM_PEN?'Die Drehknöpfe drehen in kleinen Schritten.':'R gedrückt halten dreht stufenlos, Shift+R andersherum.')
-    :(window.HSM_PEN?'Die Drehknöpfe drehen in 8 Stufen (45°).':'R dreht in 8 Stufen (45°), Shift+R andersherum.'),s);
-  if(UI) toggle(s,'Steuerungshilfe einblenden',UI.hilfe(),()=>{ UI.setHilfe(!UI.hilfe()); render(); });
-  if(!window.HSM_PEN&&window.HSM_CAM){
-    el('p','hint','Rechte Maustaste halten und nach oben oder unten ziehen kippt die Ansicht (links/rechts drehen: Q und E), ein Rechtsklick springt zurück zum Standardwinkel.',s);
-    const saved=b=>{ const t=b.textContent; b.textContent='✓ Gespeichert'; b.disabled=true; setTimeout(()=>{ if(b.isConnected){ b.textContent=t; b.disabled=false; } },1400); };
-    btn('Kamerawinkel-Standard überschreiben',b=>{ HSM_CAM.setDefault(); saved(b); },s,'soft');
-    btn('Reset',b=>{ HSM_CAM.reset(); saved(b); },s,'soft');
-    el('p','hint','Überschreiben: der aktuelle Winkel wird zum Standard. Reset: der Standard ist wieder der Winkel des Spiels.',s);
+  if(optTab==='bild'){
+    const d=document, voll=()=>!!(d.fullscreenElement||d.webkitFullscreenElement), E=d.documentElement;
+    if(E.requestFullscreen||E.webkitRequestFullscreen) toggle(s,'Vollbild',voll(),()=>{ const p=voll()?(d.exitFullscreen||d.webkitExitFullscreen).call(d):(E.requestFullscreen||E.webkitRequestFullscreen).call(E); Promise.resolve(p).catch(()=>{}).then(()=>setTimeout(()=>{ if(open&&view==='optionen') render(); },80)); });
+    toggle(s,'Pixel-Look',pixel,()=>{ $('bPix').click(); render(); });
+    if(wo==='pause') toggle(s,'Licht aus',!!S.night,()=>{ $('bNight').click(); render(); });
+    if(window.HSM_SCHIFF&&kapOffen(kapVon(11))) toggle(s,'Schiff schaukelt',SCHIFF.schaukeln.an,()=>{ SCHIFF.schaukeln.setzen(!SCHIFF.schaukeln.an); render(); });
+    if(wo==='pause'){ const k=el('div','kasten',undefined,s); btn('Raum-Thema wechseln',()=>$('bStyle').click(),k,'knopf klein mitte');
+      if(levelIdx!==TUT) btn(sureRestart?'Wirklich? Alles geht zurück in die Kisten':'Raum neu beginnen',()=>{ if(!sureRestart){ sureRestart=true; render(); return; } sureRestart=false; closeMenu(); $('bRestart').click(); },k,'knopf klein mitte'+(sureRestart?' sicher':''),'nochmal'); }
   }
-  if(levelIdx!==TUT){
-    const rs=btn(sureRestart?'Wirklich? Nochmal klicken – alles in diesem Raum geht zurück in die Kisten':'↺ Raum neu beginnen',()=>{
-      if(!sureRestart){ sureRestart=true; render(); return; }
-      sureRestart=false; closeMenu(); $('bRestart').click();
-    },box,'dezent'+(sureRestart?' sure':''));
+  if(optTab==='steuerung'){
+    toggle(s,'Stufenlos drehen',smoothTurn(),()=>{ try{ localStorage.setItem('hsm-glatt',smoothTurn()?'0':'1'); }catch(e){} render(); },window.HSM_PEN?(smoothTurn()?'Die Drehknöpfe drehen in kleinen Schritten.':'Die Drehknöpfe drehen in 8 Stufen.'):(smoothTurn()?'R gedrückt halten, mit Shift andersherum':'R dreht in 8 Stufen, mit Shift andersherum'));
+    if(UI) toggle(s,'Steuerungshilfe im Spiel',UI.hilfe(),()=>{ UI.setHilfe(!UI.hilfe()); render(); });
+    if(!window.HSM_PEN&&window.HSM_CAM){
+      const r=el('div','zeile',undefined,s), t=el('span','','Kamerawinkel',r); el('small','','Rechte Maustaste halten und hoch oder runter ziehen kippt die Ansicht. Ein Rechtsklick springt zum Standard zurück.',t);
+      const k=el('div','kasten',undefined,s), ok=fn=>(b,t_)=>{ fn(); klang.stempel(); const a=t_.textContent; t_.textContent='Gemerkt'; b.disabled=true; setTimeout(()=>{ if(b.isConnected){ t_.textContent=a; b.disabled=false; } },1300); };
+      btn('Jetzigen Winkel merken',ok(()=>HSM_CAM.setDefault()),k,'knopf klein mitte'); btn('Zurücksetzen',ok(()=>HSM_CAM.reset()),k,'knopf klein mitte');
+    }
   }
 }
+function renderAlbum(){ const s=blatt('Album','breit'); s.classList.add('album'); s.parentNode.style.width='min(860px,calc(100vw - 32px))'; drawAlbum(s); }
 /* Admin (Taste L, Passwort; nur für diese Sitzung) */
 function renderPw(){
-  const box=el('div','mbox adm',undefined,menu); head(box,'Admin');
+  const box=blatt('Admin');
   const inp=el('input','pw',undefined,box); inp.type='password'; inp.placeholder='Passwort'; inp.autocomplete='off';
-  const msg=el('p','hint','',box);
+  const msg=el('p','hinweis','',box);
   const go=()=>{ if(inp.value==='1234-admin'){ admin=true; render(); } else { msg.textContent='Falsch.'; inp.value=''; inp.classList.remove('shake'); void inp.offsetWidth; inp.classList.add('shake'); } };
   inp.addEventListener('keydown',e=>{ e.stopPropagation(); if(e.key==='Enter') go(); else if(e.key==='Escape'){ view='main'; render(); } });
-  btn('OK',go,box,'soft');
+  btn('OK',go,el('div','kasten',undefined,box),'knopf klein');
   setTimeout(()=>inp.focus(),30);
 }
 function renderAdmin(){
-  const box=el('div','mbox adm',undefined,menu); head(box,'Admin');
+  const box=el('div','teile',undefined,blatt('Admin','admin'));
   const a=actors[0], UI=window.HSM_UI, T=window.HSM_TIERE||{};
   let s=sec(box,'Fortschritt');
-  let r=el('div','grid',undefined,s);
+  let r=s;
   for(let k=1;k<KAPITEL.length;k++) toggle(r,'Kapitel '+(k+1)+' frei',kapOffen(k),()=>{ kapOeffnen(k,!kapOffen(k)); render(); });
   toggle(r,'Katalog komplett',!!S.katalog,()=>{ S.katalog=!S.katalog; persist(); if(window.HSM_KATALOG) HSM_KATALOG.knopf(); render(); });
-  btn(sureReset?'Wirklich ALLES löschen?':'Alles zurücksetzen',()=>{ if(!sureReset){ sureReset=true; render(); return; } resetAll(); },r,'soft'+(sureReset?' sure':''));
+  r=el('div','kasten',undefined,s); btn(sureReset?'Wirklich ALLES löschen?':'Alles zurücksetzen',()=>{ if(!sureReset){ sureReset=true; render(); return; } resetAll(); },r,'knopf klein'+(sureReset?' sicher':''));
   s=sec(box,'Raum');
   const AT=window.HSM_ADMIN_TOOLS;
-  if(AT){ r=el('div','grid',undefined,s);
+  if(AT){ r=el('div','kasten',undefined,s);
     for(const [k,t] of [['moebel','Alle Möbel aufstellen'],['einraeumen','Alles einräumen'],['alles','Raum komplett füllen'],['leeren','Raum leeren'],['leckerli','Leckerli auffüllen']])
-      btn(t,()=>{ let m; try{ m=AT[k](); }catch(e){ m='Fehler: '+e.message; } adminMsg=String(m==null?'':m); render(); },r,'soft');
-    if(adminMsg) el('p','hint',adminMsg,s); }
+      btn(t,()=>{ let m; try{ m=AT[k](); }catch(e){ m='Fehler: '+e.message; } adminMsg=String(m==null?'':m); render(); },r,'knopf klein');
+    if(adminMsg) el('p','hinweis',adminMsg,s); }
   s=sec(box,'Level laden');
   r=el('div','lv',undefined,s);
-  for(const [i,n] of alleRaeume().entries()){ const b=btn(String(i+1),()=>{ closeMenu(); if(levelIdx!==n) loadLevel(n); },r,n===levelIdx?'cur':''); b.title=roomTitle(n); }
+  for(const [i,n] of alleRaeume().entries()){ const b=btn(String(i+1),()=>{ closeMenu(); if(levelIdx!==n) loadLevel(n); },r,'knopf klein'+(n===levelIdx?' an':'')); b.title=roomTitle(n); }
   s=sec(box,'Tier'+(a?' · '+a.kind+' · '+a.state+' · '+Math.round(a.mood||0)+'%':''));
-  if(!a){ el('p','hint','Kein Tier im Raum.',s); return; }
+  if(!a){ el('p','hinweis','Kein Tier im Raum.',s); return; }
   if(UI) toggle(s,'Einfrieren',UI.frozen,()=>{ UI.frozen=!UI.frozen; render(); });
-  r=el('div','grid',undefined,s);
-  const act=(t,fn)=>btn(t,()=>{ if(a.state==='held') return; a.grace=0; fn(); closeMenu(); },r,'soft');
+  r=el('div','kasten',undefined,s);
+  const act=(t,fn)=>btn(t,()=>{ if(a.state==='held') return; a.grace=0; fn(); closeMenu(); },r,'knopf klein');
   const fail=t=>toast(t);
   if(a.kind==='vac'){
     act('🔌 Zur Ladestation',()=>{ if(!T.rest||!T.rest(a)) fail('Keine Ladestation im Raum'); });
@@ -771,65 +719,84 @@ function renderAdmin(){
       a.wp=a.flyer?{x:rnd(-2,3),y:a.kind==='eule'?1.6:0.8,z:rnd(0,3)}:nearestFree(rnd(-2,3),rnd(0,3),a.rad); a.state='toBeg'; });
     act('🍪 Leckerli hinlegen',()=>{ const p=nearestFree(a.x+rnd(-1.5,1.5),a.z+rnd(-1.5,1.5),0.3); addTreat(p.x,p.z); });
   }
-  r=el('div','grid',undefined,s);
-  btn('Aufmerksamkeit 0',()=>{ a.mood=0; a.grace=0; a.adminWild=true; render(); },r,'soft');
-  btn('Aufmerksamkeit 100',()=>{ a.mood=100; render(); },r,'soft');
+  r=el('div','kasten',undefined,s);
+  btn('Aufmerksamkeit 0',()=>{ a.mood=0; a.grace=0; a.adminWild=true; render(); },r,'knopf klein');
+  btn('Aufmerksamkeit 100',()=>{ a.mood=100; render(); },r,'knopf klein');
 }
 function toast(t){ const d=document.createElement('div'); d.className='panel toast'; d.textContent=t; document.body.appendChild(d); setTimeout(()=>d.remove(),1800); }
-function renderChapters(){
-  const box=el('div','mbox wide',undefined,menu); head(box,'Kapitel');
-  const cards=el('div','cards',undefined,box);
-  const chap=KAPITEL.map((c,k)=>({n:k+1,name:c.name,raeume:c.raeume,emoji:c.emoji,open:kapOffen(k),vor:k&&KAPITEL[k-1].name}));
-  const fotos=(window.HSM_FERTIG&&HSM_FERTIG.fotos)||{};
-  for(const c of chap){
-    const k=el('div','card'+(chapterOf(levelIdx)===c.n&&levelIdx!==TUT?' on':''),undefined,cards);
-    const pic=el('div','pic',c.emoji,k), bg=LEVELS[c.raeume[0]].bg.split(',');
-    const shot=c.raeume.map(n=>fotos[n]).find(f=>f&&f.img);
-    if(shot){ pic.textContent=''; pic.style.backgroundImage='url('+shot.img+')'; } else pic.style.background='radial-gradient(circle,'+bg[0]+','+bg[2]+')';
-    el('b','','Kapitel '+c.n+' · '+c.name,k);
-    const dn=c.raeume.filter(n=>S.stickers['done'+n]).length;
-    el('small','',dn+' von '+c.raeume.length+' Räumen fertig eingeräumt',k);
-    const rooms=el('div','rooms',undefined,k);
-    for(const [i,n] of c.raeume.entries()){
-      const b=btn('',()=>{ closeMenu(); if(levelIdx!==n) loadLevel(n); },rooms,n===levelIdx?'cur':'');
-      el('span','',(i+1)+' · '+roomTitle(n),b); el('span','',S.stickers['done'+n]?'✓':'',b); b.disabled=!c.open; }
-    if(!c.open){ const l=el('div','lock',undefined,k); el('span','','🔒',l); el('div','',c.n===2?'Räum erst alle Räume der 2000er fertig ein.':'Räum erst alle Räume von „'+c.vor+'“ fertig ein.',l); }
-  }
+/* ---------- Räume ---------- */
+const fortschritt=n=>{ if(S.stickers['done'+n]) return 100; const l=S.levels[n]; if(!l) return 0; const q=(l.queue||[]).length, i=(l.items||[]).filter(e=>!(ITEMDEF[e.t]&&ITEMDEF[e.t].rueckzug)).length+(l.mobel||[]).length; return i+q?Math.min(99,Math.round(i/(i+q)*100)):0; };
+function raumBild(n){ const f=((window.HSM_FERTIG&&HSM_FERTIG.fotos)||{})[n]; return f&&f.img||fortschritt(n)&&bilder()[n]||null; }
+function raumKarten(parent,k){
+  const r=el('div','raumreihe fang',undefined,parent);
+  KAPITEL[k].raeume.forEach((n,i)=>{ const b=el('button','raumkarte'+(n===levelIdx?' hier':''),undefined,r), p=el('span','bild',undefined,b), img=raumBild(n), f=fortschritt(n); b.style.setProperty('--i',i);
+    if(img) p.style.backgroundImage='url('+img+')'; else p.textContent=i+1;
+    el('b','',roomTitle(n),b); const q=el('span','balken',undefined,b); el('i','',undefined,q).style.width=f+'%'; b.title=f===100?'Fertig eingeräumt':f?f+' % eingeräumt':'Noch leer';
+    if(f===100) el('span','haken',undefined,b).innerHTML=icon('fertig');
+    b.onclick=e=>{ e.stopPropagation(); audioInit(); n===levelIdx&&wo==='pause'?closeMenu():insSpiel(n); }; });
 }
+const wieAuf=k=>'Noch eingepackt. Räum erst alle Räume von „'+KAPITEL[k-1].name+'“ fertig ein.';
+function blaettern(d){ const n=KAPITEL.length; kapI=(kapI+d+n)%n; klang.blatt(); render(); }
+function renderChapters(){   // Startseite: Diorama in der Mitte, hier nur Schild, Räume und Pfeile
+  const h=el('div','kapitelkopf fang',undefined,menu), sch=el('div','schild band',undefined,h); rund('zurueck','Zurück (Esc)',zurueck,sch); el('h2','','Kapitel',sch);
+  for(const [c,d,t] of [['l',-1,'Voriges Kapitel'],['r',1,'Nächstes Kapitel']]){ const b=el('button','blaettern fang knopfton '+c,undefined,menu); b.innerHTML=icon('zurueck'); b.title=t; b.setAttribute('aria-label',t); b.onclick=e=>{ e.stopPropagation(); audioInit(); blaettern(d); }; }
+  const box=el('div','kapitel',undefined,menu), c=KAPITEL[kapI], dn=c.raeume.filter(n=>S.stickers['done'+n]).length;
+  const s=el('div','kapname band',undefined,box); el('h2','',c.name,s); el('small','','Kapitel '+(kapI+1)+' · '+(kapOffen(kapI)?dn+' von '+c.raeume.length+' Räumen fertig':'verschlossen'),s);
+  if(kapOffen(kapI)) raumKarten(box,kapI); else { const z=el('div','nochzu',undefined,box); z.innerHTML=icon('schloss'); el('span','',wieAuf(kapI),z); }
+  const p=el('div','punkte',undefined,box); KAPITEL.forEach((_,i)=>el('i',i===kapI?'an':'',undefined,p));
+}
+function renderRaeume(){   // Pause: alle Räume auf einem Blatt
+  const s=blatt('Räume','breit');
+  KAPITEL.forEach((c,k)=>{ el('h3','',c.name,s); if(kapOffen(k)) raumKarten(s,k); else { const p=el('p','hinweis',wieAuf(k),s); p.style.marginBottom='18px'; } });
+}
+/* ---------- Spielstände ---------- */
 function renderSlots(){
-  const box=el('div','mbox wide',undefined,menu); head(box,'Spielstände');
-  const cards=el('div','cards',undefined,box);
+  const box=el('div','staende fang',undefined,menu), sch=el('div','schild band',undefined,box); rund('zurueck','Zurück (Esc)',zurueck,sch); el('h2','','Spielstände',sch);
+  const reihe=el('div','fotoreihe',undefined,box);
   for(let n=1;n<=3;n++){
     const s=slotData(n), act=n===+SLOT, has=hasProgress(s);
     let info=null; try{ info=JSON.parse(ls.get('hsm-info-'+n)); }catch(e){}
-    const k=el('div','card'+(act?' on':''),undefined,cards);
-    const pic=el('div','pic',has?'🏠':'✨',k);
-    if(info&&info.img&&has){ pic.textContent=''; pic.style.backgroundImage='url('+info.img+')'; } else pic.style.background='radial-gradient(circle,#4a3a78,#1c1630)';
-    el('b','','Spielstand '+n+(act?' · aktiv':''),k);
-    if(has){ const lv=act?(levelIdx===TUT?(tut?tut.back:S.level):levelIdx):(LEVELS[s.level]&&s.level!==TUT?s.level:0);
-      el('small','','Kapitel '+chapterOf(lv)+' · '+roomTitle(lv)+'\n',k);
-      el('small','',doneRooms(s)+' von '+alleRaeume().length+' Räumen fertig'+(info&&info.date?' · zuletzt '+info.date:''),k); }
-    else el('small','','Leer – hier beginnt ein neues Zuhause.',k);
-    const acts=el('div','acts',undefined,k);
-    if(act) btn('▶ Weiterspielen',play,acts);
-    else btn(has?'Laden':'Neu beginnen',()=>switchSlot(n),acts);
-    if(act&&ls.get('hsm-save-'+n+'-sicherung')){ const a=btn(sureAlt?'Wirklich zurückholen?':'↺ Vor dem Update',()=>{ if(!sureAlt){ sureAlt=true; render(); return; } sureAlt=false; altenStand(n); },acts,'del'+(sureAlt?' sure':'')); a.title='Den Stand von vor dem letzten Update zurückholen'; }
-    if(has||act&&ls.get('hsm-save-'+n)){ const d=btn(confirmDel===n?'Wirklich löschen?':'🗑',()=>{ if(confirmDel!==n){ confirmDel=n; render(); return; } deleteSlot(n); },acts,'del'+(confirmDel===n?' sure':'')); d.title='Spielstand löschen'; }
+    const k=el('div','foto band',undefined,reihe); k.style.setProperty('--dreh',[-1.6,.8,-.7][n-1]+'deg'); const pic=el('div','bild',undefined,k);
+    if(has&&info&&info.img) pic.style.backgroundImage='url('+info.img+')'; else pic.innerHTML=icon(has?'haus':'neu');
+    if(act) el('span','haken',undefined,k).innerHTML=icon('fertig');
+    el('b','','Spielstand '+n,k);
+    if(has){ const lv=act?aktLevel():(LEVELS[s.level]&&s.level!==TUT?s.level:0); el('small','',roomTitle(lv)+' · '+doneRooms(s)+' von '+alleRaeume().length+' Räumen fertig'+(info&&info.date?' · '+info.date:''),k); }
+    else el('small','','Leer. Hier beginnt ein neues Zuhause.',k);
+    const a=el('div','tun',undefined,k), frag=confirmDel===n, alt=act&&sureAlt;
+    if(!frag&&!alt) btn(act?(has?'Weiterspielen':'Spielen'):has?'Laden':'Neu beginnen',act?play:()=>switchSlot(n),a,'knopf'+(act?' haupt':''));
+    if(act&&!frag&&ls.get('hsm-save-'+n+'-sicherung')){ const q=btn(sureAlt?'Wirklich zurückholen?':'',()=>{ if(!sureAlt){ sureAlt=true; render(); return; } sureAlt=false; altenStand(n); },a,'knopf'+(sureAlt?' sicher':' eng'),'nochmal'); q.title='Den Stand von vor dem letzten Update zurückholen'; q.setAttribute('aria-label',q.title); }
+    if((has||act&&ls.get('hsm-save-'+n))&&!alt){ const q=btn(frag?'Wirklich löschen?':'',()=>{ if(confirmDel!==n){ confirmDel=n; render(); return; } deleteSlot(n); },a,'knopf'+(frag?' sicher':' eng'),'muell'); q.title='Spielstand löschen'; q.setAttribute('aria-label',q.title); }
+    if(frag||alt) btn('Nein',()=>{ confirmDel=0; sureAlt=false; render(); },a,'knopf eng');
+    a.querySelectorAll('.eng span:empty,.eng>span:empty').forEach(e=>e.remove());
   }
+}
+/* ---------- Wege zwischen Menü und Spiel ---------- */
+const blende=el('div','',undefined,document.body); blende.id='blende';
+const warte=ms=>new Promise(r=>setTimeout(r,ms)), bilder2=()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)));
+// Durch die Haustür (höchstens 2,3 s, auch auf langsamen Rechnern): Kamerafahrt der Titelszene, warme Blende, Raum. fn läuft statt des Ladens (Tutorial)
+async function insSpiel(n,fn){
+  if(gehtRein) return; gehtRein=true; menu.classList.add('weg'); if(!TI()||!TI().an) thumb();
+  try{ if(TI()&&TI().an) await Promise.race([TI().eintreten(kapVon(n)),warte(2300)]); }catch(e){ console.error(e); }
+  blende.classList.add('da'); await warte(130);
+  try{ closeMenu(); if(fn) fn(); else if(levelIdx!==n) loadLevel(n); await bilder2(); } finally{ blende.classList.remove('da'); menu.classList.remove('weg'); gehtRein=false; }
+}
+async function zumTitel(){
+  if(gehtRein) return; gehtRein=true; saveGame(); thumb(); blende.classList.add('da'); await warte(140);
+  try{ wo='titel'; view='main'; if(TI()) TI().auf(); render(); await bilder2(); } finally{ blende.classList.remove('da'); gehtRein=false; }
 }
 // Stand von vor dem letzten Update zurückholen; der jetzige wird dabei zur Sicherung
 function altenStand(n){
   const k='hsm-save-'+n, alt=ls.get(k+'-sicherung'); if(!alt) return; if(n===+SLOT) saveGame(); const jetzt=ls.get(k);
   loaded=false; ls.set(k,alt); if(jetzt) ls.set(k+'-sicherung',jetzt); try{ sessionStorage.setItem('hsm-direkt','1'); }catch(e){} location.reload();
 }
-function play(){ closeMenu(); if(!tut&&!ls.get(TDONE)&&!hasProgress(S)) startTutorial(); }
+function play(){ insSpiel(aktLevel(),tut?()=>{}:!ls.get(TDONE)&&!hasProgress(S)?startTutorial:null); }
 function switchSlot(n){
   saveGame(); thumb(); ls.set('hsm-slot',String(n)); try{ sessionStorage.setItem('hsm-direkt','1'); }catch(e){}
   loaded=false; location.reload();
 }
 function deleteSlot(n){
   confirmDel=0;
-  for(const k of ['hsm-save-','hsm-fotos-','hsm-info-','hsm-ver-']) ls.del(k+n); ls.del('hsm-save-'+n+'-sicherung');
+  for(const k of ['hsm-save-','hsm-fotos-','hsm-info-','hsm-ver-','hsm-bilder-']) ls.del(k+n); ls.del('hsm-save-'+n+'-sicherung');
   if(n===+SLOT){ loaded=false; window.persist=()=>{}; try{ sessionStorage.setItem('hsm-view','slots'); }catch(e){} location.reload(); return; }
   render();
 }
@@ -840,42 +807,42 @@ function resetAll(){
   location.reload();
 }
 function openMenu(v){
-  stopDemo(); if(dragging) cancelDrag(); if(petDrag) dropActor(); thumb();
-  open=true; view=v||'main'; confirmDel=0; sureAlt=false; render(); menu.hidden=false; document.body.classList.add('menu');
+  if(gehtRein) return; stopDemo(); if(dragging) cancelDrag(); if(petDrag) dropActor(); thumb();
+  if(!open) wo='pause'; open=true; view=v||'main'; confirmDel=0; sureAlt=false; shownView=null; render(); menu.hidden=false; document.body.classList.add('menu'); if(view==='main') klang.blatt();
 }
-function closeMenu(){ open=false; menu.hidden=true; document.body.classList.remove('menu'); if(typeof levelButtons==='function') levelButtons();
+function closeMenu(){ open=false; menu.hidden=true; document.body.classList.remove('menu'); if(TI()&&TI().an) TI().zu(); if(typeof levelButtons==='function') levelButtons();
   if(tut&&!tut.tried&&!tut.ok&&!tut.done) setTimeout(()=>{ if(!open&&tut&&!tut.tried&&!run) startDemo(); },500); }
+menu.addEventListener('click',e=>{ if(e.target===menu&&wo==='pause'&&!gehtRein) closeMenu(); });   // neben den Zettel geklickt
 window.HSM_MENU={open:openMenu,close:closeMenu,tutorial:startTutorial,step:i=>{ if(tut) beginStep(i); },get demo(){ return !!run; },get isOpen(){ return open; },get tut(){ return tut; }};
 
 // ☰ im Spiel
-{ const b=document.createElement('button'); b.id='bMenu'; b.textContent='☰'; b.title='Hauptmenü'+(TABLET?'':' (Esc)');
+{ const b=document.createElement('button'); b.id='bMenu'; b.innerHTML=icon('menue'); b.title='Menü'+(TABLET?'':' (Esc)');
   b.addEventListener('click',e=>{ e.stopPropagation(); audioInit(); openMenu(); }); $('tlhead').insertBefore(b,$('tlhead').firstChild); }
 // 💾 von Hand speichern (Knopf neben ☰, im Hauptmenü und Strg+S)
 function saveNow(show){
   saveGame(); const ok=persist(); thumb(); if(!show) return;
   document.querySelectorAll('.toast.saved').forEach(t=>t.remove());
-  const t=document.createElement('div'); t.className='panel toast saved'; t.textContent=ok?'💾 Gespeichert':'⚠️ Der Speicher des Browsers ist voll'; document.body.appendChild(t);
-  setTimeout(()=>t.remove(),1600); try{ sfx.chime(); }catch(e){}
+  const t=document.createElement('div'); t.className='panel toast saved'; t.textContent=ok?'Gespeichert':'Der Speicher des Browsers ist voll'; document.body.appendChild(t);
+  setTimeout(()=>t.remove(),1600); try{ klang.stempel(); }catch(e){}
 }
-{ const b=document.createElement('button'); b.id='bSave'; b.textContent='💾'; b.title='Speichern'+(TABLET?'':' (Strg+S)');
+{ const b=document.createElement('button'); b.id='bSave'; b.innerHTML=icon('speichern'); b.title='Speichern'+(TABLET?'':' (Strg+S)');
   b.addEventListener('click',e=>{ e.stopPropagation(); audioInit(); saveNow(true); }); $('tlhead').insertBefore(b,$('bMenu').nextSibling); }
 addEventListener('keydown',e=>{ if((e.ctrlKey||e.metaKey)&&e.code==='KeyS'){ e.preventDefault(); e.stopImmediatePropagation(); if(!open) saveNow(true); } },true);
 // Esc öffnet und schließt das Menü (wenn gerade nichts getragen wird)
 window.HSM_KEYGATE=e=>{
   if(open&&e.target&&e.target.tagName==='INPUT'&&e.key!=='Escape') return false;
-  if(e.code==='KeyL'&&!e.repeat&&!e.ctrlKey&&!e.metaKey&&!e.altKey&&!tut&&!run&&!dragging&&!petDrag){ if(open&&view==='admin'){ if(document.activeElement&&document.activeElement.tagName==='INPUT') return false; closeMenu(); } else if(!open) openMenu('admin'); else { view='admin'; render(); } return true; }
-  if(open){ if(e.key==='Escape'){ if(view!=='main'){ view='main'; render(); } else closeMenu(); } return true; }
+  if(e.code==='KeyL'&&!e.repeat&&!e.ctrlKey&&!e.metaKey&&!e.altKey&&!tut&&!run&&!dragging&&!petDrag){ if(open&&view==='admin'){ if(document.activeElement&&document.activeElement.tagName==='INPUT') return false; closeMenu(); } else if(!open) openMenu('admin'); else geh('admin'); return true; }
+  if(gehtRein) return true;
+  if(open){
+    if(wo==='titel'&&TI()&&TI().an&&TI().taste(e)) return true;
+    if(e.key==='Escape'){ if(view!=='main') zurueck(); else if(wo==='pause') closeMenu(); }
+    else if(view==='kapitel'&&wo==='titel'&&(e.key==='ArrowLeft'||e.key==='ArrowRight')) blaettern(e.key==='ArrowLeft'?-1:1);
+    else if(/^Arrow(Up|Down|Left|Right)$/.test(e.key)){ const L=[...menu.querySelectorAll('button:not(:disabled)')], i=L.indexOf(document.activeElement), d=/Up|Left/.test(e.key)?-1:1; const z=L[i<0?(d>0?Math.max(0,L.findIndex(b=>b.classList.contains('haupt'))):L.length-1):(i+d+L.length)%L.length]; if(z){ z.focus(); klang.rascheln(); } }
+    return true; }
   if(e.key==='Escape'&&!dragging&&!petDrag&&!boxDrag&&!HSM_NAH.focus&&$('album').hidden){ openMenu(); return true; }
   return false;
 };
-// lebendiger Raum: im Menü dreht sich die Ansicht ganz langsam
-let lastT=performance.now();
-function loop(now){
-  requestAnimationFrame(loop); const dt=Math.min(0.05,(now-lastT)/1000); lastT=now;
-  if(open) azT+=dt*0.07;
-  trackTutorial();
-}
-requestAnimationFrame(loop);
+(function loop(){ requestAnimationFrame(loop); trackTutorial(); })();
 
 /* ---------- Start ---------- */
 if(S.level===TUT||!LEVELS[S.level]) S.level=0;
@@ -883,5 +850,6 @@ delete S.levels[TUT];
 let direkt=null, startView=null;
 try{ direkt=sessionStorage.getItem('hsm-direkt'); sessionStorage.removeItem('hsm-direkt'); startView=sessionStorage.getItem('hsm-view'); sessionStorage.removeItem('hsm-view'); }catch(e){}
 if(direkt){ setTimeout(()=>{ if(!ls.get(TDONE)&&!hasProgress(S)) startTutorial(); },300); }
-else { open=true; view=startView||'main'; menu.hidden=false; document.body.classList.add('menu'); setTimeout(render,0); }
+else { open=true; wo='titel'; view=startView||'main'; menu.hidden=false; document.body.classList.add('menu'); blende.classList.add('da');
+  addEventListener('load',()=>setTimeout(()=>{ try{ if(open&&TI()) TI().auf(); }catch(e){ console.error(e); } if(open) render(); bilder2().then(()=>blende.classList.remove('da')); },0)); }
 })();

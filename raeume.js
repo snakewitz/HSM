@@ -302,8 +302,8 @@ function fillBar(){
   const key=list.map(b=>b.cat+b.open+queue.filter(k=>boxOf(k)===b.cat).length).join('|');
   if(bar.dataset.key===key&&bar.childElementCount) return; bar.dataset.key=key; bar.innerHTML='';
   const btn=(text,fn)=>{ const el=document.createElement('button'); el.textContent=text; el.addEventListener('pointerdown',e=>{ if(e.button!==0) return; e.preventDefault(); audioInit(); fn(e); }); bar.appendChild(el); };
-  btn('✕ Zurück',()=>leave(true));
-  for(const b of list) btn((b.open?'📦 ':'🔒 ')+CATS[b.cat].label+' ('+queue.filter(k=>boxOf(k)===b.cat).length+')',e=>{ if(dragging) return; if(!b.open){ openBox(b); return; } setNdc(e); pickFromBox(b); });
+  btn('Zurück',()=>leave(true));
+  for(const b of list) btn(CATS[b.cat].label+' ('+queue.filter(k=>boxOf(k)===b.cat).length+')',e=>{ if(dragging) return; if(!b.open){ openBox(b); return; } setNdc(e); pickFromBox(b); });
 }
 // Schubladen und niedrige Türschränke: Draufsicht (steil von vorn oben), hohe Schränke: Nahansicht von vorn
 const TOP_EL=T.MathUtils.degToRad(75);

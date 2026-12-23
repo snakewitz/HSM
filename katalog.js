@@ -308,10 +308,10 @@ const _gate=window.HSM_KEYGATE;
 window.HSM_KEYGATE=e=>{ if(e.key==='Escape'&&offen&&!dragging&&!document.body.classList.contains('menu')){ if(such.value){ such.value=''; seite=0; zeigen(0); } else zu(true); return true; } return _gate?_gate(e):false; };
 
 /* ---------- Knopf und Nachricht ---------- */
-const kb=document.createElement('button'); kb.id='bKat'; kb.textContent='📖'; kb.title='Katalog (K)'; kb.addEventListener('click',e=>{ e.stopPropagation(); audioInit(); kb.classList.remove('neu'); if(offen) zu(true); else auf(); }); $('tlhead').insertBefore(kb,$('bSave').nextSibling);
+const kb=document.createElement('button'); kb.id='bKat'; kb.innerHTML=HSM_PAPIER.icon('katalog'); kb.title='Katalog (K)'; kb.addEventListener('click',e=>{ e.stopPropagation(); audioInit(); kb.classList.remove('neu'); if(offen) zu(true); else auf(); }); $('tlhead').insertBefore(kb,$('bSave').nextSibling);
 function knopf(){
   const f=frei(); kb.style.display=f.length&&!imTut()?'':'none'; const war=S.katGesehen||0;
-  if(f.length>war&&!imTut()&&loaded){ S.katGesehen=f.length; persist(); LISTE=null; kb.classList.add('neu'); setTimeout(()=>{ toast(f.length>1?'📖 Neue Seiten im Katalog: '+KAPITEL[f[f.length-1]].name:'📖 Der Katalog ist da (Taste K)'); try{ sfx.chime(); }catch(e){} },1200); }
+  if(f.length>war&&!imTut()&&loaded){ S.katGesehen=f.length; persist(); LISTE=null; kb.classList.add('neu'); setTimeout(()=>{ toast(f.length>1?'Neue Seiten im Katalog: '+KAPITEL[f[f.length-1]].name:'Der Katalog ist da (Taste K)'); try{ sfx.chime(); }catch(e){} },1200); }
 }
 setInterval(()=>{ if(loaded&&!document.body.classList.contains('menu')) knopf(); },2500);
 window.HSM_KATALOG={auf,zu,knopf,liste,hol,loeschen,frei,bild,tupfer,zeigen,get offen(){ return offen; },get weg(){ return weg; },get treffer(){ return treffer; },suche(s){ such.value=s; seite=0; zeigen(0); },raum(n){ reg=n; rub=''; such.value=''; seite=0; zeigen(0); }};

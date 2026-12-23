@@ -27,22 +27,15 @@ function snapshot(fertig){
 const _takePhoto=takePhoto;
 takePhoto=function(){ snapshot(); _takePhoto(); };
 $('bPhoto').onclick=()=>takePhoto();
-const _drawAlbum=drawAlbum;
-drawAlbum=function(){
-  _drawAlbum(); const a=$('album');
-  const h=document.createElement('b'); h.textContent='Erinnerungsfotos'; h.style.cssText='display:block;margin-top:14px';
-  a.insertBefore(h,a.firstChild); const grid=document.createElement('section'); grid.className='fotos'; a.insertBefore(grid,h.nextSibling);
-  const done=LEVELS.map((_,n)=>n).filter(n=>fotos[n]);
-  if(!done.length){ const p=document.createElement('p'); p.textContent='Noch keine – räum einen Raum fertig ein.'; p.style.opacity=0.7; grid.appendChild(p); }
-  for(const n of done){ const f=document.createElement('figure'); const im=new Image(); im.src=fotos[n].img; im.alt=roomName(n); f.appendChild(im); const cap=document.createElement('figcaption'); cap.textContent=roomName(n)+' · '+fotos[n].date; f.appendChild(cap); grid.appendChild(f); }
+drawAlbum=function(a){   // zeichnet in das Blatt im Menü (menu.js)
+  if(!a) return; a.innerHTML=''; const mk=(t,c,x,p)=>{ const e=document.createElement(t); if(c) e.className=c; if(x!==undefined) e.textContent=x; (p||a).appendChild(e); return e; };
+  mk('b','','Erinnerungsfotos'); const grid=mk('section','fotos'), done=LEVELS.map((_,n)=>n).filter(n=>fotos[n]);
+  if(!done.length) mk('p','hinweis','Noch keine. Räum einen Raum fertig ein, dann klebt hier dein erstes Foto.',grid).style.gridColumn='1/-1';
+  for(const n of done){ const f=mk('figure','',undefined,grid), im=new Image(); im.src=fotos[n].img; im.alt=roomName(n); f.appendChild(im); mk('figcaption','',roomName(n)+' · '+fotos[n].date,f); }
+  mk('b','','Sticker · '+STICKERS.filter(k=>S.stickers[k[0]]).length+' von '+STICKERS.length); const st=mk('section','sticker');
+  for(const k of STICKERS){ const got=S.stickers[k[0]], d=mk('div',got?'got':'',undefined,st); mk('span','',got?k[1]:'?',d); const t=mk('p','',undefined,d); mk('b','',k[2],t); t.append(k[3]); }
 };
-$('bAlbum').title='Album: Fotos und Sticker';
-const css=document.createElement('style');
-css.textContent=`#album .fotos{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:10px;margin:8px 0 4px;min-width:min(70vw,680px)}
-  #album figure{margin:0;opacity:1} #album figure img{width:100%;border-radius:8px;display:block;box-shadow:0 2px 8px rgba(0,0,0,.35)}
-  #album figcaption{font-size:12px;opacity:.85;line-height:1.5;margin-top:3px}
-  #album>b{display:block;margin-top:12px}`;
-document.head.appendChild(css);
+$('bAlbum').title='Album: Fotos und Sticker'; $('bAlbum').onclick=()=>HSM_MENU.open('album');
 
 /* ---------- Fertig-Moment ---------- */
 let home0=null, moment=null, doneNow=false, calm=0;
@@ -55,7 +48,7 @@ function startMoment(){
   // sanftes Dur-Arpeggio, dann ein weicher Akkord
   [523.3,659.3,784,987.8,1174.7].forEach((f,i)=>tone('sine',f,null,1.6,0.07,i*0.13));
   [261.6,329.6,392,493.9].forEach(f=>tone('sine',f,null,3.2,0.035,0.75));
-  note('✨ Fertig! Alles hat seinen Platz.',72,3600);
+  note('Fertig! Alles hat seinen Platz.',72,3600);
   for(const a of actors) if(a.kind!=='vac'){ a.mood=100; cheer(a,'❤️'); }
 }
 function updateMoment(dt){
