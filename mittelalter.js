@@ -639,6 +639,8 @@ checkProgress=function(dt){
   _checkProgress(dt);
   // nach dem letzten Raum der 2000er kurz den Raum bewundern, dann geht es los
   const k=S.stickers.home&&!S.travelled?1:istTut()?-1:KAPITEL.findIndex((_,i)=>i>1&&!kapOffen(i)&&kapOffen(i-1)&&kapFertig(i-1));
+  // Menü, Schiffsansicht und die Ausfahrt des Schiffs gehen vor
+  if(document.body.classList.contains('menu')||(window.HSM_SCHIFF&&HSM_SCHIFF.offen)||(k===3&&kapVon(levelIdx)===2&&!SCHIFF.stand().fahrt)){ homeT=0; return; }
   if(k>0&&!travelling){ homeT+=dt; if(homeT>4){ homeT=0; timeTravel(k); } }
 };
 const _updateRoomHook=updateFurn;

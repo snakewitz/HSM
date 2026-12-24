@@ -79,7 +79,7 @@ async function messen(n){
 (async()=>{
   await new Promise(r=>server.listen(0,r)); const url='http://localhost:'+server.address().port+'/index.html';
   const b=await chromium.launch({executablePath:process.env.CHROMIUM||undefined}), seite=async()=>{ const p=await b.newPage({viewport:{width:1280,height:800}}), e=[]; p.on('pageerror',x=>e.push(x.message)); p.on('console',m=>{ if(m.type()==='error'&&!/404|ERR_/.test(m.text())) e.push(m.text()); });
-    await p.addInitScript(()=>{ try{ localStorage.setItem('hsm-vorschau-4','1'); }catch(e){} }); await p.goto(url); await p.waitForFunction(()=>typeof loaded!=='undefined'&&loaded&&window.HSM_MENU,{timeout:30000}); await p.evaluate(()=>HSM_MENU.close()); return {p,e}; };
+    await p.goto(url); await p.waitForFunction(()=>typeof loaded!=='undefined'&&loaded&&window.HSM_MENU,{timeout:30000}); await p.evaluate(()=>HSM_MENU.close()); return {p,e}; };
   const s0=await seite(), alle=nur||await s0.p.evaluate(()=>alleRaeume()); await s0.p.close(); if(ordner) fs.mkdirSync(ordner,{recursive:true});
   const out={}, offen=alle.slice(); let schlecht=0;
   await Promise.all(Array.from({length:Math.min(4,alle.length)},async()=>{ while(offen.length){ const n=offen.shift(), {p,e}=await seite();

@@ -13,7 +13,7 @@ Live: https://snakewitz.github.io/HSM/ (GitHub Pages, gebaut aus `main`).
 - Versionen heißen „Beta NN“ (früher v0.NN, Beta 68 = v0.68). Bei jedem Push die Anzeige in `index.html` (`id="ver"`, Format `Beta 69 · TT.MM.JJJJ`) um 1 erhöhen, Datum aktualisieren und die neue Nummer nennen. Bei geänderten Skripten auch `?v=` hochsetzen (gleiche Zahl).
 
 ## Vorgaben zum Spieldesign
-- Kapitel in verschiedenen Zeitaltern: Kapitel 1 sind fünf Räume der 2000er, Kapitel 2 eine Ritterburg, Kapitel 3 ein Piratenschiff (fünf Räume eines einzigen Schiffs).
+- Kapitel in verschiedenen Zeitaltern: Kapitel 1 sind fünf Räume der 2000er, Kapitel 2 eine Ritterburg, Kapitel 3 ein Piratenschiff (fünf Räume eines einzigen Schiffs), Kapitel 4 eine Bande im Wilden Westen.
 - Jeder Raum ist individuell: eigene Grundriss-Form, eigener Möbelstil, eigene Stauraum-Arten, ein Prachtstück, eigenes Tier. Zwischen Räumen wiederholt sich nichts (Gegenstände, Möbel, Deko).
 - Gilt für alle Räume, auch künftige: ein paar Möbel stehen schon, den Rest stellt man selbst auf (R dreht, F wechselt die Variante).
 - Wenn alles verräumt ist, bleibt kaum Platz übrig.
@@ -55,7 +55,7 @@ Die Skripte überschreiben nacheinander globale Funktionen; die Reihenfolge in `
 | `schiff.js` | Kapitel 3, gemeinsame Bausteine (`SCHIFF`): Rumpf, Fenster mit Meer, Laternen, Schaukeln (`pendel`, abschaltbar), Spuk bei „Licht aus“, Kartenteile, Zeichen/Segel/Flagge, `SCHIFF.raum(n,{…})`. Neue Räume tragen Tür, Themen, Palette, Lichter, Kiste, Rückzugsort und Tier gesammelt in `HSM_RAUM[n]` ein; `tueren.js`, `themen.js`, `farben.js`, `lichtmodelle.js`, `lichter.js`, `rueckzug.js` lesen es von dort |
 | `schiff1.js` … `schiff5.js` | Laderaum, Kombüse, Mannschaftsdeck, Kapitänskajüte, Oberdeck (Level 11–15), je Raum eine Datei; Kürzel `la_ ko_ ma_ ka_ od_` |
 | `schiff5b.js` | Kapitänsdinge und -möbel fürs Achterdeck (`od_k…`, `m_od_k…`), lädt vor `schiff5.js` |
-| `western.js` | Kapitel 4 „Die Abendrot-Bande“ (1880, im Bau), gemeinsame Bausteine (`WILD`): Zustand der Bande in `S.bande` (`WILD.stand`), lebendige Stoffbilder (`tuch`), schaltbare Teile (`wenn`, `lack`, `neuMalen`), Landschaften, `WILD.raum(n,{…})`. Draußen gibt es keinen Sockel: `land(a,art,hinten)` legt ein durchgehendes Gelände (`hoehe`, `wieseTex`), die Erde des Lagers franst darin aus (`erdeTex`), hinter Felswänden steigt ein `hang` an; Landschaft trägt `userData.fest` (Themen lassen sie in Ruhe). **Lädt nur mit Vorschau** (Admin → „Kapitel 4 Vorschau“, `hsm-vorschau-4`), sonst fehlt `window.WILD` und alle Dateien des Kapitels tun nichts |
+| `western.js` | Kapitel 4 „Die Abendrot-Bande“ (1880), gemeinsame Bausteine (`WILD`): Zustand der Bande in `S.bande` (`WILD.stand`), lebendige Stoffbilder (`tuch`), schaltbare Teile (`wenn`, `lack`, `neuMalen`), Landschaften, `WILD.raum(n,{…})`. Draußen gibt es keinen Sockel: `land(a,art,hinten)` legt ein durchgehendes Gelände (`hoehe`, `wieseTex`), die Erde des Lagers franst darin aus (`erdeTex`), hinter Felswänden steigt ein `hang` an; Landschaft trägt `userData.fest` (Themen lassen sie in Ruhe). |
 | `western5a.js`, `western5.js` | Bandenlager (Level 20, Kürzel `lg_`): Gegenstände; Zelte, Möbel, Pferd (wird gestriegelt statt hochgehoben), Raum. |
 | `western1.js` … `western4.js` | Kapitel 4, je Raum eine Datei: Berghütte (16, `bh_`), Gepäckwagen im fahrenden Zug (17, `gw_`), Bar (18, `sb_`), Herrenhaus im Sumpf (19, `hh_`). `skizze(g,{L,K,tinte,zeichen})` in `HSM_RAUM[n]` zeichnet das Blatt im Skizzenbuch |
 | `domino.js` | Domino gegen Louis (`HSM_SPIEL.auf()/zu()`), geöffnet über den Spieltisch der Bar; Spielstand in `S.bande.domino`, Stile in `papier.css` („#domino“) |
@@ -103,7 +103,7 @@ Kleidung mit einem Eintrag in `HANG` (kit.js, vielfalt.js) hängt sich an Stange
 
 ## Testen
 `node werkzeuge/raumpruefung.js [Level]` füllt jeden Raum in jeder Anordnung, prüft Platz, Speichern, Doppelungen und misst Fülle und Details (rund 1 min für alle).
-Mit einem lokalen Webserver ausliefern und im Browser alle 16 Level laden (Konsole auf Fehler prüfen). Spielstände liegen in `localStorage` unter `hsm-save-1` bis `-3` (Vorschau `hsm-info-N`), der aktive in `hsm-slot`; `hsm-tutorial-1` merkt das erledigte Tutorial. Beim Start öffnet das Hauptmenü.
+Mit einem lokalen Webserver ausliefern und im Browser alle 21 Level laden (Konsole auf Fehler prüfen). Spielstände liegen in `localStorage` unter `hsm-save-1` bis `-3` (Vorschau `hsm-info-N`), der aktive in `hsm-slot`; `hsm-tutorial-1` merkt das erledigte Tutorial. Beim Start öffnet das Hauptmenü.
 Vor jedem Push mit Änderungen an Möbeln oder Speichern prüfen: voller Raum → Seite neu laden → alles steht noch am selben Platz, auch mit einem Stand der vorigen Version. `flaecheZu` (index.html) findet Flächen notfalls über die Lage wieder. Nach einem Versionswechsel liegt der alte Stand in `hsm-save-N-sicherung` (zurückholen unter Spielstände).
 `loadLevel` speichert zuerst den aktuellen Raum: Für einen frischen Raum vorher in einen anderen wechseln.
 
@@ -111,7 +111,7 @@ Vor jedem Push mit Änderungen an Möbeln oder Speichern prüfen: voller Raum �
 Unverschlüsselte Fotos, das Foto-Passwort, der geheime Link sowie lokale Dateien aus der Fehlersuche.
 
 ## Admin-Menü
-Taste L, Passwort `1234-admin` (nur Schutz vor versehentlichem Öffnen, der Code ist öffentlich), gilt bis zum Neuladen. Enthält Kapitel 2 freischalten, Katalog komplett, Alles zurücksetzen, Level direkt laden, Raum-Werkzeuge und Tier-Steuerung (einfrieren, Nickerchen, Unfug, Betteln, Aufmerksamkeit 0/100). Test- und Admin-Funktionen gehören nur dorthin.
+Taste L, Passwort `1234-admin` (nur Schutz vor versehentlichem Öffnen, der Code ist öffentlich), gilt bis zum Neuladen. Enthält Kapitel einzeln freischalten, Katalog komplett, Alles zurücksetzen, Level direkt laden, Raum-Werkzeuge und Tier-Steuerung (einfrieren, Nickerchen, Unfug, Betteln, Aufmerksamkeit 0/100). Test- und Admin-Funktionen gehören nur dorthin.
 
 ## Offen
 Spielstände vielleicht später online.

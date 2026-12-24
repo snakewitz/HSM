@@ -689,7 +689,6 @@ function renderAdmin(){
   let s=sec(box,'Fortschritt');
   let r=s;
   for(let k=1;k<KAPITEL.length;k++) toggle(r,'Kapitel '+(k+1)+' frei',kapOffen(k),()=>{ kapOeffnen(k,!kapOffen(k)); render(); });
-  toggle(r,'Kapitel 4 Vorschau',!!window.WILD,()=>{ if(window.WILD){ ls.del('hsm-vorschau-4'); if(levelIdx>15) loadLevel(0); } else ls.set('hsm-vorschau-4','1'); saveGame(); if(!window.WILD){ S.level=20; persist(); try{ sessionStorage.setItem('hsm-direkt','1'); }catch(e){} } loaded=false; location.reload(); });   // an: gleich ins Lager
   toggle(r,'Katalog komplett',!!S.katalog,()=>{ S.katalog=!S.katalog; persist(); if(window.HSM_KATALOG) HSM_KATALOG.knopf(); render(); });
   r=el('div','kasten',undefined,s); btn(sureReset?'Wirklich ALLES löschen?':'Alles zurücksetzen',()=>{ if(!sureReset){ sureReset=true; render(); return; } resetAll(); },r,'knopf klein'+(sureReset?' sicher':''));
   s=sec(box,'Raum');

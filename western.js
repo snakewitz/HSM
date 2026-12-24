@@ -1,8 +1,6 @@
 'use strict';
 /* =========================================================
    Kapitel 4 „Die Abendrot-Bande“ (1880): gemeinsame Bausteine
-   Solange das Kapitel nicht abgenommen ist, lädt es nur mit der Vorschau (Admin → Kapitel 4 Vorschau,
-   localStorage hsm-vorschau-4). Ohne Vorschau tut diese Datei nichts und window.WILD fehlt.
      WILD.stand()        Name, Zeichen, Farbe, Platz, Zelte, Wagen der Bande (S.bande)
      WILD.tuch(name)     lebendiges Stoffbild, malt sich neu, sobald man es im Lager umgestaltet
      WILD.wenn(obj,fn)   Teil ist nur zu sehen (und zu greifen), solange fn() stimmt
@@ -10,8 +8,6 @@
      WILD.raum(n,{…})    wie SCHIFF.raum: alles zu einem Raum an einer Stelle
    ========================================================= */
 window.WILD=(()=>{
-let vor=false; try{ vor=localStorage.getItem('hsm-vorschau-4')==='1'; }catch(e){}
-if(!vor) return undefined;
 const RX=Math.PI/2, {liveCanvas,hot,quiet}=KIT;
 const F={holz:0x9a6a42,dunkel:0x5f4030,hell:0xc79a63,leder:0x8a4f2c,messing:0xd0a24a,eisen:0x4a4650,blech:0xb8bcc4,leinen:0xe6d6b0,rot:0xa8402f,tuerkis:0x3a8a86,senf:0xd09a3c,denim:0x4a6488,creme:0xf4e8cc,seil:0xc8a468,licht:0xffb45a};
 KAPITEL.push({name:'Die Abendrot-Bande',kurz:'Wilder Westen',emoji:'🤠',vorsatz:'',raeume:[],jahr:1880,gruss:'Willkommen am Lagerfeuer',farben:['#7a93a8','#a8703a','#a8402f','#5f7a52','#d08a3c'],
