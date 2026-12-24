@@ -99,9 +99,14 @@ function foto(){ setTimeout(()=>{ if(!imKap()) return;
 
 /* ---------- Knopf, Tasten ---------- */
 const kB=EL('button'); kB.id='bBande'; kB.innerHTML=svg('M12 5 3.5 19.500h17zM12 5v0M9.500 19.500 12 13.500l2.500 6M12 5l-1.200-2M12 5l1.200-2'); kB.title='Lager gestalten (V)'; kB.addEventListener('click',e=>{ e.stopPropagation(); offen?zu():auf(); }); $('tlhead').insertBefore(kB,($('bKat')||$('bSave')).nextSibling);
-const kn=()=>{ kB.style.display=imLager()?'':'none'; }; { const l=loadLevel; loadLevel=function(n){ if(n!==LAGER) zu(); buchZu(); l(n); kn(); }; } setInterval(kn,1000); kn();
+// Skizzenbuch: in jedem Raum des Kapitels, hüpft kurz, wenn eine Seite dazugekommen ist
+const kT=EL('button'); kT.id='bBuch'; kT.innerHTML=svg('M7 3.500h11v17H7a2 2 0 0 1-2-2v-13a2 2 0 0 1 2-2zM5 18.500a2 2 0 0 1 2-2h11M9.500 12.500l5-5 1.500 1.500-5 5h-1.500z'); kT.title='Tagebuch der Bande (T)'; kT.addEventListener('click',e=>{ e.stopPropagation(); buchOffen?buchZu():tagebuch(); }); $('tlhead').insertBefore(kT,kB.nextSibling);
+let warSeiten=-1; const fertigeSeiten=()=>REISE.filter(q=>hat(q.n)).length;
+function tagebuch(){ kT.classList.remove('neu'); const i=REISE.findIndex(q=>q.n===levelIdx); if(i>=0) seite=2+2*REISE.slice(0,i).filter(q=>LEVELS[q.n]).length; buch(); }   // schlägt die Seite des Raums auf, davor liegt die Karte
+const kn=()=>{ kB.style.display=imLager()?'':'none'; kT.style.display=imKap()&&!istTut()?'':'none'; const f=fertigeSeiten(); if(warSeiten>=0&&f>warSeiten) kT.classList.add('neu'); warSeiten=f; }; { const l=loadLevel; loadLevel=function(n){ if(n!==LAGER) zu(); buchZu(); l(n); kn(); }; } setInterval(kn,1000); kn();
 const _gate=window.HSM_KEYGATE; window.HSM_KEYGATE=e=>{ const menu=document.body.classList.contains('menu'), feld=e.target&&e.target.tagName==='INPUT';
-  if(!menu&&buchOffen){ if(e.key==='Escape') buchZu(); else if(e.key==='ArrowRight'||e.code==='KeyE') blaettern(1); else if(e.key==='ArrowLeft'||e.code==='KeyQ') blaettern(-1); return true; } if(!menu&&offen&&!feld&&!dragging&&(e.key==='Escape'||e.code==='KeyV')&&!e.repeat){ zu(); return true; } if(!menu&&feld&&e.target.id==='bandenname'){ if(e.key==='Escape') e.target.blur(); return e.key==='Escape'; }
+  if(!menu&&!buchOffen&&e.code==='KeyT'&&!e.repeat&&!e.ctrlKey&&!e.metaKey&&!e.altKey&&!feld&&imKap()&&!istTut()&&!dragging&&!petDrag&&!(window.HSM_SPIEL&&HSM_SPIEL.offen)){ tagebuch(); return true; }
+  if(!menu&&buchOffen){ if(e.key==='Escape'||e.code==='KeyT') buchZu(); else if(e.key==='ArrowRight'||e.code==='KeyE') blaettern(1); else if(e.key==='ArrowLeft'||e.code==='KeyQ') blaettern(-1); return true; } if(!menu&&offen&&!feld&&!dragging&&(e.key==='Escape'||e.code==='KeyV')&&!e.repeat){ zu(); return true; } if(!menu&&feld&&e.target.id==='bandenname'){ if(e.key==='Escape') e.target.blur(); return e.key==='Escape'; }
   if(!menu&&!offen&&e.code==='KeyV'&&!e.repeat&&!e.ctrlKey&&!e.metaKey&&!feld&&imLager()&&!dragging&&!petDrag){ auf(); return true; } return _gate?_gate(e):false; };
 return {auf,zu,buch,buchZu,foto,get offen(){ return offen||buchOffen; }};
 })();
