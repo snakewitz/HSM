@@ -285,3 +285,20 @@ body.menu #tl,body.menu #tr,body.menu #hand,body.menu #tip,body.menu .mood,body.
 
 #bBuch.neu{animation:katneu 1.1s ease-in-out 5}
 @media (prefers-reduced-motion:reduce){#bBuch.neu{animation:none}}
+
+/* ---------- Kapitel 5: Spielautomat, Nachtfunk ---------- */
+#arcade{position:fixed;inset:0;z-index:26;display:flex;align-items:center;justify-content:center;background:rgba(18,10,40,.5)} #arcade[hidden],#funk[hidden]{display:none}
+#arcade .spielzettel{position:relative;width:min(840px,calc(100vw - 32px),calc((100vh - 130px)*1.6));padding:14px 18px 18px;box-sizing:border-box}
+#arcade .akopf{display:flex;align-items:center;gap:14px;margin-bottom:10px} #arcade h3{margin:0;font:800 21px var(--titelschrift)} #arcade .akopf h3{flex:1} #arcade .arek{font-size:13px;color:var(--tinte2)} #arcade .apunkte{font:800 22px var(--titelschrift);min-width:52px;text-align:right;font-variant-numeric:tabular-nums}
+#arcade .zu,#funk .zu{border:0;box-shadow:none;background:none;color:var(--tinte);cursor:pointer;padding:7px;border-radius:5px;font-size:16px} #arcade .zu:hover,#funk .zu:hover{background:var(--papier2)}
+#arcade .aschirm{position:relative;border-radius:10px;overflow:hidden;background:#120e2a;box-shadow:0 0 0 6px #2a2448,inset 0 0 30px #000} #arcade canvas{position:static;inset:auto;display:block;width:100%;height:auto;aspect-ratio:1.6;image-rendering:pixelated;touch-action:none;cursor:pointer}
+#arcade .aende{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);padding:20px 30px 22px;text-align:center;display:grid;gap:10px;justify-items:center} #arcade .aende[hidden]{display:none} #arcade .aende p{margin:0 0 4px;font-size:17px}
+#funk{position:fixed;right:18px;top:74px;bottom:18px;width:326px;z-index:40;display:flex;flex-direction:column;padding:14px 12px 12px;box-sizing:border-box;animation:bandeRein .26s var(--feder)}
+#funk .fkopf{display:flex;align-items:center;justify-content:space-between;padding:0 4px 10px 8px} #funk h3{margin:0;font:800 21px var(--titelschrift)}
+#funk .fschirm{flex:1;overflow-y:auto;background:#241f3e;border-radius:9px;padding:14px 12px 18px;scrollbar-width:thin;scrollbar-color:#5a5288 transparent;outline:none}
+#funk .fraum{text-align:center;font:700 13px var(--titelschrift);color:#a79fd0;margin:18px 0 12px} #funk .fraum:first-child{margin-top:2px}
+#funk .fzeile{display:flex;gap:9px;margin-top:12px;align-items:flex-start} #funk .fzeile i{flex:none;width:28px;height:28px;border-radius:50%;background:var(--c);color:#fff;display:grid;place-items:center;font:800 15px/1 var(--titelschrift);padding-top:2px;box-sizing:border-box} #funk .folgt{margin-top:4px} #funk .folgt i{visibility:hidden}
+#funk .fzeile div{background:#37305c;color:#f4efff;border-radius:4px 11px 11px 11px;padding:7px 11px 8px;font:600 14.5px/1.38 var(--schrift);max-width:228px;overflow-wrap:anywhere} #funk .fzeile b{display:block;font:700 13px var(--titelschrift);color:color-mix(in srgb,var(--c) 62%,#fff)}
+#funk .frisch{animation:funkRein .3s var(--feder) backwards} @keyframes funkRein{from{opacity:0;transform:translateY(9px) scale(.96)}}
+#bFunk.neu{animation:katneu 1.1s ease-in-out 5} #funk button:focus-visible,#arcade button:focus-visible{outline:3px solid var(--gelb);outline-offset:3px}
+@media (prefers-reduced-motion:reduce){#funk,#funk *,#bFunk.neu{animation:none!important}}

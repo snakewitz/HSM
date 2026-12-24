@@ -87,7 +87,7 @@ Das meiste kann der Baukasten schon. Ein neuer Raum bekommt es geschenkt, wenn e
 
 ## 7. Wo was eingetragen wird
 
-Neue Kapitel nutzen die Level-Nummern **ab 16** (11–15 ist das Piratenschiff). Nummern nie ändern oder neu vergeben, daran hängen Spielstände, Fotos und Sticker. Menü, Katalog, Pfeile, Zahlentasten, Freischalten und Zeitreise lesen `kapitel.js` und brauchen nichts Weiteres.
+Neue Kapitel nutzen die Level-Nummern **ab 26** (21–25 ist die Neonstadt). Nummern nie ändern oder neu vergeben, daran hängen Spielstände, Fotos und Sticker. Menü, Katalog, Pfeile, Zahlentasten, Freischalten und Zeitreise lesen `kapitel.js` und brauchen nichts Weiteres.
 
 | Datei | Eintrag |
 |---|---|

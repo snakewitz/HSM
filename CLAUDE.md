@@ -13,7 +13,7 @@ Live: https://snakewitz.github.io/HSM/ (GitHub Pages, gebaut aus `main`).
 - Versionen heißen „Beta NN“ (früher v0.NN, Beta 68 = v0.68). Bei jedem Push die Anzeige in `index.html` (`id="ver"`, Format `Beta 69 · TT.MM.JJJJ`) um 1 erhöhen, Datum aktualisieren und die neue Nummer nennen. Bei geänderten Skripten auch `?v=` hochsetzen (gleiche Zahl).
 
 ## Vorgaben zum Spieldesign
-- Kapitel in verschiedenen Zeitaltern: Kapitel 1 sind fünf Räume der 2000er, Kapitel 2 eine Ritterburg, Kapitel 3 ein Piratenschiff (fünf Räume eines einzigen Schiffs), Kapitel 4 eine Bande im Wilden Westen.
+- Kapitel in verschiedenen Zeitaltern: Kapitel 1 sind fünf Räume der 2000er, Kapitel 2 eine Ritterburg, Kapitel 3 ein Piratenschiff (fünf Räume eines einzigen Schiffs), Kapitel 4 eine Bande im Wilden Westen, Kapitel 5 die Neonstadt Halogen (2091).
 - Jeder Raum ist individuell: eigene Grundriss-Form, eigener Möbelstil, eigene Stauraum-Arten, ein Prachtstück, eigenes Tier. Zwischen Räumen wiederholt sich nichts (Gegenstände, Möbel, Deko).
 - Gilt für alle Räume, auch künftige: ein paar Möbel stehen schon, den Rest stellt man selbst auf (R dreht, F wechselt die Variante).
 - Wenn alles verräumt ist, bleibt kaum Platz übrig.
@@ -60,6 +60,9 @@ Die Skripte überschreiben nacheinander globale Funktionen; die Reihenfolge in `
 | `western1.js` … `western4.js` | Kapitel 4, je Raum eine Datei: Berghütte (16, `bh_`), Gepäckwagen im fahrenden Zug (17, `gw_`), Bar (18, `sb_`), Herrenhaus im Sumpf (19, `hh_`). `skizze(g,{L,K,tinte,zeichen})` in `HSM_RAUM[n]` zeichnet das Blatt im Skizzenbuch |
 | `domino.js` | Domino gegen Louis (`HSM_SPIEL.auf()/zu()`), geöffnet über den Spieltisch der Bar; Spielstand in `S.bande.domino`, Stile in `papier.css` („#domino“) |
 | `bande.js` | Kapitel 4, Oberfläche (`HSM_BANDE`): Zettel „Lager gestalten“ (Zelt-Knopf/V), Skizzenbuch („Tagebuch“, Knopf/T in allen Räumen des Kapitels) mit Karte, Fängen und Sepiafotos (`hsm-bande-fotos-N`). Lädt nach `schiffsansicht.js` |
+| `neon.js` | Kapitel 5 „Die Nachtfalter“ (2091), gemeinsame Bausteine (`NEON`): `stadt(a,{…})` Megacity rundum mit je einem Zeichenaufruf (hoch oben `tief:-26` oder Straßenhöhe `tief:0`; Türme zur Kamera hin sinken weg), `regen`, Leuchtröhren `roehre`, Leuchtschrift `schild`, `holo`, Bildschirme `schirm`/`live`, farbige Nachbilder `nachbild`, `funken`, `NEON.raum(n,{…})`. Alles Neon läuft über `a.neon`/`a.holos` und dimmt bei „Licht aus“ von selbst; `an` (0/1) schaltet es. Louis’ Dominostein (`NEON.domino`) liegt in jedem Raum des Kapitels |
+| `neon1.js` … `neon5.js` | Kapitel 5, je Raum eine Datei: Wohnkapsel (21, `wk_`), Flickstube (22, `fs_`), Nudelbar (23, `nb_`), Werkhalle (24, `wh_`), Dachgarten (25, `dg_`; Hauptschalter: Stadt dunkel, Sterne erscheinen) |
+| `falter.js` | Kapitel 5: Spielautomat „Letzte Lieferung“ (`HSM_ARCADE.auf()/zu()`, Rekord `S.arcade`), geöffnet über den Automaten der Nudelbar, und der Nachtfunk (`HSM_FUNK`, Knopf/T): Gruppenchat, je Raum drei Stufen (betreten, halb, fertig), Stand in `S.funk`. Stile in `papier.css` |
 | `tueren.js` | Je Raum eine Tür, logisch gesetzt und in allen Möbel-Anordnungen frei: Zimmertür (Dachzimmer, Wohnzimmer, Spa-Bad), Sondertür (Diner-Schwingtür, Baumhaus-Falltür), Burg-Rundbogentür. Anklicken öffnet kurz (Blick dahinter, eigener Klang), das Tier schaut nach; davor bleibt Boden frei. Neue Level brauchen einen Eintrag in `DOORS` |
 | `burgleben.js` | Lebendige Burg: Banner, Wappen, Fackeln, Fenstervögel zum Anklicken (Level 5, 6, 8, 9) |
 | `tierklaenge.js` | Echte Tierklänge aus Aufnahmen (`klaenge/`, Quellen in `klaenge/QUELLEN.txt`). Kapitel 1: Hund (Bellen, Grummeln beim Hochheben und vor Unfug, Welpe heller), Katze (Miau, Schnurren beim Hochheben), Saugroboter (kein Dauerbrummen; Saugerlaut in wechselnder Tonhöhe beim Anstoßen und Hochheben), Schildkröte (Stöhnen; Klavier-Akkord nur solange sie in der Hand ist), Hase (Laute; eigener Laut beim Hochheben). Kapitel 2 (Gans, Narr, Eule; Hermelin, Drache offen) wird später neu gemacht, Kapitel 3 klingt noch synthetisch. Fehlt eine Datei, bleibt der Synth-Klang |
@@ -81,8 +84,8 @@ Die Skripte überschreiben nacheinander globale Funktionen; die Reihenfolge in `
 | `ipad.js` | iPad: Apple Pencil greift, Finger schieben/zoomen/drehen, Leiste unten links |
 | `fotos.js` | verschlüsselte Fotos |
 
-Level-Reihenfolge: 0–4 Dachzimmer, Retro-Diner, Wohnzimmer, Spa-Bad, Baumhaus; 5–9 Turmgemach, Gewölbeküche, Thronsaal, Schmiede, Zauberturm; 10 Tutorial (nur übers Menü, zählt nicht als Fortschritt, keine Sticker); 11–15 Laderaum, Kombüse, Mannschaftsdeck, Kapitänskajüte, Oberdeck. 16–20 Berghütte, Gepäckwagen, Bar, Herrenhaus, Bandenlager. Neue Kapitel ab Level 21.
-Tiere: Hund, Katze, Saugroboter, Schildkröte, Hase; in der Burg Hermelin (5), Gans (6), Narr (7), Drache (8), Eule (9); auf dem Schiff Krabbe (11), Krake im Eimer (12), Äffchen (13), Papagei (14), Pelikan (15); in Kapitel 4 Fuchs (16), Waschbär (17), Hahn (18), Alligator (19), Pferd (20). Erinnerungsfotos liegen in `localStorage` unter `hsm-fotos-N` (N = Spielstand).
+Level-Reihenfolge: 0–4 Dachzimmer, Retro-Diner, Wohnzimmer, Spa-Bad, Baumhaus; 5–9 Turmgemach, Gewölbeküche, Thronsaal, Schmiede, Zauberturm; 10 Tutorial (nur übers Menü, zählt nicht als Fortschritt, keine Sticker); 11–15 Laderaum, Kombüse, Mannschaftsdeck, Kapitänskajüte, Oberdeck. 16–20 Berghütte, Gepäckwagen, Bar, Herrenhaus, Bandenlager. 21–25 Wohnkapsel, Flickstube, Nudelbar, Werkhalle, Dachgarten. Neue Kapitel ab Level 26.
+Tiere: Hund, Katze, Saugroboter, Schildkröte, Hase; in der Burg Hermelin (5), Gans (6), Narr (7), Drache (8), Eule (9); auf dem Schiff Krabbe (11), Krake im Eimer (12), Äffchen (13), Papagei (14), Pelikan (15); in Kapitel 4 Fuchs (16), Waschbär (17), Hahn (18), Alligator (19), Pferd (20); in Kapitel 5 Chamäleon (21), Spinnen-Drohne (22), Roter Panda (23), Magnet-Igel (24), Krähe (25). Erinnerungsfotos liegen in `localStorage` unter `hsm-fotos-N` (N = Spielstand).
 
 ## Ablegen und Drehen
 Alle Möbelflächen haben Einrastplätze im Raster 0,25 (Lage der Fläche: `o`, `t`, `n`, `hw`, `hd`, `yaw`; `toLocal`/`toWorldS`). Gleiche Items (jede Variante) bekommen bündige Plätze daneben, flache/niedrige stapeln sich (`stackOf`). R dreht alles in 8 Stufen, außer stufenlos ist an. Nichts geht kaputt; Tiere werfen nur herunter.
@@ -103,7 +106,7 @@ Kleidung mit einem Eintrag in `HANG` (kit.js, vielfalt.js) hängt sich an Stange
 
 ## Testen
 `node werkzeuge/raumpruefung.js [Level]` füllt jeden Raum in jeder Anordnung, prüft Platz, Speichern, Doppelungen und misst Fülle und Details (rund 1 min für alle).
-Mit einem lokalen Webserver ausliefern und im Browser alle 21 Level laden (Konsole auf Fehler prüfen). Spielstände liegen in `localStorage` unter `hsm-save-1` bis `-3` (Vorschau `hsm-info-N`), der aktive in `hsm-slot`; `hsm-tutorial-1` merkt das erledigte Tutorial. Beim Start öffnet das Hauptmenü.
+Mit einem lokalen Webserver ausliefern und im Browser alle 26 Level laden (Konsole auf Fehler prüfen). Spielstände liegen in `localStorage` unter `hsm-save-1` bis `-3` (Vorschau `hsm-info-N`), der aktive in `hsm-slot`; `hsm-tutorial-1` merkt das erledigte Tutorial. Beim Start öffnet das Hauptmenü.
 Vor jedem Push mit Änderungen an Möbeln oder Speichern prüfen: voller Raum → Seite neu laden → alles steht noch am selben Platz, auch mit einem Stand der vorigen Version. `flaecheZu` (index.html) findet Flächen notfalls über die Lage wieder. Nach einem Versionswechsel liegt der alte Stand in `hsm-save-N-sicherung` (zurückholen unter Spielstände).
 `loadLevel` speichert zuerst den aktuellen Raum: Für einen frischen Raum vorher in einen anderen wechseln.
 
